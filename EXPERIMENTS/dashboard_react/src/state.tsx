@@ -1,14 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useComputedColorScheme, useMantineColorScheme } from '@mantine/core';
 import { DS } from './dataset';
-import { hashFromState, stateFromHash, type TabKey, type ViewState } from './lib/hash';
+import { hashFromState, stateFromHash, themeFromHash, type TabKey, type ViewState } from './lib/hash';
 import { near, positionsOf } from './lib/data';
 import { DEFAULT_A_ID, DEFAULT_B_ID } from './lib/params';
 import { NEW_MODEL_ID } from './lib/presentation';
 import type { Dir, MetricKey, Params } from './lib/types';
-import { TOKENS, type ChartTokens } from './theme';
+import { chartTokens, type ChartTokens } from './theme';
 
 const DEFAULT_STATE: ViewState = {
-  tab: 'study',
+  tab: 'overview',
   experiment: NEW_MODEL_ID,
   compareA: 'X00_baseline',
   compareB: NEW_MODEL_ID,
@@ -38,6 +39,8 @@ interface Ctx {
   takeWaveScroll: () => boolean;
   /** the position shown in the waveform viewer (resolved against the person's positions) */
   wpos: number | null;
+  scheme: 'light' | 'dark';
+  toggleScheme: () => void;
   tokens: ChartTokens;
 }
 
@@ -60,6 +63,9 @@ function writeHash(h: string) {
 
 export function ViewProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<ViewState>(() => stateFromHash(DS, window.location.hash, DEFAULT_STATE));
+  const { setColorScheme } = useMantineColorScheme();
+  const scheme = useComputedColorScheme('light', { getInitialValueInEffect: false });
+  const [themeInHash, setThemeInHash] = useState(() => themeFromHash(window.location.hash) !== null);
   const lastWritten = useRef('');
   const waveScroll = useRef(false);
   const takeWaveScroll = useCallback(() => {
@@ -72,20 +78,28 @@ export function ViewProvider({ children }: { children: ReactNode }) {
 
   // state -> hash
   useEffect(() => {
-    const h = hashFromState(DS, s);
+    const h = hashFromState(DS, s, themeInHash ? scheme : null);
     lastWritten.current = h;
     writeHash(h);
-  }, [s]);
+  }, [s, scheme, themeInHash]);
 
   // hash -> state (deep links, manual edits, back/forward)
   useEffect(() => {
     const onHash = () => {
       if (window.location.hash === lastWritten.current) return;
       setS((prev) => stateFromHash(DS, window.location.hash, prev));
+      const t = themeFromHash(window.location.hash);
+      if (t) {
+        setThemeInHash(true);
+        setColorScheme(t);
+      }
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, []);
+  }, [setColorScheme]);
+
+  // the toggle saves the choice (localStorage); a theme given in the URL stays in the URL and follows the toggle
+  const toggleScheme = useCallback(() => setColorScheme(scheme === 'dark' ? 'light' : 'dark'), [scheme, setColorScheme]);
 
   const wpos = useMemo(() => {
     const ps = positionsOf(DS, s.wsubj, s.dir);
@@ -120,9 +134,11 @@ export function ViewProvider({ children }: { children: ReactNode }) {
       },
       takeWaveScroll,
       wpos,
-      tokens: TOKENS,
+      scheme,
+      toggleScheme,
+      tokens: chartTokens(scheme),
     }),
-    [s, set, wpos, takeWaveScroll],
+    [s, set, wpos, scheme, toggleScheme, takeWaveScroll],
   );
 
   return <ViewContext.Provider value={value}>{children}</ViewContext.Provider>;

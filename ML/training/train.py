@@ -8,10 +8,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
 
 from ML.config import (SUBJECTS, MODEL_DIR, PLOT_DIR,
                         LEARNING_RATE, BATCH_SIZE, EPOCHS)
-from ML.training import load_subject, train_model, evaluate_model, compute_position_weights
+from ML.training import load_subject, train_model, evaluate_model
 from ML.evaluation import (plot_full_trials, plot_per_position_metrics,
-                            plot_r2_summary, plot_pred_vs_true,
-                            plot_training_curves)
+                            plot_r2_summary)
 
 
 def parse_args():
@@ -35,7 +34,7 @@ def parse_args():
                    help='Normalize EMG and torque by per-position MVC (for cross-subject transfer)')
     p.add_argument('--no-passive', action='store_true', default=False,
                    help='Skip passive torque subtraction — model predicts raw measured torque')
-    # Plantarflexed-angle fixes (see ML/preprocessing/active_torque.py)
+    # ── Plantarflexed-angle fixes (see ML/preprocessing/active_torque.py) ──
     g = p.add_argument_group('active-torque / weak-angle options')
     g.add_argument('--legacy-passive', action='store_true',
                    help='Old passive map (20 Nm bounds) instead of static holds only')
@@ -67,17 +66,6 @@ def parse_args():
                    help='Final configuration of the plantarflexed-angle investigation: '
                         '--emg-agc auto --moe --position-balance scale --no-expert-bias '
                         '(static passive map + passive gain are already the defaults)')
-    p.add_argument('--position-weights', action='store_true', default=False,
-                   help='Weight training loss inversely by per-position torque IQR '
-                        '(improves small-signal positions like max plantarflexion)')
-    p.add_argument('--passive-pos', nargs='+', type=float, default=None,
-                   metavar='RAD',
-                   help='Ankle positions (rad) for manual passive torque map. '
-                        'Must be paired with --passive-tq in the same order.')
-    p.add_argument('--passive-tq', nargs='+', type=float, default=None,
-                   metavar='NM',
-                   help='Passive torque values (Nm) for manual passive torque map. '
-                        'Must be paired with --passive-pos in the same order.')
     args = p.parse_args()
     if args.recommended:
         args.emg_agc, args.moe = 'auto', True
@@ -85,35 +73,16 @@ def parse_args():
     return args
 
 
-def _parse_passive_map(pos_list, tq_list):
-    """Zip two lists into [(pos, tq), ...] passive entries."""
-    if len(pos_list) != len(tq_list):
-        raise ValueError(
-            f'--passive-pos ({len(pos_list)} values) and '
-            f'--passive-tq ({len(tq_list)} values) must have the same length.')
-    return list(zip(pos_list, tq_list))
-
-
-def legacy_main():
+def main():
     args = parse_args()
-    if args.subject:
-        subject_key = args.subject
-    elif args.flb:
-        subject_key = os.path.splitext(os.path.basename(args.flb))[0].split('_')[0]
-    else:
-        subject_key = next(iter(SUBJECTS))
+    subject_key = args.subject or next(iter(SUBJECTS))
 
     subj_model_dir = os.path.join(MODEL_DIR, subject_key)
     subj_plot_dir  = os.path.join(PLOT_DIR, subject_key)
     os.makedirs(subj_model_dir, exist_ok=True)
     os.makedirs(subj_plot_dir,  exist_ok=True)
 
-    # 1. Load & build dataset
-    if args.passive_pos and args.passive_tq:
-        passive_override = _parse_passive_map(args.passive_pos, args.passive_tq)
-    else:
-        passive_override = None
-
+    # ── 1. Load & build dataset ───────────────────────────────────────────────
     data = load_subject(
         subject_key,
         normalize_position=args.normalize_position,
@@ -130,7 +99,6 @@ def legacy_main():
         emg_floor=args.emg_floor,
         emg_agc_norm={'off': False, 'on': True, 'dual': 'dual', 'auto': 'auto'}[args.emg_agc],
         position_feature=args.position_feature,
-        passive_entries_override=passive_override,
     )
 
     X_train, y_train = data['X_train'], data['y_train']
@@ -142,23 +110,8 @@ def legacy_main():
     print(f'  Test  : X={data["X_test"].shape}  y={data["y_test"].shape}')
     print(f'  Target range — min: {y_train.min():.3f} Nm  max: {y_train.max():.3f} Nm')
 
-    # 2. Train
+    # ── 2. Train ──────────────────────────────────────────────────────────────
     ckpt_path = os.path.join(subj_model_dir, 'best_lstm.keras')
-
-    sample_weight = None
-    if args.position_weights:
-        from ML.evaluation import snap_to_operating_points
-        from ML.config import POSITION_FEATURE_INDEX
-        sample_weight = compute_position_weights(
-            X_train, y_train, data['operating_positions'])
-        positions = X_train[:, -1, POSITION_FEATURE_INDEX]
-        pos_snapped, valid_pos = snap_to_operating_points(
-            positions, data['operating_positions'])
-        print(f'\n  Position weights (mean per position):')
-        for p in valid_pos:
-            w = float(sample_weight[pos_snapped == p].mean())
-            print(f'    {p:+.3f} rad  →  {w:.2f}x')
-
     model, history = train_model(
         X_train, y_train, X_val, y_val,
         label=f'LSTM ({subject_key})',
@@ -169,16 +122,10 @@ def legacy_main():
         anchored=args.anchored,
         moe=args.moe,
         moe_expert_bias=not args.no_expert_bias,
-        sample_weight=sample_weight,
     )
     model.summary()
 
-    # 2b. Convergence plot
-    plot_training_curves(history,
-                         os.path.join(subj_plot_dir, 'training_curves.png'),
-                         title=f'Training Convergence ({subject_key})')
-
-    # 3. Evaluate on held-out retest set
+    # ── 3. Evaluate on held-out retest set ────────────────────────────────────
     #
     # Pooled R² uses the global mean across all positions, so it gets a boost
     # from separating positions.  Per-position R² uses the local mean at each
@@ -213,7 +160,7 @@ def legacy_main():
     print(f'  MAE   = mean(|e|)                   : {overall["mae"]:.4f} Nm')
     print(f'{"="*70}')
 
-    # Per-position table
+    # ── Per-position table ────────────────────────────────────────────────────
     print(f'\nPer-position test results (retest trials — unseen during training):')
     print(f'  {"Position":>12}  {"R²":>7}  {"VAF (%)":>8}  {"RMSE (Nm)":>10}  {"NRMSE (%)":>10}  {"MAE (Nm)":>9}  {"N":>8}')
     print(f'  {"-"*12}  {"-"*7}  {"-"*8}  {"-"*10}  {"-"*10}  {"-"*9}  {"-"*8}')
@@ -223,23 +170,7 @@ def legacy_main():
               f'{m["nrmse"]*100:10.2f}  {m["mae"]:9.4f}  {m["n"]:8d}')
     print(f'  {"Pooled":>12}  {r2:7.4f}  {"":>8}  {"":>10}  {"":>10}  {"":>9}  {n_test:8d}')
 
-    # 4. Predicted vs True on all splits
-    y_pred_train = model.predict(X_train, verbose=0).flatten()
-    y_pred_val   = model.predict(X_val, verbose=0).flatten()
-
-    # Note: when MVC-normalized, train/val values are shown in normalized units
-    # (no per-window MVC arrays stored for train/val to denormalize)
-    y_train_plot, y_val_plot = y_train.copy(), y_val.copy()
-
-    plot_pred_vs_true(
-        [{'X': X_train, 'y_true': y_train_plot, 'y_pred': y_pred_train, 'label': 'Train'},
-         {'X': X_val,   'y_true': y_val_plot,   'y_pred': y_pred_val,   'label': 'Validation'},
-         {'X': data['X_test'], 'y_true': y_test, 'y_pred': y_pred, 'label': 'Test (retest)'}],
-        os.path.join(subj_plot_dir, 'pred_vs_true.png'),
-        known_positions=known_pos,
-        title=f'Predicted vs True Torque ({subject_key})')
-
-    # 5. Save per-position plots
+    # ── 4. Save plots ─────────────────────────────────────────────────────────
     pos_r2 = plot_per_position_metrics(
         data['X_test'], y_test, y_pred,
         os.path.join(subj_plot_dir, 'per_position_metrics.png'),
@@ -253,11 +184,6 @@ def legacy_main():
                      known_positions=known_pos)
 
     print(f'\nBest model saved → {ckpt_path}')
-
-
-def main():
-    from ML.training.benchmark import main as audited_main
-    audited_main(default_protocol='within')
 
 
 if __name__ == '__main__':

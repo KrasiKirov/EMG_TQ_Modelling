@@ -15,7 +15,7 @@ DASH = Path(__file__).resolve().parents[1]
 ID = 'main/session-passive'
 NOTES = [
     'YES: trials 27, 29, 31 and 33 are the retest pushes at p1–p4. Their notes in the recording wrongly say '
-    '“passive”; their angles and torque match the session-1 pushes. Session-1 passive values come from the lab worksheet.',
+    '“passive”; their angles and torque match the session-1 pushes. Session-1 passive values come from the trial worksheet.',
     'IES: the recording has no passive trials. The passive table in the IES metadata document (measured before '
     'session 1) is used for both sessions.',
     'JM: the still-hold rule already ignores the movement in passive trial 21, so its passive map needs no fix.',
@@ -50,9 +50,6 @@ def main():
     if len(jobs) < len(folders):
         print(f'Skipping {len(folders)-len(jobs)} unfinished run folder(s)')
     data = read(DASH/'src/data/presentation-catalog.json')
-    import sys; sys.path.insert(0, str(DASH.parents[1]))
-    from EXPERIMENTS.pipeline.spec import load_all
-    assert ID not in {s.dashboard.id for s in load_all() if s.dashboard}, f'{ID} belongs to an experiment spec; use the dashboard CLI'
     old = data['experiments'][ID]
     # Idempotent: replace this collection only; preserve all controlled and GRU data.
     data['rows'] = [r for r in data['rows'] if r['exp'] != ID]

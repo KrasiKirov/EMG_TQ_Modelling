@@ -1,4 +1,10 @@
-"""Shared training utilities: load_subject, train_model, evaluate_model."""
+"""Shared training utilities for sEMG-to-torque LSTM models.
+
+Provides common functions used by the training entry points:
+  - load_subject: load and preprocess one subject's data
+  - train_model: train a fresh LSTM with standard callbacks
+  - evaluate_model: predict, denormalize, and compute metrics
+"""
 
 import os
 import numpy as np
@@ -10,32 +16,49 @@ from tensorflow.keras.callbacks import (ReduceLROnPlateau, EarlyStopping,
 from ML.config import (SUBJECTS, TRIAL_OVERRIDES, PASSIVE_TORQUE_OVERRIDES,
                         DATA_DIR, LEARNING_RATE,
                         LR_FACTOR, LR_PATIENCE, LR_MIN, EARLY_PATIENCE,
-                        BATCH_SIZE, EPOCHS, N_STEPS, N_FEATURES, LSTM_UNITS,
+                        BATCH_SIZE, EPOCHS, N_STEPS, N_FEATURES,
                         POSITION_FEATURE_INDEX)
 from ML.preprocessing.flb_reader import read_flb
 from ML.preprocessing.dataset_builder import build_dataset
 from ML.models.lstm import build_model
-from ML.evaluation import compute_metrics, compute_per_position_metrics, snap_to_operating_points
+from ML.evaluation import compute_metrics, compute_per_position_metrics
 
 
 def load_subject(subject_key, normalize_position=False, normalize_mvc=False,
                  subtract_passive=True,
                  test_trial_indices=None, retest_trial_indices=None,
-                 flb_path=None, subject_id=None, passive_entries_override=None,
-                 **dataset_options):
-    """
-    Load one subject through ``build_dataset``; extra keyword arguments are passed to it.
+                 flb_path=None, subject_id=None, **dataset_options):
+    """Load one subject's data with optional normalization.
 
-    Trial indices are 1-based overrides; flb_path / subject_id override the SUBJECTS registry.
-    Returns a dict: X_train, y_train, X_val, y_val, X_test, y_test, emg_max, operating_positions, pos_range,
-    mvc_tq_test.
+    Extra keyword arguments (``dataset_options``) are passed to
+    ``build_dataset`` — e.g. passive_method, passive_gain,
+    train_label_rezero, emg_clip, emg_floor, position_feature.
+
+    Parameters
+    ----------
+    subject_key : str
+        Short name from SUBJECTS registry (e.g. 'HM', 'EG').
+    normalize_position : bool
+        Min-max normalize ankle position to [0, 1].
+    normalize_mvc : bool
+        Normalize EMG and torque by per-position MVC.
+    test_trial_indices, retest_trial_indices : list of int or None
+        Override auto-detected trial splits (1-indexed).
+    flb_path : str or None
+        Override the FLB file path from SUBJECTS registry.
+    subject_id : str or None
+        Override the subject ID from SUBJECTS registry.
+
+    Returns
+    -------
+    dict with keys: X_train, y_train, X_val, y_val, X_test, y_test,
+                    emg_max, operating_positions, pos_range, mvc_tq_test
     """
-    if flb_path is None or subject_id is None:
-        flb_name, subj_id = SUBJECTS[subject_key]
-        if flb_path is None:
-            flb_path = os.path.join(DATA_DIR, flb_name)
-        if subject_id is None:
-            subject_id = subj_id
+    flb_name, subj_id = SUBJECTS[subject_key]
+    if flb_path is None:
+        flb_path = os.path.join(DATA_DIR, flb_name)
+    if subject_id is None:
+        subject_id = subj_id
 
     # Apply per-subject trial index overrides when not provided by the caller
     overrides = TRIAL_OVERRIDES.get(subject_key, {})
@@ -67,7 +90,6 @@ def load_subject(subject_key, normalize_position=False, normalize_mvc=False,
         normalize_position=normalize_position,
         normalize_mvc=normalize_mvc,
         passive_overrides=passive_overrides,
-        passive_entries_override=passive_entries_override,
         **dataset_options,
     )
     return {
@@ -94,18 +116,23 @@ def _snap(X, knots):
 
 
 class PositionStandardizer:
-    """
-    Per-angle target standardisation z = (y - mu_k) / sd_k, from the training windows of each angle.
+    """Per-angle target standardisation  z = (y − μ_k) / σ_k.
 
-    The angle is a model input, so de-standardising is causal. Without it MSE is dominated by the strong angles
-    (YES: sd 0.4 Nm at -0.49 rad vs 15 Nm at +0.14 rad).
+    μ_k, σ_k come from the TRAINING windows of each operating angle k; the
+    angle of a window is known at prediction time (it is a model input), so
+    de-standardising is causal.  Gives every angle the same weight in the
+    loss: without it, MSE is dominated by the strong (dorsiflexed) angles and
+    the model barely fits the weak plantarflexed ones (YES: σ = 0.4 Nm at
+    −0.49 rad vs 15 Nm at +0.14 rad).
     """
 
     def __init__(self, X_train, y_train, sd_floor=0.1, center=True):
         self.knots = _position_knots(X_train)
         k = _snap(X_train, self.knots)
-        # center=False: scale only, so no training-session torque level carries into the test session
-        # (CH -0.33 rad switches from a dorsiflexion to a plantarflexion task).
+        # center=False → scale only (μ_k = 0): no per-angle mean prior, so the
+        # model cannot carry a training-session torque level/sign into the
+        # test session (CH −0.33 rad switches from a dorsiflexion task in the
+        # test session to a plantarflexion task in the retest session).
         self.mu = np.array([y_train[k == j].mean() if center else 0.0
                             for j in range(len(self.knots))])
         self.sd = np.array([max(y_train[k == j].std(), sd_floor)
@@ -131,52 +158,57 @@ def position_weights(X, y_train, X_train):
     return (w / inv_var[k_tr].mean()).astype(np.float32)
 
 
-def compute_position_weights(X_train, y_train, operating_positions,
-                              clip_max=5.0):
-    """Per-sample weights inversely proportional to the per-position torque IQR, clipped at ``clip_max``, mean 1."""
-    positions = X_train[:, -1, POSITION_FEATURE_INDEX]
-    pos_snapped, valid_pos = snap_to_operating_points(positions, operating_positions)
-
-    iqr_map = {}
-    for p in valid_pos:
-        mask = pos_snapped == p
-        yt = y_train[mask]
-        iqr = float(np.percentile(yt, 75) - np.percentile(yt, 25))
-        iqr_map[p] = max(iqr, 0.1)   # floor to avoid division by zero
-
-    mean_iqr = float(np.mean(list(iqr_map.values())))
-    raw = np.array([mean_iqr / iqr_map[p] for p in pos_snapped], dtype=np.float32)
-    raw = np.clip(raw, 1.0 / clip_max, float(clip_max))
-    return (raw / raw.mean()).astype(np.float32)
-
-
 def train_model(X_train, y_train, X_val, y_val, label='model',
                 save_path=None, lr=LEARNING_RATE, epochs=EPOCHS,
-                batch_size=BATCH_SIZE, n_units=LSTM_UNITS, verbose=0,
-                position_balance=None, anchored=False, moe=False,
-                moe_expert_bias=True, sample_weight=None):
-    """
-    Train a fresh LSTM; returns (model with best weights restored, history).
+                batch_size=BATCH_SIZE, verbose=0, position_balance=None,
+                anchored=False, moe=False, moe_expert_bias=True):
+    """Train a fresh LSTM model and return it with training history.
 
-    position_balance  None | 'weights' (1/var(angle), also on validation) | 'standardize' (``PositionStandardizer``,
-                      undone in ``evaluate_model``) | 'scale' (÷ sd_k only, no per-angle mean prior)
-    anchored, moe     model variants (see ``build_model``); moe implies 'standardize' unless 'scale' is given
-    moe_expert_bias   per-angle bias in the experts
-    sample_weight     per-window training weights, not combined with position_balance
-    verbose           0 quiet, 1 full output
+    Parameters
+    ----------
+    X_train, y_train : training data
+    X_val, y_val : validation data
+    label : str
+        Descriptive label for console output.
+    save_path : str or None
+        If given, save best checkpoint to this path.
+    lr, epochs, batch_size : training hyperparameters
+    verbose : int
+        0 = quiet (for batch/sweep runs), 1 = full output.
+    position_balance : None | 'weights' | 'standardize' | 'scale'
+        Make every operating angle count equally in the loss:
+        'weights'     — per-window sample weights 1/var(angle), applied to
+                        validation too so early stopping follows the same
+                        objective;
+        'standardize' — train on per-angle standardised targets
+                        (``PositionStandardizer``) and de-standardise
+                        predictions in ``evaluate_model``;
+        'scale'       — like 'standardize' but divide by σ_k only (no
+                        per-angle mean prior; robust to a task change).
+    anchored : bool
+        Use the zero-anchored model (see ``build_model``).
+    moe : bool
+        Mixture-of-experts head with one expert per training operating angle
+        (see ``build_model``); implies position_balance='standardize' unless
+        'scale' is given.
+    moe_expert_bias : bool
+        Per-angle bias in the experts (False = no per-angle offset prior).
+
+    Returns
+    -------
+    model : tensorflow.keras.Model — trained model with best weights restored.
+    history : tensorflow.keras.callbacks.History
     """
     if moe and position_balance != 'scale':
         position_balance = 'standardize'
     model = build_model(n_steps=N_STEPS, n_features=X_train.shape[2],
-                        n_units=n_units, anchored=anchored,
+                        anchored=anchored,
                         moe_knots=_position_knots(X_train) if moe else None,
                         moe_expert_bias=moe_expert_bias)
     model.compile(optimizer=Nadam(learning_rate=lr),
                   loss='mse', metrics=['mae'])
 
-    val_data = (X_val, y_val)
-    if sample_weight is not None and position_balance is not None:
-        raise ValueError('pass either sample_weight or position_balance, not both')
+    sample_weight, val_data = None, (X_val, y_val)
     if position_balance == 'weights':
         sample_weight = position_weights(X_train, y_train, X_train)
         val_data = (X_val, y_val, position_weights(X_val, y_train, X_train))
@@ -220,7 +252,21 @@ def train_model(X_train, y_train, X_val, y_val, label='model',
 
 def evaluate_model(model, X_test, y_test, operating_positions,
                    mvc_tq_test=None):
-    """Predict, convert back to Nm if MVC-normalised, and score; returns {y_pred, y_test, overall, per_position}."""
+    """Predict, denormalize to Nm if needed, compute metrics.
+
+    Parameters
+    ----------
+    model : trained Keras model
+    X_test, y_test : test data
+    operating_positions : list of float
+        Known operating points for per-position breakdown.
+    mvc_tq_test : np.ndarray or None
+        Per-window MVC torque for denormalization.
+
+    Returns
+    -------
+    dict with keys: y_pred, y_test (denormalized), overall, per_position
+    """
     y_pred = model.predict(X_test, verbose=0).flatten()
     std = getattr(model, 'position_standardizer', None)
     if std is not None:
