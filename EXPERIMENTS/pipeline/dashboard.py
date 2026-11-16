@@ -34,7 +34,7 @@ def cmd_list(_):
     for s in S.load_all():
         d = s.dashboard
         place = f'[dashboard] {d.group} / {d.label}' if d else '-'
-        print(f"{s.id:34s} {place:70s} cal={s.calibration['type']:11s} "
+        print(f"{s.id:34s} {place:70s} "
               f"tags={','.join(s.tags) or '-':30s} {_coverage(s)}")
 
 
@@ -52,10 +52,22 @@ def cmd_tag(a):
     print(f'tagged {s.id} -> {s.dashboard.group} / {s.dashboard.label}')
 
 
+def _ready(specs):
+    """Specs that can appear on the dashboard: untagged ones, and tagged ones with at least one result."""
+    return [s for s in specs if not (s.dashboard and _coverage(s) == 'no results')]
+
+
 def cmd_export(a):
     every = S.load_all()
-    chosen = [S.load(i) for i in a.exp] if a.exp else [s for s in every if s.dashboard]
-    print(json.dumps(export(chosen, CATALOG, RESULTS, GROUPS, all_specs=every), indent=1))
+    if a.exp:
+        chosen = [S.load(i) for i in a.exp]
+    else:                                   # everything tagged; experiments still waiting for results are skipped
+        chosen = [s for s in every if s.dashboard]
+        waiting = [s.id for s in chosen if _coverage(s) == 'no results']
+        if waiting:
+            print(f'skipped (no results yet): {", ".join(waiting)}', file=sys.stderr)
+        chosen = [s for s in chosen if s.id not in waiting]
+    print(json.dumps(export(chosen, CATALOG, RESULTS, GROUPS, all_specs=_ready(every)), indent=1))
 
 
 def cmd_build(a):
@@ -66,21 +78,21 @@ def cmd_build(a):
 
 
 def cmd_remove(a):
-    path = S.CONFIGS / f'{a.exp}.json'
+    path = Path(S.CONFIGS) / f'{a.exp}.json'
     raw = json.loads(path.read_text(encoding='utf-8'))
     ident = (raw.pop('dashboard', None) or {}).get('id', a.exp)
     path.write_text(json.dumps(raw, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
     data = json.loads(CATALOG.read_text(encoding='utf-8'))
     _drop(data, ident)
     CATALOG.write_text(json.dumps(data, separators=(',', ':'), allow_nan=False), encoding='utf-8')
-    export([], CATALOG, RESULTS, GROUPS, all_specs=S.load_all())        # refresh the sidebar groups
+    export([], CATALOG, RESULTS, GROUPS, all_specs=_ready(S.load_all()))   # refresh the sidebar groups
     print(f'removed {ident}')
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
-    sub.add_parser('list', help='every spec, its dashboard place, calibration, tags and result coverage').set_defaults(fn=cmd_list)
+    sub.add_parser('list', help='every spec, its dashboard place, tags and result coverage').set_defaults(fn=cmd_list)
     t = sub.add_parser('tag', help='name, describe, tag and place an experiment on the dashboard')
     t.set_defaults(fn=cmd_tag)
     t.add_argument('exp')
