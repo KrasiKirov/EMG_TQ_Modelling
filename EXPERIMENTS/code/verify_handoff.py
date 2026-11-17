@@ -5,20 +5,22 @@
 
 After deliberately updating the included artifacts, create a new inventory with
 --write-manifest and review its diff before committing. This inventories the files
-present; it does not establish scientific validity or completeness of an experiment.
+git tracks (prediction archives kept out of git are not listed); it does not establish
+scientific validity or completeness of an experiment.
 """
 from __future__ import annotations
 
 import argparse
 from collections import Counter
 import hashlib
+import subprocess
 import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = ROOT / 'EXPERIMENTS/handoff_manifest.json'
 ARTIFACT_ROOTS = (
-    'ML/subjects', 'ML/archive/experiments/results', 'ML/research/results',
+    'ML/archive/experiments/results', 'ML/research/results',
     'EXPERIMENTS/results', 'EXPERIMENTS/run_collections',
     'EXPERIMENTS/baseline/retest_map_code',
 )
@@ -50,14 +52,20 @@ def manifest_order(path: Path) -> list:
     return [part.lower() for part in path.relative_to(ROOT).parts]
 
 
+def tracked(names) -> list:
+    """Files git tracks under `names` (untracked results on this computer are not part of the transfer)."""
+    out = subprocess.run(['git', 'ls-files', '-z', '--', *names], cwd=ROOT, capture_output=True, check=True).stdout
+    return [ROOT / p for p in out.decode('utf-8').split('\0') if p]
+
+
 def inventory() -> dict:
     paths = set()
     for name in ARTIFACT_ROOTS:
         directory = ROOT / name
-        if not directory.is_dir():
-            raise ValueError(f'Missing artifact directory: {name}')
-        for path in directory.rglob('*'):
-            if path.is_file() and path.suffix != '.pyc' and not any(
+        if not directory.is_dir():          # archived outside the repository in this checkout
+            continue
+        for path in tracked([name]):
+            if path.is_file() and path.suffix not in {'.pyc', '.md'} and not any(
                 part in {'__pycache__', '_cache', 'local'}
                 for part in path.relative_to(directory).parts
             ):
@@ -69,7 +77,7 @@ def inventory() -> dict:
         files.append(dict(path=path.relative_to(ROOT).as_posix(),
                           normalization=normalization, bytes=size(path, normalization),
                           sha256=digest(path, normalization)))
-    return dict(schema_version=1, description='Teammate artifact transfer snapshot; see EXPERIMENTS/HANDOFF.md',
+    return dict(schema_version=1, description='Teammate artifact transfer snapshot',
                 files=files, total_bytes=sum(item['bytes'] for item in files))
 
 
@@ -113,7 +121,7 @@ def main() -> int:
     counts = Counter(Path(item['path']).suffix for item in data['files'])
     mode = 'paths and sizes' if args.quick else 'paths, sizes and SHA-256'
     print(f'PASS: {len(data["files"])} files checked ({mode})')
-    print(f'Prediction archives: {counts[".npz"]}; recordings: {counts[".flb"]}; '
+    print(f'Prediction archives: {counts[".npz"]}; '
           f'saved models: {counts[".keras"] + counts[".h5"]}')
     return 0
 
