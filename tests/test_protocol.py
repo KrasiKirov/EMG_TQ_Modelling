@@ -23,3 +23,15 @@ def test_cells_and_gates():
 def test_primary_direction_only():
     p = PT.load()
     assert p['primary_direction'] == 'S1toS2' and 'supporting_direction' not in p
+
+
+def test_rounds_coarse_fine_full_budget():
+    r = PT.load()['rounds']
+    assert [r[k]['name'] for k in ('R1', 'R2', 'R3')] == ['coarse', 'fine', 'seed check']
+    assert all(r[k]['protocol'] == 'study400' for k in r) and r['R3']['keep'] == 2
+
+
+def test_review_rules_18_nov():
+    p = PT.load()
+    assert 'no 1-SE' in p['a0_rule'] and p['fine']['layers'] == 'same'
+    assert p['gates']['reference'].startswith('one comparison') and 'both of its arms' in p['score_from_rule']

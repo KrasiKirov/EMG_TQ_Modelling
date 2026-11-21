@@ -16,7 +16,7 @@
  "d24_max_window_steps": 1000,
  "metric": "nmae",
  "score_from_s": 1.0,
- "score_from_rule": "per person and direction, every final arm is scored from max(score_from_s, the latest first prediction of any final arm after the trial start), so all arms use the same samples",
+ "score_from_rule": "per person and direction, each pre-registered comparison is scored on the samples both of its arms predict: from max(score_from_s, the later first prediction of the two arms after the trial start); the descriptive scores and the val-test agreement (D2b) score every final arm on one shared start: max(score_from_s, the latest first prediction of any final arm)",
  "selection": "s1_val",
  "one_se": "paired",
  "fixed": {
@@ -78,7 +78,17 @@
   }
  },
  "draw_seed": 20261118,
- "n_draws": 8,
+ "n_draws": 6,
+ "fine": {
+  "n": 4,
+  "seed": 20261119,
+  "lr_factor": 3.0,
+  "dropout_pm": 0.1,
+  "units": "same or one step either side",
+  "layers": "same",
+  "batch": "same or one step either side (windows only)",
+  "bounds": "every value stays inside the coarse space"
+ },
  "cells": {
   "w20_full": {
    "window": 20,
@@ -302,25 +312,30 @@
   ],
   "margin": 0.1,
   "min_people": 4,
-  "stopped_stops_longer": true
+  "stopped_stops_longer": true,
+  "reference": "one comparison: against the shorter full-overlap length whose best R1 config has the best score (mean over people of log validation nMAE on D24 common targets)"
  },
  "rounds": {
   "R1": {
-   "configs": "draws+anchor",
+   "name": "coarse",
+   "configs": "the 6 shared random draws + the anchor",
    "seeds": [
     0
    ],
-   "protocol": "study60",
-   "keep": 3
+   "protocol": "study400"
   },
   "R2": {
+   "name": "fine",
+   "configs": "fine draws around the best R1 config of the cell",
    "seeds": [
     0
    ],
-   "protocol": "study400",
-   "keep": 2
+   "protocol": "study400"
   },
   "R3": {
+   "name": "seed check",
+   "candidates": "R1 + R2",
+   "keep": 2,
    "seeds": [
     0,
     1
@@ -329,7 +344,6 @@
     1
    ],
    "protocol": "study400",
-   "spec_from": "R2",
    "winner": "one_se"
   }
  },
@@ -337,9 +351,7 @@
   "cell": [
    10,
    11,
-   12,
-   13,
-   14
+   12
   ],
   "A0": [
    10,
@@ -445,5 +457,44 @@
  },
  "min_agree": 6,
  "min_effect": 0.05,
- "val_test_agreement": "descriptive (D2b): per person, Spearman rho between session-1 validation nMAE and session-2 nMAE over the cell winners; changes no choice"
+ "val_test_agreement": "descriptive (D2b): per person, Spearman rho between session-1 validation nMAE and session-2 nMAE over the cell winners; changes no choice",
+ "one_se_scope": "cell winners only (R3); A0 is the cell winner with the best score on the D24 common targets",
+ "a0_rule": "best score (mean over people of log validation nMAE on D24 common targets) among the cell winners; no 1-SE rule",
+ "limitations": [
+  "No shuffling (D27): with stride-1 windows in time order a batch of 64 is 0.64 s of one trial, while at 0 % overlap a batch spans 64 distinct windows; the overlap family (F2) therefore also measures batch diversity, and an overlap effect may partly be a shuffling effect.",
+  "Fixed, untuned training settings: ReduceLROnPlateau 0.5/6, early-stopping patience 15, clipnorm 1.0, dropout at most 0.3, no weight decay.",
+  "The lagged ridge baseline (A1) sees 0.5 s of lags, while the networks get up to 10 s of history: a reference, not an equal competitor.",
+  "The decision rule (all 6 people agree in sign and median effect >= 5 %) is conservative, so 'no clear difference' is the expected outcome for small effects."
+ ],
+ "budget": {
+  "days": 6,
+  "workers": 6,
+  "tune_gated": false,
+  "screens": [
+   "w200_full"
+  ],
+  "gated_rule": "only the 2 s window is screened (R1 at full overlap, D23 gate); a length that passes is reported as 'not tuned (budget)': its other cells are not run within this study, and 5 s and 10 s are not screened",
+  "multipliers": {
+   "w20": 1,
+   "w50": 2,
+   "w100": 4,
+   "w200": 8,
+   "w500": 20,
+   "w1000": 40,
+   "carry": 3
+  },
+  "checks": "when the R1 runs of every cell but 75 % overlap end (before any 75 % run), and when R1 ends (before R2 specs are written)",
+  "fallback": [
+   "drop_o75",
+   "skip_2s_check",
+   "fine_2"
+  ],
+  "fine_reduced_n": 2,
+  "fallback_text": {
+   "drop_o75": "drop the 3 cells at 75 % overlap (their R1 runs come after the first check, so none have run)",
+   "skip_2s_check": "skip the 2 s check",
+   "fine_2": "fine round 4 -> 2 draws per cell (the first 2 of the same 4)"
+  },
+  "rule": "EXPERIMENTS/tuning/budget.py projects the total wall time from measured run times only (seedN.json prep_s + train_s; never a score), with the plan's run multipliers for cells not yet measured, the worst measured cell for A0 and A3, and 6 workers; it adds the fallback steps in order until the projection is within 'days'; steps are only added, never removed; if every step is applied and it is still over, the study stops for the user's decision. The result is results_v2/budget.json, committed by scripts/run_study_v2.sh budget."
+ }
 }
