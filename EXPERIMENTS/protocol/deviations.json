@@ -38,5 +38,29 @@
   "why": "To measure what the causal (real-time) envelope costs against the offline zero-phase one, asked by the user. Descriptive only: not a pre-registered comparison, and it changes no choice or rule. The zero-phase envelope leads the causal one by 120-130 ms (CH, every active trial); sample times and torque targets are identical.",
   "runs_affected": "none of the existing runs; adds 18 runs",
   "results_seen": "all study v2 results, including session 2"
+ },
+ {
+  "date": "2026-11-25",
+  "commit": "the commit that adds this entry",
+  "what": "Overlap settings retired: train_stride and epoch_windows are removed from the training path and from the run settings, and the o75 / o50 / o0 cells are no longer tuned or run (scripts/run_study_v2.sh, EXPERIMENTS/tuning). F2 is still reported, from the finished runs. Their specs (FE_cell_*_o* and TS2_*_o*) are deleted from main and stay in the git history; confirm.py checks those runs against the configs stored with them.",
+  "why": "The team's decision after the 2026-11-24 presentation: only full overlap is explored from now on. F2 found no clear difference for any of o75, o50 and o0.",
+  "runs_affected": "none re-run; the 9 FE_cell_*_o* runs and their TS2 tuning runs stay on disk",
+  "results_seen": "all study v2 results, including session 2"
+ },
+ {
+  "date": "2026-11-25",
+  "commit": "the commit that adds this entry",
+  "what": "Second fine round (R4) added as a precision check of the tuning: pre-registered in EXPERIMENTS/protocol/fine_round_2.json and run by EXPERIMENTS/tuning/fine2.py. Cells carry_2s, w50_full, w100_full: 4 new fine draws around each cell winner on seeds 0-2, plus seed 2 of the winner (TS2_R4_<cell>_w); 234 session-1 runs. Cell winners by the paired 1-SE rule over seeds 0-2; A0 re-chosen only if a cell winner changes. Results go to results_v2/fine_round_2.json; choice.json is not rewritten.",
+  "why": "The user asked for a precision pass: study_v2 ranked configs on one or two seeds with 11 configs per cell, and seed noise (median 6.5 % per person) is about as large as the gaps between the best configs.",
+  "runs_affected": "none re-run; adds TS2_R4_* runs only. No session-2 run is part of it.",
+  "results_seen": "all study v2 results, including session 2: a sensitivity analysis, not part of the pre-registered comparisons"
+ },
+ {
+  "date": "2026-11-25",
+  "commit": "the commit that adds this entry",
+  "what": "Window sweep added: pre-registered in EXPERIMENTS/protocol/window_sweep.json and written by EXPERIMENTS/tuning/window_sweep.py. Reset windows of 0.5, 1, 2, 5, 10 s with the 0.5 s winner's config, and carried-state chunks of 0.5, 1, 2, 5, 10 s with A0's config; only the length changes; seeds 10-14 on session 2; 252 new runs (FE_win_*). Families WS1-WS3 with study_v2's decision rule. The second fine round (fine_round_2) is paused while it runs (5 of 234 runs finished) and resumes after.",
+  "why": "The user asked how far history length helps: study_v2 ran no reset window longer than 1 s through tuning (2 s screened only, 5 s and 10 s never run). Fixed configs instead of per-length tuning, so it fits by 29 Nov.",
+  "runs_affected": "none re-run; reuses FE_cell_w50_full seeds 10-12, FE_cell_carry_2s seeds 10-12 and FE_A0 seeds 13-14",
+  "results_seen": "all study v2 results, including session 2: exploratory, not part of the pre-registered comparisons"
  }
 ]
