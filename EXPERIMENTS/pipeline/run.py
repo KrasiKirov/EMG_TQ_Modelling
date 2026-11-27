@@ -1,17 +1,16 @@
 """
 Run ONE experiment configuration for one subject and one seed, trained on session 1 and tested on session 2.
 
-    python -m EXPERIMENTS.pipeline.run --exp A0_active_trainmax --subject JM \
+    python -m EXPERIMENTS.pipeline.run --exp FE_A0 --subject JM \
         --seed 0 --threads 1
 
-The configuration is read from EXPERIMENTS/configs/<exp>.json.  Every
-configuration starts from the LSTM-8 baseline and lists only what it changes
-(see configs/X00f_baseline_framework.json for the full baseline definition).
+The configuration is read from EXPERIMENTS/configs/<exp>.json: the defaults in settings.BASE updated with the spec's
+"changes".
 
-Data building, passive-torque models, EMG normalisation and the training loop come from ML/research, which
-builds the same data as the frozen original pipeline. As in the original split, the last validation window of
-every training trial is dropped. Training settings default to the original ones (Nadam 0.003, batch 8,
-200 epochs, ReduceLROnPlateau 0.7/10, EarlyStopping 25).
+Data building, passive torque, EMG scaling and the training loops come from ML/dataset and ML/training. As in the original split,
+the last validation window of every training trial is dropped. The training schedule is ML.config.TRAINING (Nadam
+0.003, batch 64, at most 400 epochs, learning rate x 0.5 after 6 flat epochs, early stop after 15); a spec may set
+lr and batch.
 
 Outputs: EXPERIMENTS/results/<exp>/<subject>/<direction>/seed<k>.{npz,json}
 Runs of a pre-registered study (EXPERIMENTS/protocol/protocol.STUDIES; study v2: ids TS2_ / FE_) write to the
@@ -29,22 +28,17 @@ import time
 import numpy as np
 
 from EXPERIMENTS import paths as P
-from EXPERIMENTS.pipeline.fitters import add_passive_input, drop_last_val_window, fit, make_builder  # noqa: F401
-from EXPERIMENTS.pipeline.settings import BASE, DIRECTION, load_config  # noqa: F401  (re-exported)
+from EXPERIMENTS.pipeline.fitters import drop_last_val_window, fit
+from EXPERIMENTS.pipeline.settings import DIRECTION, load_config
 from EXPERIMENTS.protocol.protocol import STUDIES, study_of
 
 RESULTS = str(P.RESULTS)
 RESULTS_V2 = str(P.RESULTS_V2)
-RCFG_KEYS = ('passive', 'emg', 'window', 'envelope', 'trim_end_s', 'input_step', 'state', 'lp_order',
-             'val_gap', 'metadata_passive', 'scale_part')
-
-
-def is_study(exp):
-    return study_of(exp) is not None
+RCFG_KEYS = ('passive', 'window', 'state')     # the settings ML.dataset.prepare reads
 
 
 def results_root(exp):
-    """Study runs live apart from v1, so v1 scripts never read them."""
+    """Results folder of a spec: its study's folder, or EXPERIMENTS/results for runs outside a study."""
     st = study_of(exp)
     if st is None:
         return RESULTS
@@ -87,31 +81,29 @@ def main(argv=None):
     except RuntimeError:          # TensorFlow already running in this process (tests): keep its settings
         pass
 
-    from ML.research.run import prepare
+    from ML.dataset.prepare import prepare
 
     t0 = time.time()
-    data, details = prepare(a.subject, a.direction, {k: cfg[k] for k in RCFG_KEYS})
+    data, details = prepare(a.subject, {k: cfg[k] for k in RCFG_KEYS})
     if st:
-        from ML.research.splits import check_common_targets
+        from ML.dataset.splits import check_common_targets
         try:
             check_common_targets(data['train_recs'])
         except ValueError as e:
             raise SystemExit(f'{a.subject}: {e}')
     data = drop_last_val_window(data)
-    if cfg.get('extra_input') == 'passive_trial_value':
-        data = add_passive_input(data, a.subject)
     t_prep = time.time() - t0
     out = os.path.join(a.out_root or results_root(a.exp), a.exp, a.subject, a.direction)
     os.makedirs(out, exist_ok=True)
-    pred, info, data = fit(data, cfg, a.seed,
-                           save_weights=os.path.join(out, f'seed{a.seed}.weights.h5') if a.save_weights else None,
-                           protocol_file=st.protocol_file if st else STUDIES['study_v2'].protocol_file)
+    pred, info = fit(data, cfg, a.seed,
+                      save_weights=os.path.join(out, f'seed{a.seed}.weights.h5') if a.save_weights else None,
+                      protocol_file=st.protocol_file if st else STUDIES['study_v2'].protocol_file)
     t_train = time.time() - t0 - t_prep
 
     val_pred = info.pop('val_pred')
     res = {'experiment': a.exp, 'subject': a.subject, 'direction': a.direction, 'seed': a.seed,
            'config': cfg, 'hypothesis': spec.get('hypothesis'), 'details': details,
-           'train_info': {k: v for k, v in info.items() if k != 'init_weights'},
+           'train_info': info,
            'n_windows': {p: int(len(data[f'y_{p}'])) for p in ('train', 'val', 'test')},
            'prep_s': t_prep, 'train_s': t_train, 'config_hash': PV.config_hash(cfg), 'provenance': prov,
            'versions': {'tensorflow': tf.__version__, 'numpy': np.__version__, 'python': sys.version.split()[0]}}

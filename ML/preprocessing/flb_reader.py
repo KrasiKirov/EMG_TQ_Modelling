@@ -1,5 +1,5 @@
 """
-Read .flb binary files into one pandas DataFrame per trial (optionally export them to CSV).
+Read .flb binary files into one pandas DataFrame per trial.
 
 FLB binary format (reverse-engineered from flbio.m / flb2mat.m):
   Each trial block:
@@ -95,47 +95,26 @@ def _read_header(f):
         raise ValueError(f"Unsupported FLB version: {flb_version}")
 
     h = {'version': flb_version}
-
-    if flb_version == 2:
-        # Older format
-        h['nDim']        = 2
-        h['nReal']       = 1
-        h['nChan']       = _read_int32(f)
-        h['chanLen']     = _read_int32(f)
-        h['chanFormat']  = _read_int32(f)
-        str_len          = _read_int32(f)
-        h['domainName']  = _read_string(f, str_len)
-        h['domainIncr']  = _read_float32(f)
-        h['domainStart'] = _read_float32(f)
-        comment_len      = _read_int32(f)
-        h['comment']     = _read_string(f, comment_len)
-        h['chanName']    = []
-        for _ in range(h['nChan']):
-            name_len = _read_int32(f)
-            h['chanName'].append(_read_string(f, name_len))
-        h['chanMin'] = [_read_float64(f) for _ in range(h['nChan'])]
-        h['chanMax'] = [_read_float64(f) for _ in range(h['nChan'])]
-
-    else:
-        # Version 3 / 4 format (written by flbwdet)
-        h['nDim']        = _read_int32(f)
-        h['nReal']       = _read_int32(f)
-        h['nChan']       = _read_int32(f)
-        h['chanLen']     = _read_int32(f)
-        h['chanFormat']  = _read_int32(f)
-        str_len          = _read_int32(f)
-        h['domainName']  = _read_string(f, str_len)
-        h['domainIncr']  = _read_float32(f)
-        h['domainStart'] = _read_float32(f)
-        comment_len      = _read_int32(f)
-        h['comment']     = _read_string(f, comment_len)
-        h['chanName']    = []
-        for _ in range(h['nChan']):
-            name_len = _read_int32(f)
-            h['chanName'].append(_read_string(f, name_len))
-        h['chanMin'] = [_read_float64(f) for _ in range(h['nChan'])]
-        h['chanMax'] = [_read_float64(f) for _ in range(h['nChan'])]
-
+    if flb_version == 2:            # version 2 has no nDim / nReal fields
+        h['nDim'], h['nReal'] = 2, 1
+    else:                           # versions 3 and 4 (written by flbwdet)
+        h['nDim'] = _read_int32(f)
+        h['nReal'] = _read_int32(f)
+    h['nChan']       = _read_int32(f)
+    h['chanLen']     = _read_int32(f)
+    h['chanFormat']  = _read_int32(f)
+    str_len          = _read_int32(f)
+    h['domainName']  = _read_string(f, str_len)
+    h['domainIncr']  = _read_float32(f)
+    h['domainStart'] = _read_float32(f)
+    comment_len      = _read_int32(f)
+    h['comment']     = _read_string(f, comment_len)
+    h['chanName']    = []
+    for _ in range(h['nChan']):
+        name_len = _read_int32(f)
+        h['chanName'].append(_read_string(f, name_len))
+    h['chanMin'] = [_read_float64(f) for _ in range(h['nChan'])]
+    h['chanMax'] = [_read_float64(f) for _ in range(h['nChan'])]
     return h
 
 
@@ -166,18 +145,15 @@ def _read_data(f, h):
     arr = np.frombuffer(raw, dtype=dtype).astype(np.float64)
     # MATLAB reshape: (chanLen, nChan, nReal), column-major (Fortran order)
     arr = arr.reshape((h['chanLen'], h['nChan'], h['nReal']), order='F')
-    # Take first realization (nReal is almost always 1)
     return arr[:, :, 0]   # shape: (chanLen, nChan)
 
 
-def read_flb(filepath, subject_id='default', channel_names=None):
+def read_flb(filepath, subject_id='default'):
     """
-    All trials of an FLB file as DataFrames with columns ['time', 'pos', 'tq', 'gm', 'gl', 'sol', 'ta'] and attrs
-    trial_index, domainIncr, comment, chanName. subject_id 'IES01' applies that subject's channel order.
+    All trials of an FLB file as DataFrames with columns ['time', 'position', 'torque', 'gm', 'gl', 'sol', 'ta'] and
+    attrs trial_index, domainIncr (sampling interval, s), comment and source_file.
+    subject_id 'IES01' applies that subject's channel order.
     """
-    if channel_names is None:
-        channel_names = DEFAULT_CHANNEL_NAMES
-
     trials = []
 
     with open(filepath, 'rb') as f:
@@ -189,7 +165,7 @@ def read_flb(filepath, subject_id='default', channel_names=None):
 
             data = _read_data(f, h)   # (chanLen, nChan)
 
-            # Retain the acquisition interval; callers can validate/override explicitly.
+            # sampling interval (s) from the header
             Ts = float(h['domainIncr'])
             if not np.isfinite(Ts) or Ts <= 0:
                 raise ValueError('FLB sampling interval must be finite and positive.')
@@ -197,19 +173,19 @@ def read_flb(filepath, subject_id='default', channel_names=None):
             time = h['domainStart'] + np.arange(n_samples) * Ts
 
             # Reorder channels for IES01
-            if subject_id.upper() == 'IES01' and data.shape[1] >= 6:
+            if subject_id.upper() == 'IES01':
                 if data.shape[1] != 6:
                     raise ValueError('IES channel mapping expects exactly six channels.')
                 data = data[:, IES01_CHANNEL_ORDER]
                 # After the reorder the data follow DEFAULT_CHANNEL_NAMES; the file's header names are ignored.
-                col_names = channel_names
+                col_names = DEFAULT_CHANNEL_NAMES
             else:
                 # Use channel names from the file header if available, else defaults
                 file_chan_names = h.get('chanName', [])
                 if file_chan_names and all(c not in ('DEFAULT', '') for c in file_chan_names):
                     col_names = [c.lower().replace(' ', '_') for c in file_chan_names]
                 else:
-                    col_names = channel_names
+                    col_names = DEFAULT_CHANNEL_NAMES
 
             # Normalize to canonical names (e.g. 'pos' -> 'position')
             col_names = [_CANONICAL_NAMES.get(c, c) for c in col_names]
@@ -222,15 +198,9 @@ def read_flb(filepath, subject_id='default', channel_names=None):
             # Attach metadata as DataFrame attributes
             df.attrs['trial_index'] = trial_idx
             df.attrs['domainIncr']  = Ts
-            df.attrs['domainStart'] = h['domainStart']
             df.attrs['comment']     = h['comment']
-            df.attrs['chanName']    = h['chanName']
             df.attrs['source_file'] = os.path.basename(filepath)
-            df.attrs['raw_domainIncr'] = h['domainIncr']
-            df.attrs['chanFormat'] = h['chanFormat']
 
             trials.append(df)
             trial_idx += 1
-
-    print(f"Read {len(trials)} trials from '{os.path.basename(filepath)}'")
     return trials

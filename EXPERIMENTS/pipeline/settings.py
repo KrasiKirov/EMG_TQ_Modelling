@@ -1,47 +1,62 @@
 """Run settings: the defaults every spec starts from, the values each setting may take, and loading a spec.
 
 Changing BASE changes config_hash for every spec. Final runs are checked against the config stored with them
-(analysis/confirm.py), not a hash recomputed from BASE, so a change here does not invalidate saved results. Options
-no spec uses any more (pf_extra, rest_weight) stay in BASE and must stay None.
+(analysis/confirm.py), not a hash recomputed from BASE, so a change here does not invalidate saved results.
 
-Retired (2026-11-24, full overlap only): train_stride and epoch_windows. A config may still carry them only with
-their full-overlap values (RETIRED); strip_retired drops them, and refuses any other value.
+Retired settings (RETIRED): a config may still carry them, but only with a value the pipeline now always uses;
+strip_retired drops them and refuses any other value. The removed code is in the git history before each date.
+  2026-11-24 (full overlap only): train_stride and epoch_windows
+  2026-11-26 (plain MSE only): balance; its 'scale' option and the 18 older specs that used it
+  2026-11-26 (consecutive 10 ms samples only): input_step; the 10 older specs with input_step 5
+  2026-11-26 (never set by any spec): pf_extra and rest_weight
+  2026-11-26 (study v2 values only): emg, scale_part, shuffle, extra_input, trim_end_s,
+             lp_order, val_gap, metadata_passive, train_protocol and clipnorm, with the passive option 'legacy' and the
+             model 'ridge'; the 84 older specs that used other values were removed
+  2026-11-26 (causal envelope only): envelope; its spec FE_A0_zerophase (a descriptive
+             arm, deviation 2026-11-23, whose saved runs stay) was removed
 """
 from __future__ import annotations
 
 from EXPERIMENTS.pipeline.spec import SpecError, load
 
-BASE = dict(passive='legacy', emg='trainmax', units=8, layers=2, dropout=0.3, model='lstm',
-            balance='none', pf_extra=None, window=20, lr=None, train_protocol='orig', rest_weight=None,
-            extra_input=None, shuffle=True, envelope='zerophase', trim_end_s=0.0, input_step=1,
-            state='reset', lp_order=4, val_gap=False, metadata_passive=False, chunk=None, clipnorm=None,
-            scale_part='train_val', batch=None)
+BASE = dict(passive='static', units=8, layers=2, dropout=0.3, model='lstm', window=20, lr=None, state='reset',
+            chunk=None, batch=None)
 
-# retired overlap settings and the values that mean full overlap (one window per sample, every window each epoch)
-RETIRED = {'train_stride': (1,), 'epoch_windows': (None, 'full')}
+# retired setting: (the only values still accepted, when it was retired).
+# train_protocol 'orig' was the old default: the lagged-ridge run FE_A1 (no training schedule) stored it
+_OVERLAP = ('2026-11-24 (full overlap only)')
+_NEVER_SET = ('2026-11-26 (never set by any spec)')
+_V2_ONLY = ('2026-11-26 (study v2 values only)')
+RETIRED = {
+    'train_stride': ((1,), *_OVERLAP),
+    'epoch_windows': ((None, 'full'), *_OVERLAP),
+    'balance': (('none',), '2026-11-26 (plain MSE only)'),
+    'input_step': ((1,), '2026-11-26 (consecutive samples only)'),
+    'pf_extra': ((None,), *_NEVER_SET),
+    'rest_weight': ((None,), *_NEVER_SET),
+    'emg': (('trainmax',), *_V2_ONLY),
+    'scale_part': (('train',), *_V2_ONLY),
+    'shuffle': ((False,), *_V2_ONLY),
+    'extra_input': ((None,), *_V2_ONLY),
+    'trim_end_s': ((1.0,), *_V2_ONLY),
+    'lp_order': ((2,), *_V2_ONLY),
+    'val_gap': ((True,), *_V2_ONLY),
+    'metadata_passive': ((True,), *_V2_ONLY),
+    'train_protocol': (('study400', 'orig'), *_V2_ONLY),
+    'clipnorm': ((1.0,), *_V2_ONLY),
+    'envelope': (('causal',), '2026-11-26 (causal envelope only)'),
+}
 
-# every run learns from session 1 and predicts session 2 (study v2 is S1→S2 only); there is no other direction
+# every run learns from session 1 and predicts session 2 (study v2 is S1→S2 only); also the results folder name
 DIRECTION = 'S1toS2'
 
 
-def _allowed() -> dict[str, tuple]:
-    from ML.research import config as RC
-    from ML.research.data import ENVELOPES
-    from ML.research.emg_norm import KINDS as EMG_KINDS
-    from ML.research.passive import KINDS as PASSIVE_KINDS
-    return {
-        'passive': PASSIVE_KINDS + ('none',),
-        'emg': EMG_KINDS,
-        'balance': ('none', 'scale'),
-        'model': ('lstm', 'ridge', 'ridge_lagged'),
-        'state': ('reset', 'carry'),
-        'envelope': ENVELOPES,
-        'train_protocol': tuple(RC.PROTOCOLS),
-        'scale_part': ('train_val', 'train'),
-        'extra_input': (None, 'passive_trial_value'),
-        'pf_extra': (None,),
-        'rest_weight': (None,),
-    }
+# the values each setting with a fixed set of choices may take
+ALLOWED = {
+    'passive': ('static', 'none'),
+    'model': ('lstm', 'ridge_lagged'),
+    'state': ('reset', 'carry'),
+}
 
 
 def validate(cfg: dict) -> None:
@@ -49,21 +64,21 @@ def validate(cfg: dict) -> None:
     unknown = sorted(set(cfg) - set(BASE))
     if unknown:
         raise SpecError(f'unknown setting(s) {", ".join(unknown)}')
-    for key, values in _allowed().items():
+    for key, values in ALLOWED.items():
         if cfg[key] not in values:
-            raise SpecError(f'{key}={cfg[key]!r} is not supported (removed 2026-11)'
-                            if key in ('passive', 'emg', 'balance', 'model', 'pf_extra', 'rest_weight', 'train_protocol')
-                            else f'{key} must be one of {values}, got {cfg[key]!r}')
-    if cfg['state'] == 'carry' and (cfg['model'] != 'lstm' or cfg['extra_input']):
-        raise SpecError("state='carry' supports the plain LSTM with no extra input")
+            raise SpecError(f'{key} must be one of {values}, got {cfg[key]!r} (other options were removed in '
+                            'November 2026)')
+    if cfg['state'] == 'carry' and cfg['model'] != 'lstm':
+        raise SpecError("state='carry' supports the LSTM only")
 
 
 def strip_retired(cfg: dict) -> dict:
-    """``cfg`` without the retired overlap settings; SpecError if one holds anything but its full-overlap value."""
-    for key, ok in RETIRED.items():
+    """``cfg`` without the retired settings; SpecError if one holds anything but its accepted value."""
+    for key, (ok, when) in RETIRED.items():
         if key in cfg and cfg[key] not in ok:
-            raise SpecError(f'{key}={cfg[key]!r}: overlap settings were retired on 2026-11-24 '
-                            '(full overlap only)')
+            raise SpecError(f'{key}={cfg[key]!r}: {key} was retired on {when}')
+    if cfg.get('train_protocol') == 'orig' and cfg.get('model') != 'ridge_lagged':
+        raise SpecError("train_protocol='orig' was retired on 2026-11-26 (study v2 values only)")
     return {k: v for k, v in cfg.items() if k not in RETIRED}
 
 

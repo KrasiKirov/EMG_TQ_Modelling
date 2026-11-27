@@ -3,6 +3,8 @@
 *.mat
 *.mldatx
 __pycache__/
+.pytest_cache/
+.cache/
 .DS_Store
 *.keras
 *.h5
@@ -27,17 +29,19 @@ docs/superpowers/
 /Capstone LSTM Comparison Implementation Plan.md
 
 # Participant recordings and their metadata are never committed (the repository is public); share them privately.
+# data/ holds them (data/subjects/) and the processed-data cache (data/cache/); ML/subjects/ is the old location.
+/data/
 /ML/subjects/
 
-# Deliberately included saved models for the teammate handoff.
-!/EXPERIMENTS/results/V0_saved_weights/EG/S1toS2/seed0.weights.h5
-ML/research/_cache/
+# Runs outside a pre-registered study stay local (the v1 results are kept in tag v1-artifacts-2026-11-26)
+/EXPERIMENTS/results/
 
 # Run logs and the old screening outputs stay local (the old outputs are kept in tag pre-cleanup-2026-11)
 /EXPERIMENTS/logs/
 /ML/archive/
-/ML/research/results/
+/ML/research/
 
-# Markdown (docs, reports, notes) stays local; only the one-line README is in the repository
+# Markdown (docs, reports, notes) stays local; only the one-line README and the ML guide are in the repository
 *.md
 !/README.md
+!/ML/README.md

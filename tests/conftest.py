@@ -1,4 +1,4 @@
-"""Shared fixtures: a synthetic subject with the same structure as ML.research.data.load_subject.
+"""Shared fixtures: a synthetic subject with the same structure as ML.dataset.bundle.load_subject.
 
 8 positions from -0.8 to +0.2 rad, 2 sessions, 90 s at 100 Hz per trial; torque = 5 * sum of the 4 envelopes plus
 a passive torque that depends on the angle only. No participant data is used.
@@ -38,16 +38,11 @@ def make_bundle(seed=0, T=T_TRIAL, subject='SYN'):
             pos = np.full(T, a) + 0.001 * rng.standard_normal(T)
             tq = 5.0 * env.sum(axis=1) + passive_of(a)
             recs.append({'idx': idx, 'comment': f'{sess} {a:.2f}', 'session': sess, 'angle': float(a),
-                         't': 1.0 + np.arange(T) / FS, 'env_raw': env, 'env_max1k': env.max(axis=0) * 1.1,
-                         'pos': pos, 'tq': tq, 'hold': None})
+                         't': 1.0 + np.arange(T) / FS, 'env_raw': env,
+                         'pos': pos, 'tq': tq})
             idx += 2
     entries = sorted((float(a), float(passive_of(a))) for a in ANGLES)
-    maps = {k: {'S1': list(entries), 'S2': list(entries)} for k in ('legacy', 'static', 'worksheet')}
-    mvc = [{'idx': 100 + i, 'angle': float(a), 'env_peak': np.full(4, 5.0), 'tq_peak': 50.0}
-           for i, a in enumerate(ANGLES[::3])]
-    return {'subject': subject, 'emg_cols': ['GM', 'GL', 'SOL', 'TA'], 'active': recs, 'holds': [], 'mvc': mvc,
-            'maps': maps, 'sessions': {'S1': [r['idx'] for r in recs if r['session'] == 'S1'],
-                                       'S2': [r['idx'] for r in recs if r['session'] == 'S2']}}
+    return {'subject': subject, 'active': recs, 'maps': {'S1': list(entries), 'S2': list(entries)}}
 
 
 @pytest.fixture
@@ -58,7 +53,7 @@ def synthetic_bundle():
 @pytest.fixture
 def patch_subject(monkeypatch, synthetic_bundle):
     """load_subject('SYN', ...) returns the synthetic bundle (any keyword arguments are ignored)."""
-    from ML.research import data as RD, run as RR
+    from ML.dataset import bundle as RD, prepare as RR
 
     def fake(subject, *args, **kwargs):
         assert subject == 'SYN', subject

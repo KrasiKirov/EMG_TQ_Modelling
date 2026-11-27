@@ -22,12 +22,11 @@ from pathlib import Path
 
 import numpy as np
 
+from EXPERIMENTS.analysis.stats import person_scale
 from EXPERIMENTS.paths import RESULTS_V2
-from EXPERIMENTS.pipeline.scoring import person_scale
+from EXPERIMENTS.pipeline.settings import DIRECTION
 from EXPERIMENTS.protocol import protocol as PT
 from EXPERIMENTS.tuning import halving as HV
-
-DIRECTION = 'S1toS2'
 
 
 def _run_dir(results_dir, exp, person, direction=DIRECTION):
@@ -98,11 +97,6 @@ def choose_a0(tables, out=None, cell_winners=None, ridge_alpha=None) -> str:
                                'protocol_hash': PT.load()['hash'],
                                'common_nmae': tables['common']}, indent=1) + '\n')
     return a0
-
-
-def choose_ridge_alpha(val_by_alpha: dict[float, float]) -> float:
-    """The α with the lowest session-1 validation nMAE (A1, one person)."""
-    return min(val_by_alpha, key=lambda a: (val_by_alpha[a], a))
 
 
 def round_ids(rnd, cell, configs_dir=None):
