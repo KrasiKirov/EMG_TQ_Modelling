@@ -126,6 +126,12 @@
    "what": "If time remains after all 252 runs, every FE_win_w1000 run whose validation loss went NaN is re-run once for the same person with the next unused seed (15, 16, ...; one per diverged run). Sensitivity analysis only: the primary WS1/WS3 results keep the diverged runs as registered; the re-runs are reported separately (w1000 with each diverged run swapped for its re-run), with how many of them diverge again.",
    "seen": "117 of 252 runs finished, none scored on session 2; 2 of 7 finished w1000 runs diverged (CH seeds 10 and 11).",
    "decided_by": "the user"
+  },
+  {
+   "date": "2026-11-27",
+   "what": "Replaces the 26 Nov re-run plan (diverged w1000 runs again with new seeds), which does not fit before the deadline. Instead, a learning-rate check after the 252 runs: spec FE_win_w1000_lr3 = FE_win_w1000 with lr 0.00185 (0.00556 / 3), nothing else changed; CH only, seeds 10, 11, 12 (the same seeds that diverged at lr 0.00556). Read-out: how many of the 3 runs reach a NaN validation loss, and their session-2 nMAE next to FE_win_w1000 CH seeds 10-12 (median over the 3 seeds, scored as WS1). Descriptive only: n = 1 person, so no decision-rule claim; it tests whether the divergence is a learning-rate effect, not which learning rate is best at 10 s. Same code commit as the sweep (no NaN-reporting fix).",
+   "seen": "196 of 252 runs finished, none scored on session 2 (validation MAE seen in train_info). 7 runs diverged: w1000 CH 10/11/12, YES 11, EG 12, HM 12 (NaN at epochs 31-79, after many finite epochs); w500 HM 11. None at w200 or shorter.",
+   "decided_by": "the user"
   }
  ]
 }

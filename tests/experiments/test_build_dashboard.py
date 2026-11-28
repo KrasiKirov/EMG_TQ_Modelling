@@ -6,7 +6,7 @@ from EXPERIMENTS.analysis import build_dashboard as BD
 @pytest.fixture
 def calls(monkeypatch):
     seen = []
-    for name in ('confirm', 'study_v2_export', 'study_v2_waves'):
+    for name in ('confirm', 'study_v2_export', 'study_v2_waves', 'window_sweep'):
         monkeypatch.setattr(BD.STEPS[name], 'main', lambda argv=None, n=name: seen.append(n))
 
     class Done:
@@ -17,12 +17,12 @@ def calls(monkeypatch):
 
 def test_steps_in_order(calls):
     BD.main([])
-    assert calls == ['confirm', 'study_v2_export', 'study_v2_waves', 'npm']
+    assert calls == ['confirm', 'study_v2_export', 'study_v2_waves', 'window_sweep', 'npm']
 
 
 def test_skip_confirm_and_npm(calls):
     BD.main(['--skip-confirm', '--no-npm'])
-    assert calls == ['study_v2_export', 'study_v2_waves']
+    assert calls == ['study_v2_export', 'study_v2_waves', 'window_sweep']
 
 
 def test_stops_at_first_failure(calls, monkeypatch):

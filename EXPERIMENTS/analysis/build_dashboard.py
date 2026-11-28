@@ -5,7 +5,8 @@
 1. confirm          EXPERIMENTS/dashboard_react/src/data/confirm.json      (needs every final run)
 2. study_v2_export  .../src/data/study_v2.json
 3. study_v2_waves   .../src/data/study-v2-waves.json
-4. npm run build    EXPERIMENTS/dashboard_react/dist/index.html           (one self-contained file)
+4. window_sweep     .../src/data/window_sweep.json         (needs every window-sweep run)
+5. npm run build    EXPERIMENTS/dashboard_react/dist/index.html           (one self-contained file)
 
 Stops at the first step that fails and names it.
 """
@@ -16,9 +17,10 @@ import subprocess
 import sys
 
 from EXPERIMENTS import paths as P
-from EXPERIMENTS.analysis import confirm, study_v2_export, study_v2_waves
+from EXPERIMENTS.analysis import confirm, study_v2_export, study_v2_waves, window_sweep
 
-STEPS = {'confirm': confirm, 'study_v2_export': study_v2_export, 'study_v2_waves': study_v2_waves}
+STEPS = {'confirm': confirm, 'study_v2_export': study_v2_export, 'study_v2_waves': study_v2_waves,
+         'window_sweep': window_sweep}
 DASHBOARD = P.EXP / 'dashboard_react'
 
 
