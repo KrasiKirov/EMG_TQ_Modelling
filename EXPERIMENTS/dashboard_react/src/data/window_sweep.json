@@ -4695,26 +4695,54 @@
   },
   "carry50": {
    "median_min": 12.328062830368678,
-   "median_updates": NaN
+   "median_updates": null
   },
   "carry100": {
    "median_min": 14.776314759254456,
-   "median_updates": NaN
+   "median_updates": null
   },
   "carry200": {
    "median_min": 16.309859057267506,
-   "median_updates": NaN
+   "median_updates": null
   },
   "carry500": {
    "median_min": 16.192816440264384,
-   "median_updates": NaN
+   "median_updates": null
   },
   "carry1000": {
    "median_min": 21.10727501710256,
-   "median_updates": NaN
+   "median_updates": null
   }
  },
- "followup": null,
+ "followup": {
+  "person": "CH",
+  "seeds": [
+   10,
+   11,
+   12
+  ],
+  "score_from_s": 9.99,
+  "nmae": {
+   "lr3": {
+    "10": 0.04744651785523576,
+    "11": 0.02532835780258536,
+    "12": 0.02401480180586141
+   },
+   "w1000": {
+    "10": 0.058152487174414805,
+    "11": 0.029221037092364035,
+    "12": 0.05518053267528679
+   }
+  },
+  "median_nmae": {
+   "lr3": 0.02532835780258536,
+   "w1000": 0.05518053267528679
+  },
+  "diverged": {
+   "lr3": 1,
+   "w1000": 3
+  }
+ },
  "decision_rule": "study_v2's: per comparison, an effect counts only if all 6 people agree in sign and the median effect is at least 5 %; otherwise 'no clear difference'. Each comparison is scored on the samples both of its arms predict (from max(1 s, the later first prediction of the two arms)), so a 10 s window is compared only on samples from 10 s into a trial on.",
  "deviations": [
   {

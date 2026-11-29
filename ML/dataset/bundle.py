@@ -21,7 +21,7 @@ from ML.config import (CACHE_DIR, DATA_DIR, DOWNSAMPLE, FS_RAW, METADATA_PASSIVE
 from ML.preprocessing.flb_reader import read_flb
 from ML.preprocessing.trials import ACTIVE_STD_THRESHOLD, POSITION_COL, TORQUE_COL, classify_trials
 from ML.preprocessing.passive_map import static_hold_passive_map
-from ML.preprocessing.emg_envelope import LP_ORDER, extract_envelope, detect_emg_columns
+from ML.preprocessing.emg_envelope import FLAT_EMG_SD, LP_ORDER, detect_emg_columns, extract_envelope, flat_emg_channels
 
 CACHE_VERSION = 3          # 2: target down-sampled before trimming; 3: maps per session, IES metadata map included
 
@@ -108,6 +108,9 @@ def load_subject(subject, use_cache=True):
     trials = read_flb(os.path.join(DATA_DIR, fn), subject_id=sid)
     passive, active, s1, s2 = _split_trials(trials, subject)
     emg_cols = detect_emg_columns(active[0])
+    flat = flat_emg_channels([df for df in active if df.attrs.get('trial_index') in s1 | s2], emg_cols)
+    if flat:
+        raise ValueError(f'{subject}: no EMG signal in {flat} (raw SD below {FLAT_EMG_SD} in every trial)')
 
     recs = []
     for df in active:

@@ -51,3 +51,4 @@ body { color: var(--c-ink); }
 
 /* plain-language takeaway under a section */
 .takeaway { border-left: 4px solid var(--accent, #2b6cb0); background: #f4f8fc; border-radius: 4px; padding: 10px 14px; }
+.key-number { border: 1px solid var(--mantine-color-default-border, #dee2e6); border-radius: 6px; padding: 10px 14px; }

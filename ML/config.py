@@ -36,6 +36,11 @@ SUBJECTS = {
     'CH':  ('CH_151224.flb',  'default'),
     'JM':  ('JM_140325.flb',  'default'),
     'HM':  ('HM_110425.flb',  'IES01'),    # same non-standard channel order as IES
+    # recorded Nov 2026 (replication; Capstone/isometric/<ID>_<date>/)
+    'KDN': ('KDN_091126.flb', 'default'),
+    'KLL': ('KLL_131126.flb', 'default'),
+    'OH':  ('OH_101126.flb',  'default'),  # folder OH_101116
+    # MDR and MM (16 Nov 2026) are left out: no EMG was recorded (every EMG channel is flat noise in every trial)
 }
 
 # Per-subject trial index overrides
@@ -47,6 +52,14 @@ TRIAL_OVERRIDES = {
         'test':   [11, 13, 15, 17, 19, 21, 23, 25],
         'retest': [27, 29, 31, 33, 35, 37, 39, 41],
     },
+    # Nov 2026 recordings: MVC trials, isometric torque trials, one 0.1 Hz sine-movement trial per session (left
+    # out: not isometric), no relaxed holds. Comments name positions unreliably; angles come from the position channel.
+    'KDN': {'test':   [9, 10, 11, 12, 13, 15, 16, 17, 18],   # 12 and 13 both at -0.20 rad; 14 is cut short (22.2 s)
+            'retest': [20, 21, 22, 23, 24, 25, 26, 27]},
+    'KLL': {'test':   [12, 13, 14, 15, 16, 17, 18, 19],
+            'retest': [21, 22, 23, 24, 25, 26, 27, 28]},
+    'OH':  {'test':   [12, 13, 14, 15, 16, 17, 18],         # 7 positions: none at +0.09 rad (retest has it)
+            'retest': [20, 21, 22, 23, 24, 25, 26, 27]},
 }
 
 # Per-subject passive torque overrides
@@ -91,4 +104,10 @@ PASSIVE_TORQUE_OVERRIDES = {
 METADATA_PASSIVE = {
     'IES': [(-0.6, 1.6), (-0.4929, 1.36), (-0.3857, 0.6), (-0.2786, 0.4),
             (-0.1714, -1.0), (-0.0643, -2.4), (0.0429, -5.6), (0.15, -5.8)],
+    # Nov 2026 recordings: relaxed torque per position from <ID>_metadata.mat (trial_metadata.angle, .torque),
+    # noted once for both sessions; sign and size match the recordings' low-EMG rest torque (KDN, KLL).
+    # OH has no metadata file.
+    'KDN': [(-0.5, 5.0), (-0.4, 4.5), (-0.3, 4.1), (-0.2, 3.5), (-0.1, 2.5), (0.0, 1.0), (0.1, -1.0), (0.2, -2.3)],
+    'KLL': [(-0.7, 5.25), (-0.5786, 4.75), (-0.4571, 4.5), (-0.3357, 3.7), (-0.2143, 2.8), (-0.0929, 2.0),
+            (0.0286, -0.75), (0.15, -1.7)],
 }

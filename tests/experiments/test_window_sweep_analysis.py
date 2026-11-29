@@ -48,7 +48,8 @@ def sweep(tmp_path):
                 (out / f'seed{s}.json').write_text(json.dumps({
                     'config': cfg, 'train_s': 600.0 * w / 50,
                     'train_info': {'epochs': 60, 'best_epoch': 0 if nan else 40,
-                                   'best_val_loss': float('nan') if nan else 1.0, 'updates': 1000}}))
+                                   'best_val_loss': float('nan') if nan else 1.0,
+                                   **({'updates': 1000} if reset else {})}}))
         (rd / 'choice.json').write_text('{}')
         return rd
     return make
@@ -121,3 +122,14 @@ def test_runtime_per_arm(sweep):
     rt = WA.run(sweep())['runtime']
     assert rt['w1000']['median_min'] == pytest.approx(200.0)
     assert rt['w50']['median_updates'] == 1000
+
+
+def test_written_file_is_strict_json(sweep, tmp_path):
+    """carried-state runs record no update count; the page's JSON parser refuses NaN"""
+    out = tmp_path / 'ws.json'
+    WA.main(['--results-dir', str(sweep()), '--out', str(out)])
+    def refuse(c):
+        raise ValueError(c)
+    res = json.loads(out.read_text(), parse_constant=refuse)
+    assert res['runtime']['carry100']['median_updates'] is None
+    assert res['runtime']['w50']['median_updates'] == 1000

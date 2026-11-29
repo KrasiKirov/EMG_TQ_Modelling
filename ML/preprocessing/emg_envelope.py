@@ -19,6 +19,15 @@ LP_START_S = 0.2    # s, the low-pass starts from the mean rectified value of th
 _EMG_KEYWORDS = {'emg', 'gm', 'gl', 'sol', 'ta', 'mg', 'lg'}
 _NON_EMG_NAMES = {'time', 'pos', 'tq', 'position', 'torque'}
 
+# Raw SD below which a channel holds only the amplifier's noise floor. MDR and MM (16 Nov 2026, no EMG recorded) sit
+# at about 0.0003 in every trial; every other person's channels reach at least 0.005 in some trial.
+FLAT_EMG_SD = 0.001
+
+
+def flat_emg_channels(dfs, emg_cols, min_sd=FLAT_EMG_SD):
+    """The EMG columns whose raw SD stays below ``min_sd`` in every trial of ``dfs`` (no muscle signal recorded)."""
+    return [c for c in emg_cols if max(np.nanstd(df[c].to_numpy(float)) for df in dfs) < min_sd]
+
 
 def detect_emg_columns(df):
     """

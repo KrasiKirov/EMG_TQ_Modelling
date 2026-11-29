@@ -10,7 +10,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from EXPERIMENTS.paths import PROTOCOL_DIR, RESULTS_V2
+from EXPERIMENTS.paths import PROTOCOL_DIR, RESULTS_REP, RESULTS_V2
 
 PATH = PROTOCOL_DIR / 'study_v2.json'
 
@@ -27,6 +27,7 @@ class Study:
 
 STUDIES = {
     'study_v2': Study('study_v2', PATH, ('TS2_', 'FE_'), RESULTS_V2),
+    'replication': Study('replication', PROTOCOL_DIR / 'replication.json', ('RP_',), RESULTS_REP),
 }
 
 

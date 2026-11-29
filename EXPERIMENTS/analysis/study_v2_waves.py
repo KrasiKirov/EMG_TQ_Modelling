@@ -2,7 +2,7 @@
 
     python -m EXPERIMENTS.analysis.study_v2_waves [--out EXPERIMENTS/dashboard_react/src/data/study-v2-waves.json]
 
-Same file format as the retired v1 page's waveforms (helpers in common.py), for the page's 18 study v2 settings. The scores come
+Same file format as the retired v1 page's waveforms (helpers in common.py), for the page's settings (study_v2_export.settings: study v2 and the window sweep). The scores come
 from study_v2_export.final_scores, i.e. on confirm's own samples (from the shared scoring start), so the waveform
 headers agree with the page's R² boxes: the person's worst positions are the WORST positions with the lowest median R²
 over seeds; at each, the best and the worst seed have the highest and the lowest R² there (one seed: both are it).
@@ -53,15 +53,16 @@ def _person(f: dict, runs: dict, e: str, p: str, d: str) -> dict:
 
 
 def build(rd=None) -> dict:
-    rd = Path(rd or RESULTS_V2)
-    loaded = CF.final_runs(rd)
-    final, _ = EX.final_scores(rd, loaded)
-    d = PT.load()['primary_direction']
+    rd, protocol = Path(rd or RESULTS_V2), PT.load()
+    loaded = CF.final_runs(rd, protocol)
+    st = EX.settings(rd, protocol, json.loads((rd / 'choice.json').read_text()))
+    final, _, runs = EX.page_scores(rd, st, loaded)
+    d = protocol['primary_direction']
     out = dict(slots=list(SLOTS), step=STEP, scale=0.01, missing=MISSING, direction=d,
                rule=f'the {WORST} positions with the lowest median R² over seeds; best and worst = highest and '
                     'lowest R² there', runs={})
     for e, per in final.items():
-        out['runs'][e] = {p: _person(f, loaded[0], e, p, d) for p, f in per.items()}
+        out['runs'][e] = {p: _person(f, runs, e, p, d) for p, f in per.items()}
     return out
 
 

@@ -6,6 +6,7 @@ EXP = ROOT / 'EXPERIMENTS'
 CONFIGS = EXP / 'configs'                 # one spec per experiment
 RESULTS = EXP / 'results'                 # runs outside a pre-registered study (not in git)
 RESULTS_V2 = EXP / 'results_v2'           # study v2 runs (protocol.STUDIES)
+RESULTS_REP = EXP / 'results_rep'         # replication on the Nov 2026 people (protocol.STUDIES)
 PROTOCOL_DIR = EXP / 'protocol'           # pre-registrations
 LOGS = EXP / 'logs'                       # run_queue console output (not tracked)
 DASH_DATA = EXP / 'dashboard_react' / 'src' / 'data'

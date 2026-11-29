@@ -96,6 +96,8 @@ def test_strip_retired_refuses_older_values(over):
         ST.strip_retired(dict(ST.BASE, **over))
 
 
-def test_only_study_v2_specs_and_the_template_remain():
+def test_only_study_specs_and_the_template_remain():
+    from EXPERIMENTS.protocol.protocol import STUDIES
+    prefixes = tuple(p for st in STUDIES.values() for p in st.prefixes)
     ids = [p.stem for p in CONFIGS.glob('*.json')]
-    assert ids and all(i.startswith(('TS2_', 'FE_')) or i == 'TEMPLATE_reference' for i in ids)
+    assert ids and all(i.startswith(prefixes) or i == 'TEMPLATE_reference' for i in ids)

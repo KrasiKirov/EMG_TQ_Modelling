@@ -1,0 +1,237 @@
+{
+ "people": [
+  "KDN",
+  "KLL"
+ ],
+ "arms": {
+  "w50": {
+   "spec": "RP_w50",
+   "from": "FE_cell_w50_full",
+   "what": "reset, 0.5 s window"
+  },
+  "A0": {
+   "spec": "RP_A0",
+   "from": "FE_A0",
+   "what": "carried state, 2 s chunks (study_v2's A0)"
+  }
+ },
+ "seeds": [
+  10,
+  11,
+  12,
+  13,
+  14
+ ],
+ "min_agree": 2,
+ "min_effect": 0.05,
+ "scale": {
+  "KDN": 24.140805835723874,
+  "KLL": 20.55219013214111
+ },
+ "comparison": {
+  "arm": "A0",
+  "comparator": "w50",
+  "per_person": {
+   "KDN": {
+    "10": 0.03623335854237999,
+    "11": 0.034494793188597245,
+    "12": 0.036820624282462036,
+    "13": 0.03544106676777771,
+    "14": 0.03641362616879276
+   },
+   "KLL": {
+    "10": 0.026966992256156737,
+    "11": 0.031903727855477196,
+    "12": 0.031333918769939684,
+    "13": 0.027457543707714138,
+    "14": 0.036244547518307815
+   }
+  },
+  "comparator_seeds": {
+   "KDN": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "KLL": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ]
+  },
+  "effects": {
+   "KDN": -0.12273863405295798,
+   "KLL": 0.0451975152324334
+  },
+  "effect": -0.03877055941026229,
+  "ci": [
+   -0.03877055941026229,
+   -1.1056861071227526,
+   1.028144988302228
+  ],
+  "decision": "no clear difference",
+  "score_from_s": {
+   "KDN": 1.0,
+   "KLL": 1.0
+  },
+  "per_position": {
+   "KDN": {
+    "19": {
+     "angle": -0.008,
+     "nmae": 0.021929756097160066
+    },
+    "20": {
+     "angle": -0.496,
+     "nmae": 0.026290631180815063
+    },
+    "21": {
+     "angle": 0.092,
+     "nmae": 0.03687475482109831
+    },
+    "22": {
+     "angle": -0.202,
+     "nmae": 0.02616969929159346
+    },
+    "23": {
+     "angle": -0.102,
+     "nmae": 0.022972719117866126
+    },
+    "24": {
+     "angle": 0.191,
+     "nmae": 0.045478334520267186
+    },
+    "25": {
+     "angle": -0.303,
+     "nmae": 0.031135439075384172
+    },
+    "26": {
+     "angle": -0.399,
+     "nmae": 0.07339908849447603
+    }
+   },
+   "KLL": {
+    "20": {
+     "angle": -0.091,
+     "nmae": 0.029091126565391864
+    },
+    "21": {
+     "angle": -0.69,
+     "nmae": 0.03344150330516245
+    },
+    "22": {
+     "angle": 0.023,
+     "nmae": 0.034974676209584415
+    },
+    "23": {
+     "angle": -0.334,
+     "nmae": 0.02082104042619571
+    },
+    "24": {
+     "angle": -0.214,
+     "nmae": 0.03631083462223961
+    },
+    "25": {
+     "angle": 0.141,
+     "nmae": 0.03218062792437457
+    },
+    "26": {
+     "angle": -0.452,
+     "nmae": 0.021905117345532188
+    },
+    "27": {
+     "angle": -0.572,
+     "nmae": 0.024588293924334138
+    }
+   }
+  }
+ },
+ "a0": {
+  "nmae": {
+   "KDN": {
+    "10": 0.03623335854237999,
+    "11": 0.034494793188597245,
+    "12": 0.036820624282462036,
+    "13": 0.03544106676777771,
+    "14": 0.03641362616879276
+   },
+   "KLL": {
+    "10": 0.026966992256156737,
+    "11": 0.031903727855477196,
+    "12": 0.031333918769939684,
+    "13": 0.027457543707714138,
+    "14": 0.036244547518307815
+   }
+  },
+  "median_nmae": {
+   "KDN": 0.03623335854237999,
+   "KLL": 0.031333918769939684
+  },
+  "score_from_s": {
+   "KDN": 1.0,
+   "KLL": 1.0
+  }
+ },
+ "diverged": {
+  "w50": {
+   "n": 0,
+   "of": 10,
+   "runs": []
+  },
+  "A0": {
+   "n": 0,
+   "of": 10,
+   "runs": []
+  }
+ },
+ "epoch_limit": {
+  "w50": [],
+  "A0": []
+ },
+ "runtime_min": {
+  "w50": 27.62827671567599,
+  "A0": 13.379270454247793
+ },
+ "provenance_check": {
+  "n_runs": 20,
+  "protocol_hash": "73856cecc577716241f56c1892d682952fe8f346a2eeb2b23a9d3f6611c4ca32",
+  "config_checks": {
+   "RP_A0": "spec",
+   "RP_w50": "spec"
+  }
+ },
+ "decision_rule": "study_v2's, with every person of this study: an effect counts only if all people agree in sign and the median effect is at least 5 %; otherwise 'no clear difference'. Each comparison is scored on the samples both its arms predict (from max(1 s, the later first prediction of the two arms)). A hypothesis is 'replicated' when the decision equals its expected direction, 'not replicated' on 'no clear difference', 'reversed' on the opposite decision. The four are reported separately, without correction for multiple comparisons.",
+ "deviations": [
+  {
+   "date": "2026-11-29",
+   "what": "Only two arms are run: A0 (RP_A0, the lowest session-1 validation nMAE of study v2's cell winners) and w50 (RP_w50, the lowest session-2 nMAE of the window sweep's arms on the shared start). w100, w200, w500 and carry100 are not run, so H1-H4 are not tested. Added before any result: A0 against w50, scored with the registered decision rule and reported as better / worse / no clear difference (no expected direction). 40 runs with 4 people (50 with OH); A0's session-2 accuracy per new person is reported as registered.",
+   "seen": "No replication run had finished. Three RP_w500 runs (KDN, KLL, MDR, seed 10) were started at 14:10-14:14 and stopped within 5 minutes with nothing written. Nothing of the new people's session 2 was seen.",
+   "decided_by": "the user",
+   "arms": [
+    "A0",
+    "w50"
+   ]
+  },
+  {
+   "date": "2026-11-29",
+   "what": "Two corrections, after all 40 runs finished (16:39) and before any scoring. (1) KDN trial 14 does have a position signal: it is a 22.2 s recording at -0.20 rad that was cut short (the rest of its 90 s is NaN padding), not 'no position signal' as 'data' says. Dropping it is unchanged: after trimming it could not give the 5 s of validation targets every training trial needs (check_common_targets). The comments in ML/config.py and tests/ml/test_new_subjects.py are corrected; the trial lists are not changed. (2) The runs were made on five commits, between which only EXPERIMENTS/protocol/replication_sine.json and the dashboard changed, so every run used the same training code, and every run records this file's hash as its runs read it (73856cec). Scoring checks each run's hash against this file at the commit the run records, since this entry changes the file's hash.",
+   "seen": "No session-2 result of any run. Seen while the runs went: the queue log (start, end and memory of each run) and, for RP_A0 MDR seed 12 (48 min against 10-20 min for the other A0 runs), its session-1 training record: it stopped at the 400-epoch limit (best epoch 400, session-1 validation loss 349.6 -> 296.0).",
+   "decided_by": "the user"
+  },
+  {
+   "date": "2026-11-29",
+   "what": "MDR and MM are excluded from the study, so it has 2 people (KDN, KLL; OH still has no passive values). Their recordings (both 16 Nov 2026) hold no EMG: in every trial of their .flb files, the _backup.flb copies and the per-trial .mat files, all four EMG channels are flat noise (raw SD about 0.0003, against at least 0.005 in some trial for every other person), so no model can learn from them; torque and position were recorded normally. They are removed from ML.config (SUBJECTS, TRIAL_OVERRIDES, METADATA_PASSIVE), and the loader now refuses a person whose EMG channels are all below a raw SD of 0.001 in every used trial. Their 20 runs stay in EXPERIMENTS/results_rep but are not scored. A0 against w50 is scored with the registered rule over the 2 people (both must agree in sign); with 2 people this is weak evidence either way.",
+   "seen": "Decided after the 40 runs were scored: A0 against w50 over 4 people was 'no clear difference' (median -1.5 %; KDN -11.6 %, KLL +4.6 %, MDR -0.7 %, MM -2.2 %), and MDR's and MM's A0 nMAE was 0.24 and 0.22 (about 15 Nm) because both arms predicted an almost constant torque, on session-1 validation too. The cause was then traced to the recordings. Without MDR and MM the decision is unchanged (KDN and KLL disagree in sign).",
+   "decided_by": "the user"
+  }
+ ],
+ "limitations": [
+  "Different recording protocol from study_v2's people: no relaxed holds, so passive torque comes from values noted during the MVC trials, once for both sessions (as for IES).",
+  "KDN's session 1 has two trials at -0.20 rad; OH's session 1 has no trial at +0.09 rad, which its session 2 has and is scored on.",
+  "Every config was tuned or chosen on study_v2's people; the reset windows above 0.5 s and carried 1 s chunks were not tuned at their length.",
+  "4-5 people: 'all agree' is easier to reach than with 6, and one person can block a decision."
+ ]
+}

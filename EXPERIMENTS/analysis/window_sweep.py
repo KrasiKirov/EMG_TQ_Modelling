@@ -96,9 +96,9 @@ def run(results_dir=None) -> dict:
         mine = sorted((p, s, js) for (e, p, d, s), (js, _) in runs.items() if e == a)
         bad = [[p, s, int(js['train_info']['epochs']) - PATIENCE] for p, s, js in mine if _diverged(js)]
         out['diverged'][a] = {'n': len(bad), 'of': len(mine), 'runs': bad}
+        ups = [js['train_info']['updates'] for _, _, js in mine if 'updates' in js['train_info']]
         out['runtime'][a] = {'median_min': float(np.median([js['train_s'] for _, _, js in mine])) / 60,
-                             'median_updates': float(np.median([js['train_info'].get('updates', np.nan)
-                                                                for _, _, js in mine]))}
+                             'median_updates': float(np.median(ups)) if ups else None}   # carried state: not recorded
     out['followup'] = _followup(runs, timing, protocol)
     out['decision_rule'] = WS.P['decision_rule']
     out['deviations'] = WS.P.get('deviations', [])
@@ -124,7 +124,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     res = run(a.results_dir)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    Path(a.out).write_text(json.dumps(res, indent=1, default=float) + '\n')
+    Path(a.out).write_text(json.dumps(res, indent=1, default=float, allow_nan=False) + '\n')
     print(f'wrote {a.out}')
 
 

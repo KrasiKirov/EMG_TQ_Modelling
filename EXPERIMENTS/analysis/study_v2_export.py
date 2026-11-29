@@ -5,11 +5,15 @@
   tuning        cell -> round -> config -> session-1 validation nMAE per person (full block and D24 targets) and the
                 config's network parameters; usable before A0 is chosen (reads seedN_val.npz only)
   confirm       the confirmatory analysis (analysis/confirm.py) once A0 is chosen; None before
-  settings      the page's 18 final settings (A0, the other cell winners, A1, A2, A3) and what defines each
+  settings      the page's final settings and what defines each: A0, the full-overlap cell winners, A1, A2, A3 and
+                the window sweep's arms (protocol/window_sweep.json; one fixed network per memory type). Overlap
+                cells are left out (decision of 24 Nov); a sweep arm replaces the tuned cell of the same memory and
+                length once all its runs exist, and the 0.5 s window gets the sweep's seeds 13-14 (FE_win_w50).
   final         per setting and person, per position (ascending angle) x seed: MAE (Nm), nMAE and R² on session 2,
-                scored on confirm's own samples (from the shared start ``score_from_s``), the peak |measured
-                target| there, and each seed's training time. A0's seeds 10-12 are its cell winner's runs, so that
-                cell is not a separate setting.
+                the peak |measured target| there, and each seed's training time. Study settings are scored on
+                confirm's own samples (from the shared start ``score_from_s``); a sweep arm from max(that start, its
+                own first prediction) (``score_from``: per setting and person). A0's seeds 10-12 are its cell
+                winner's runs, so that cell is not a separate setting.
   runs          every study run: spec, subject, direction, seed, config hash, provenance (no host name) and the
                 command that reproduces it
   machine, versions  the computer the runs trained on and the software versions they reported
@@ -28,12 +32,13 @@ from EXPERIMENTS.analysis import common as CM, confirm as CF
 from EXPERIMENTS.pipeline import spec as SPEC
 from EXPERIMENTS.paths import DASH_DATA, RESULTS_V2
 from EXPERIMENTS.protocol import lock as LK, protocol as PT
-from EXPERIMENTS.tuning import select as SEL
+from EXPERIMENTS.tuning import select as SEL, window_sweep as WS
 
 OUT = DASH_DATA / 'study_v2.json'
 SIZE_BUDGET = 12_000_000
 SEED_RE = re.compile(r'^seed(\d+)\.json$')
 NET = ('units', 'layers', 'dropout', 'lr', 'batch')
+OVERLAP_CELL = re.compile(r'_o\d+$')            # retired overlap cells (w20_o75, ...): not on the page
 THREADS = 1                                      # threads per run (every run's provenance)
 
 
@@ -67,7 +72,7 @@ def tuning(rd: Path) -> dict:
     for d in sorted(rd.glob('TS2_*')):
         _, rnd, rest = d.name.split('_', 2)
         cell, name = rest.rsplit('_', 1)
-        if not any((d / p / SEL.DIRECTION).is_dir() for p in people):
+        if OVERLAP_CELL.search(cell) or not any((d / p / SEL.DIRECTION).is_dir() for p in people):
             continue
         seeds = sorted({x for p in people if (d / p / SEL.DIRECTION).is_dir()
                         for x in _seeds(d / p / SEL.DIRECTION, val=True)})
@@ -95,20 +100,40 @@ def _title(kind: str, st: dict) -> str:
     if st['state'] == 'carry':
         # trained on whole chunks: the spec's window only aligns the scored samples, so it is not part of the name
         what = f"carried state, {st['chunk_s']:g} s chunks"
-    elif st['overlap'] == 'full':
-        what = f"{st['window_s']:g} s window, full overlap"
     else:
-        o = re.search(r'_o(\d+)$', st['cell'] or '')
-        what = f"{st['window_s']:g} s window, {int(o.group(1)) if o else round(st['overlap'] * 100)} % overlap"
+        what = f"{st['window_s']:g} s window"
     return f'A0 (chosen): {what}' if kind == 'A0' else what
+
+
+def _setting(e: str, ch: dict, kind: str, cell: str | None) -> dict:
+    ridge = ch.get('model', 'lstm') != 'lstm'
+    carry = ch.get('state') == 'carry'
+    st = {'kind': kind, 'cell': cell, 'model': ch.get('model', 'lstm'),
+          'window_s': round(int(ch['window']) * int(ch.get('input_step', 1)) / 100, 3),
+          'state': None if ridge else 'carry' if carry else 'reset',
+          'chunk_s': round(int(ch['chunk']) / 100, 3) if carry else None,
+          'target': 'total' if ch.get('passive') == 'none' else 'active', **{k: ch.get(k) for k in NET}}
+    return {'title': _title(kind, st), **st}
+
+
+def sweep_arms(rd: Path, people) -> dict[str, list[tuple[str, int]]]:
+    """The window sweep's arms whose runs all exist, by page id: the 0.5 s window is FE_cell_w50_full (its own seeds
+    plus FE_win_w50's), each other arm its FE_win_ spec. The 2 s chunk arm is A0, already a setting."""
+    out = {}
+    for arm, lst in WS.sources().items():
+        if arm == 'carry200':
+            continue
+        if all((rd / e / p / SEL.DIRECTION / f'seed{s}.npz').exists() for e, s in lst for p in people):
+            out['FE_cell_w50_full' if arm == 'w50' else lst[-1][0]] = list(lst)
+    return out
 
 
 def settings(rd: Path, protocol: dict, choice: dict) -> dict:
     """The page's final settings, A0 first: what defines each (from its spec and the protocol cell)."""
     cell0 = CF.a0_cell(choice)
     exps = list(CF._expected(rd, protocol))
-    ids = ['FE_A0'] + [e for e in exps if e.startswith('FE_cell_') and e != f'FE_cell_{cell0}'] + \
-          [e for e in ('FE_A1', 'FE_A2', 'FE_A3') if e in exps]
+    ids = ['FE_A0'] + [e for e in exps if e.startswith('FE_cell_') and e != f'FE_cell_{cell0}'
+                       and not OVERLAP_CELL.search(e)] + [e for e in ('FE_A1', 'FE_A2', 'FE_A3') if e in exps]
     out = {}
     for e in ids:
         ch = _changes(e, rd)
@@ -116,18 +141,17 @@ def settings(rd: Path, protocol: dict, choice: dict) -> dict:
             continue
         kind = 'cell' if e.startswith('FE_cell_') else e[3:]
         cell = e[len('FE_cell_'):] if kind == 'cell' else cell0 if kind in ('A0', 'A3') else None
-        ridge = ch.get('model', 'lstm') != 'lstm'
-        carry = ch.get('state') == 'carry'
-        pc = protocol['cells'].get(cell, {}) if cell else {}
-        stride = int(ch.get('train_stride', 1))
-        overlap = (None if ridge or carry else pc['overlap'] if 'overlap' in pc
-                   else 'full' if stride == 1 else round(1 - stride / int(ch['window']), 2))
-        st = {'kind': kind, 'cell': cell, 'model': ch.get('model', 'lstm'),
-              'window_s': round(int(ch['window']) * int(ch.get('input_step', 1)) / 100, 3), 'overlap': overlap,
-              'state': None if ridge else 'carry' if carry else 'reset',
-              'chunk_s': round(int(ch['chunk']) / 100, 3) if carry else None,
-              'target': 'total' if ch.get('passive') == 'none' else 'active', **{k: ch.get(k) for k in NET}}
-        out[e] = {'title': _title(kind, st), **st}
+        out[e] = _setting(e, ch, kind, cell)
+    for e in sweep_arms(rd, protocol['people']):
+        if e in out:
+            continue
+        st = _setting(e, _changes(e, rd), 'sweep', None)
+        st['cell'] = cell0 if st['state'] == 'carry' else 'w50_full'      # the network each sweep family reuses
+        same = [k for k, v in out.items() if v['kind'] == 'cell' and v['state'] == st['state']
+                and (v['chunk_s'] == st['chunk_s'] if st['state'] == 'carry' else v['window_s'] == st['window_s'])]
+        for k in same:                                  # the sweep's fixed-network run replaces the tuned cell
+            del out[k]
+        out[e] = st
     return out
 
 
@@ -137,6 +161,40 @@ def trial_order(z) -> list[tuple[float, int]]:
     tr = np.asarray(z['trial'])
     ang = np.asarray(z['angle'], float) if 'angle' in z else tr.astype(float)
     return sorted((round(float(ang[tr == i][0]), 3), int(i)) for i in np.unique(tr))
+
+
+def _add(out: dict, pid: str, p: str, s: int, js: dict, z, scored, scale: float):
+    """One run's per-position scores on the ``scored`` samples, appended to ``out[pid][p]``."""
+    y, yp, tr = (np.asarray(z[k], float) for k in ('y_own_target', 'y_pred', 'trial'))
+    rows = []
+    for a, i in trial_order(z):
+        m = scored & (tr == i)
+        err, ym = yp[m] - y[m], y[m]
+        sst = float(np.sum((ym - ym.mean()) ** 2))
+        mae = float(np.mean(np.abs(err)))
+        rows.append((a, i, mae, mae / scale, 1 - float(np.sum(err ** 2)) / sst if sst > 0 else None,
+                     float(np.max(np.abs(ym)))))
+    f = out.setdefault(pid, {}).setdefault(p, {'positions': [r[0] for r in rows], '_trials': [r[1] for r in rows],
+                                               'seeds': [], 'mae': [[] for _ in rows], 'nmae': [[] for _ in rows],
+                                               'r2': [[] for _ in rows], 'peak': [r[5] for r in rows],
+                                               'train_s': {}, 'train': {}})
+    if f['_trials'] != [r[1] for r in rows]:
+        raise ValueError(f'{pid} {p} seed {s}: positions differ from the other seeds')
+    f['seeds'].append(s)
+    for k, r in enumerate(rows):
+        f['mae'][k].append(r[2])
+        f['nmae'][k].append(r[3])
+        f['r2'][k].append(r[4])
+    f['train_s'][str(s)] = js.get('train_s')
+    ti = js.get('train_info') or {}
+    f['train'][str(s)] = {k: ti.get(k) for k in ('best_epoch', 'epochs', 'n_params')}
+
+
+def _done(out: dict) -> dict:
+    for per in out.values():
+        for f in per.values():
+            f.pop('_trials', None)
+    return out
 
 
 def final_scores(rd: Path, loaded=None) -> tuple[dict, dict]:
@@ -154,34 +212,48 @@ def final_scores(rd: Path, loaded=None) -> tuple[dict, dict]:
         if d != d1 or e == f'FE_cell_{cell0}':          # A0's seeds 10-12 are these runs (read as FE_A0)
             continue
         js, z = runs[e, p, d, s]
-        y, yp, t, tr = (np.asarray(z[k], float) for k in ('y_own_target', 'y_pred', 't', 'trial'))
-        scored = CF.scored_mask(t, tr, start, p, d, sfrom[p][d])
-        rows = []
-        for a, i in trial_order(z):
-            m = scored & (tr == i)
-            err, ym = yp[m] - y[m], y[m]
-            sst = float(np.sum((ym - ym.mean()) ** 2))
-            mae = float(np.mean(np.abs(err)))
-            rows.append((a, i, mae, mae / scale[p, d],
-                         1 - float(np.sum(err ** 2)) / sst if sst > 0 else None, float(np.max(np.abs(ym)))))
-        f = out.setdefault(e, {}).setdefault(p, {'positions': [r[0] for r in rows], '_trials': [r[1] for r in rows],
-                                                 'seeds': [], 'mae': [[] for _ in rows], 'nmae': [[] for _ in rows],
-                                                 'r2': [[] for _ in rows], 'peak': [r[5] for r in rows],
-                                                 'train_s': {}, 'train': {}})
-        if f['_trials'] != [r[1] for r in rows]:
-            raise ValueError(f'{e} {p} seed {s}: positions differ from the other seeds')
-        f['seeds'].append(s)
-        for k, r in enumerate(rows):
-            f['mae'][k].append(r[2])
-            f['nmae'][k].append(r[3])
-            f['r2'][k].append(r[4])
-        f['train_s'][str(s)] = js.get('train_s')
-        ti = js.get('train_info') or {}
-        f['train'][str(s)] = {k: ti.get(k) for k in ('best_epoch', 'epochs', 'n_params')}
-    for per in out.values():
-        for f in per.values():
-            del f['_trials']
-    return out, sfrom
+        scored = CF.scored_mask(z['t'], z['trial'], start, p, d, sfrom[p][d])
+        _add(out, e, p, s, js, z, scored, scale[p, d])
+    return _done(out), sfrom
+
+
+def page_scores(rd: Path, settings_: dict, loaded=None) -> tuple[dict, dict, dict]:
+    """(final, score_from {page id: {person: s}}, every run read {(spec, person, direction, seed): (json, npz)}) for
+    the page's settings: the study's (final_scores) and the window sweep's arms, each arm scored from
+    max(the study's start, its own first prediction)."""
+    rd, protocol = Path(rd), PT.load()
+    loaded = loaded or CF.final_runs(rd)
+    final, sfrom = final_scores(rd, loaded)
+    runs = dict(loaded[0])
+    d = protocol['primary_direction']
+    sweep = {pid: lst for pid, lst in sweep_arms(rd, protocol['people']).items() if pid in settings_}
+    own = {}
+    for pid, lst in sweep.items():
+        for e, s in lst:
+            for p in protocol['people']:
+                k = (e, p, d, s)
+                if k not in runs:
+                    stem = rd / e / p / d / f'seed{s}'
+                    runs[k] = (json.loads(stem.with_suffix('.json').read_text()),
+                               LK.load_test(stem.with_suffix('.npz'), rd))
+                own.setdefault(pid, []).append(k)
+    start, delay, scale = CF._timing(runs) if own else loaded[1]
+    out_from = {e: {p: sfrom[p][d] for p in sfrom} for e in final}
+    for pid, keys in own.items():
+        arm_from = {}
+        for (e, p, dd, i), f in delay.items():
+            if (e, p, dd) in {(k[0], k[1], k[2]) for k in keys}:
+                arm_from[p] = max(arm_from.get(p, sfrom[p][d]), round(f, 2))
+        out_from[pid] = arm_from
+        final.pop(pid, None)                            # the 0.5 s window: all five seeds scored together
+        for k in sorted(keys, key=lambda k: (k[1], k[3])):
+            e, p, dd, s = k
+            js, z = runs[k]
+            runs.setdefault((pid, p, dd, s), runs[k])     # also under its page id (FE_win_w50's seeds 13-14)
+            _add(final, pid, p, s, js, z, CF.scored_mask(z['t'], z['trial'], start, p, dd, arm_from[p]),
+                 loaded[1][2][p, dd])
+    final = {e: v for e, v in _done(final).items() if e in settings_}
+    return final, {e: v for e, v in out_from.items() if e in settings_}, runs
 
 
 def _versions(runs) -> list:
@@ -211,7 +283,7 @@ def build(rd=None, with_confirm=True, machine_raw=None) -> dict:
     """``machine_raw``: common.read_machine() of the computer the runs trained on (main passes it)."""
     rd = Path(rd or RESULTS_V2)
     out = {'tuning': tuning(rd) if rd.exists() else {}, 'confirm': None, 'settings': {}, 'final': {},
-           'score_from_s': {}, 'runs': runs(rd) if rd.exists() else {}, 'versions': [],
+           'score_from_s': {}, 'score_from': {}, 'runs': runs(rd) if rd.exists() else {}, 'versions': [],
            'machine': CM.machine(machine_raw, PT.load()['budget']['workers'], THREADS) if machine_raw else None}
     if not LK.test_open(rd):
         return out
@@ -222,7 +294,8 @@ def build(rd=None, with_confirm=True, machine_raw=None) -> dict:
     except CF.Refused as e:
         loaded, out['confirm'] = None, {'refused': str(e)}
     if loaded:
-        out['final'], out['score_from_s'] = final_scores(rd, loaded)
+        out['final'], out['score_from'], _ = page_scores(rd, out['settings'], loaded)
+        out['score_from_s'] = loaded[2]
         out['versions'] = _versions(loaded[0])
         if with_confirm:
             try:
