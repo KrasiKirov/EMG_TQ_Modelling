@@ -6,7 +6,7 @@ Same file format as the retired v1 page's waveforms (helpers in common.py), for 
 from study_v2_export.final_scores, i.e. on confirm's own samples (from the shared scoring start), so the waveform
 headers agree with the page's R² boxes: the person's worst positions are the WORST positions with the lowest median R²
 over seeds; at each, the best and the worst seed have the highest and the lowest R² there (one seed: both are it).
-The curves cover the whole trial. Session-2 predictions are read through confirm (protocol/lock.py) only.
+The curves cover the whole trial.
 """
 from __future__ import annotations
 

@@ -9,25 +9,11 @@
  "changes": {
   "model": "lstm",
   "passive": "static",
-  "metadata_passive": true,
-  "emg": "trainmax",
-  "scale_part": "train",
-  "balance": "none",
-  "envelope": "causal",
-  "lp_order": 2,
-  "trim_end_s": 1.0,
-  "val_gap": true,
-  "input_step": 1,
-  "shuffle": false,
-  "clipnorm": 1.0,
   "window": 100,
-  "train_stride": 1,
-  "epoch_windows": "full",
   "units": 16,
   "layers": 2,
   "dropout": 0.206,
   "lr": 0.000446,
-  "batch": 64,
-  "train_protocol": "study400"
+  "batch": 64
  }
 }

@@ -24,7 +24,7 @@ import numpy as np
 from EXPERIMENTS.analysis import confirm as CF
 from EXPERIMENTS.paths import DASH_DATA, RESULTS_V2
 from EXPERIMENTS.pipeline.settings import DIRECTION as D
-from EXPERIMENTS.protocol import lock as LK, protocol as PT
+from EXPERIMENTS.protocol import protocol as PT
 from EXPERIMENTS.tuning import window_sweep as WS
 from ML import config as MC
 
@@ -38,7 +38,7 @@ class Refused(RuntimeError):
 
 
 def _read(stem: Path, rd: Path):
-    return json.loads(stem.with_suffix('.json').read_text()), LK.load_test(stem.with_suffix('.npz'), rd)
+    return json.loads(stem.with_suffix('.json').read_text()), np.load(stem.with_suffix('.npz'))
 
 
 def _load(rd: Path, people):
@@ -89,7 +89,7 @@ def _check(runs, protocol) -> dict:
 def run(results_dir=None) -> dict:
     rd, protocol = Path(results_dir or RESULTS_V2), PT.load()
     people, fam = protocol['people'], WS.P['families']
-    PT.registered_unchanged('EXPERIMENTS/protocol/window_sweep.json', WS.REGISTERED_AT)
+    PT.registered_unchanged('EXPERIMENTS/protocol/window_sweep.json', WS.REGISTERED_SHA256)
     runs = _load(rd, people)
     prov = _check(runs, protocol)
     timing = CF._timing(runs)

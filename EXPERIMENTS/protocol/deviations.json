@@ -62,5 +62,13 @@
   "why": "The user asked how far history length helps: study_v2 ran no reset window longer than 1 s through tuning (2 s screened only, 5 s and 10 s never run). Fixed configs instead of per-length tuning, so it fits by 29 Nov.",
   "runs_affected": "none re-run; reuses FE_cell_w50_full seeds 10-12, FE_cell_carry_2s seeds 10-12 and FE_A0 seeds 13-14",
   "results_seen": "all study v2 results, including session 2: exploratory, not part of the pre-registered comparisons"
+ },
+ {
+  "date": "2026-11-30",
+  "commit": "the commit that adds this entry",
+  "what": "The lagged-ridge baseline A1 is removed from the code: ML/models/baselines.py, the ridge fitter in EXPERIMENTS/pipeline/fitters.py, the 'ridge_lagged' model setting and the FE_A1 spec. Its 6 saved runs stay and are still reported, including F3 'A0 vs A1': confirm.py checks them against their own config hash and their stored model ('retired arm', RETIRED_ARMS), as it does for the retired overlap cells. The protocol file is not changed.",
+  "why": "The user no longer needs the ridge baseline. Before removal, its runs were re-run on the current code for all 6 people and gave bit-identical predictions.",
+  "runs_affected": "none re-run or re-scored; FE_A1 can no longer be trained on main",
+  "results_seen": "all study v2 results, including session 2"
  }
 ]

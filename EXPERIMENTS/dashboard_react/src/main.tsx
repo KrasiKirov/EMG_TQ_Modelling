@@ -1,7 +1,5 @@
 import '@mantine/core/styles.css';
 import './styles.css';
-import './redesign.css';
-import './plain.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { MantineProvider } from '@mantine/core';

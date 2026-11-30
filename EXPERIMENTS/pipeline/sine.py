@@ -21,6 +21,23 @@ def trial_numbers(subject: str) -> dict[str, int]:
     return dict(json.loads(PROTOCOL_FILE.read_text())['trials'][subject])
 
 
+def load_trials(subject: str, numbers: dict[str, int]) -> list[dict]:
+    """Records of the 1-based trials ``numbers`` ({session: trial number}) of ``subject``, processed like the active
+    trials (ML.dataset.bundle.process_active) but not split; for prediction only. Moved from ML/dataset/bundle.py on
+    2026-11-30."""
+    from ML.dataset.bundle import process_active, recording
+    from ML.preprocessing.emg_envelope import FLAT_EMG_SD, detect_emg_columns, flat_emg_channels
+    from ML.preprocessing.flb_reader import read_flb
+    path, sid = recording(subject)
+    trials = read_flb(path, subject_id=sid)
+    dfs = {sess: trials[n - 1] for sess, n in numbers.items()}
+    emg_cols = detect_emg_columns(next(iter(dfs.values())))
+    flat = flat_emg_channels(list(dfs.values()), emg_cols)
+    if flat:
+        raise ValueError(f'{subject}: no EMG signal in {flat} (raw SD below {FLAT_EMG_SD} in every trial)')
+    return [process_active(df, emg_cols, sess) for sess, df in dfs.items()]
+
+
 def add(data: dict, cfg: dict, recs: list, maps: dict) -> dict:
     """``data`` (from prepare) with the sine records ``recs`` added for prediction: data['X_extra'] (reset windows)
     or data['streams']['extra'] (carried state), and data['extra_meta'] for saving."""

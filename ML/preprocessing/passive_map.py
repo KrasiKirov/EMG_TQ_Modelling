@@ -15,7 +15,7 @@ STATIC_MIN_DUR_S   = 5.0     # s
 
 def is_static_hold(seg):
     """True if a passive segment is a static hold: long enough, with position and torque nearly constant."""
-    p, t = seg[POSITION_COL].values, seg[TORQUE_COL].values
+    p, t = seg[POSITION_COL], seg[TORQUE_COL]
     return not (len(t) < STATIC_MIN_DUR_S * FS_RAW or p.std() > STATIC_MAX_POS_STD or t.std() > STATIC_MAX_TQ_STD)
 
 
@@ -72,6 +72,6 @@ def static_hold_passive_map(passive_trials):
     for df in passive_trials:
         for seg in split_passive_segments(df):
             if is_static_hold(seg):
-                raw.append((float(seg[POSITION_COL].values.mean()), float(seg[TORQUE_COL].values.mean())))
+                raw.append((float(seg[POSITION_COL].mean()), float(seg[TORQUE_COL].mean())))
     raw.sort()                       # by position, then torque
     return _merge_nearby(raw, POSITION_TOLERANCE)

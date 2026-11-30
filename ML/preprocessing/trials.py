@@ -52,9 +52,9 @@ def split_passive_segments(df):
     Split a passive trial at single-sample position steps (two back-to-back static holds in one trial).
 
     Splits at jumps above ``_STEP_VEL_THRESHOLD`` rad/s and drops ``_SETTLE_SAMPLES`` after each jump.
-    Returns one DataFrame slice per static-hold segment.
+    Returns one Trial slice per static-hold segment.
     """
-    pos   = df[POSITION_COL].values
+    pos   = df[POSITION_COL]
     dt    = df.attrs.get('domainIncr', 0.001)
     speed = np.abs(np.diff(pos)) / dt          # instantaneous speed, length T-1
     jumps = np.where(speed > _STEP_VEL_THRESHOLD)[0]   # sample just before jump
@@ -64,13 +64,13 @@ def split_passive_segments(df):
 
     segments, start = [], 0
     for j in jumps:
-        seg = df.iloc[start: j + 1]
+        seg = df.rows(start, j + 1)
         if len(seg) > _SETTLE_SAMPLES:
             segments.append(seg)
         start = j + 1 + _SETTLE_SAMPLES       # skip post-step transient
 
     if start < len(df):
-        seg = df.iloc[start:]
+        seg = df.rows(start)
         if len(seg) > _SETTLE_SAMPLES:
             segments.append(seg)
 

@@ -55,8 +55,7 @@ def protocol_hash(protocol_file=STUDIES['study_v2'].protocol_file):
 def _sine_records(subject):
     """The person's two sine trials (EXPERIMENTS/protocol/replication_sine.json), processed like the active trials."""
     from EXPERIMENTS.pipeline import sine as SN
-    from ML.dataset.bundle import load_trials
-    return load_trials(subject, SN.trial_numbers(subject))
+    return SN.load_trials(subject, SN.trial_numbers(subject))
 
 
 def main(argv=None):
@@ -91,7 +90,7 @@ def main(argv=None):
     t0 = time.time()
     data, details = prepare(a.subject, {k: cfg[k] for k in RCFG_KEYS})
     if st:
-        from ML.dataset.splits import check_common_targets
+        from EXPERIMENTS.pipeline.common_targets import check_common_targets
         try:
             check_common_targets(data['train_recs'])
         except ValueError as e:
@@ -106,8 +105,7 @@ def main(argv=None):
     out = os.path.join(root, a.exp, a.subject, a.direction)
     os.makedirs(out, exist_ok=True)
     pred, info = fit(data, cfg, a.seed,
-                      save_weights=os.path.join(out, f'seed{a.seed}.weights.h5') if a.save_weights else None,
-                      protocol_file=st.protocol_file if st else STUDIES['study_v2'].protocol_file)
+                      save_weights=os.path.join(out, f'seed{a.seed}.weights.h5') if a.save_weights else None)
     t_train = time.time() - t0 - t_prep
 
     val_pred = info.pop('val_pred')

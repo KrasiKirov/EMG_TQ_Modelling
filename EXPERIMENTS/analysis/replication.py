@@ -12,13 +12,12 @@ format, each arm scored on its own samples from max(1 s, its first prediction), 
 replication-waves.json holds the curves at each person's worst positions (study_v2_waves' format).
 
 Refuses (``Refused``) when a run is missing, was made on uncommitted code, has a config other than its spec's, or
-records a protocol hash other than replication.json's at the commit the run records (later deviations change the
-file, not the runs).
+records a protocol hash other than RUN_PROTOCOL_SHA256 (replication.json as the runs read it; later deviations change
+the file, not the runs).
 """
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 
@@ -41,9 +40,9 @@ class Refused(RuntimeError):
     """A replication run is missing or inconsistent; nothing is reported."""
 
 
-def git_hash_at(commit: str) -> str:
-    """SHA-256 of replication.json as committed at ``commit``."""
-    return hashlib.sha256(PT.file_at('EXPERIMENTS/protocol/replication.json', commit)).hexdigest()
+# SHA-256 of replication.json as the runs read it; the runs' later commits did not change it
+# (deviation of 2026-11-29)
+RUN_PROTOCOL_SHA256 = '73856cecc577716241f56c1892d682952fe8f346a2eeb2b23a9d3f6611c4ca32'
 
 
 def _load(rd: Path, people, arms):
@@ -98,7 +97,7 @@ def _checked(results_dir, hash_at):
     return runs, provenance_check(runs, hash_at), CF._timing(runs), people
 
 
-def waves(results_dir=None, hash_at=git_hash_at) -> dict:
+def waves(results_dir=None, hash_at=lambda c: RUN_PROTOCOL_SHA256) -> dict:
     """Measured torque against the best and the worst seed at each person's worst positions, per arm."""
     runs, _, timing, people = _checked(results_dir, hash_at)
     final, _, _, by_spec = page(runs, timing, people, PT.load()['score_from_s'])
@@ -110,7 +109,7 @@ def waves(results_dir=None, hash_at=git_hash_at) -> dict:
     return out
 
 
-def run(results_dir=None, hash_at=git_hash_at) -> dict:
+def run(results_dir=None, hash_at=lambda c: RUN_PROTOCOL_SHA256) -> dict:
     v2, arms = PT.load(), REP.arms()
     runs, prov, timing, people = _checked(results_dir, hash_at)
     protocol = {'score_from_s': v2['score_from_s'], 'min_agree': len(people), 'min_effect': v2['min_effect']}

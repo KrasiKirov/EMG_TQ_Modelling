@@ -1,21 +1,21 @@
+/* The page's own styles, on top of Mantine's: white page, the system font, thin grey borders, one blue accent. */
 :root {
-  --c-a: #2a78d6;
-  --c-b: #eb6834;
-  --c-ink: #1b1b1b;
+  --c-a: #2f64ae;
+  --c-ink: #1f2328;
   --c-good: #1f8a4c;
   --c-bad: #c0392b;
-  --c-good-bg: rgba(31, 157, 85, 0.1);
-  --c-bad-bg: rgba(192, 57, 43, 0.09);
-  --app-bg: #f4f5f7;
+  --app-bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f8f9fa;
-  --line: #e3e6ea;
-  --text-2: #4d525a;
-  --text-3: #6b7079;
+  --surface-2: #f6f7f8;
+  --line: #e1e4e8;
+  --text-2: #3d434b;
+  --text-3: #5f6670;
+  --accent: #2f64ae;
 }
 
 html,
-body {
+body,
+.app-main {
   background: var(--app-bg);
 }
 
@@ -25,12 +25,13 @@ html {
 }
 
 body {
+  color: var(--c-ink);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 .app-main {
-  background: var(--app-bg);
   min-width: 0;
 }
 
@@ -46,9 +47,113 @@ body {
   color: var(--c-bad);
 }
 
+/* top bar: page title and the page switch */
+.mantine-AppShell-header.topbar {
+  background: var(--surface);
+  border-color: var(--line);
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  color: var(--c-ink);
+}
+
+/* page width and headings */
+.tab-body {
+  max-width: 1400px;
+  margin-inline: auto;
+  padding: 28px 32px 64px;
+}
+
+.page-heading {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.page-heading h2 {
+  font-family: inherit !important;
+  font-size: 22px !important;
+  line-height: 1.3 !important;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--c-ink);
+}
+
+/* cards and panels: white, thin border, no shadow, square-ish corners */
+.mantine-Card-root {
+  background: var(--surface);
+  border-color: var(--line);
+  border-radius: 4px;
+  box-shadow: none !important;
+}
+
+.subject-plot {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 12px 9px 0;
+}
+
+/* inputs */
+.mantine-Input-input {
+  border-color: var(--line);
+}
+
+.mantine-Input-input:focus {
+  border-color: var(--c-a);
+}
+
+.mantine-SegmentedControl-root {
+  background: var(--surface-2);
+}
+
+.mantine-Select-label {
+  margin-bottom: 5px;
+  color: var(--text-2);
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--c-a);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* parameter filters: stay under the top bar while the results scroll */
+.filters {
+  position: sticky;
+  top: 56px;
+  z-index: 20;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 8px 12px;
+}
+
+/* plain-language takeaway under a section */
+.takeaway {
+  border-left: 4px solid var(--accent, #2b6cb0);
+  background: #f4f8fc;
+  border-radius: 4px;
+  padding: 10px 14px;
+}
+
 /* tables */
 .data-table th {
   white-space: nowrap;
+  color: var(--text-3);
+  font-size: 12px;
+  background: var(--surface-2);
+}
+
+.data-table td {
+  padding-block: 14px;
 }
 
 .data-table td.r,
@@ -59,6 +164,33 @@ body {
 
 .data-table tr.clickable {
   cursor: pointer;
+}
+
+.data-table tr.clickable:focus-visible {
+  outline: 2px solid var(--c-a);
+  outline-offset: -2px;
+}
+
+.data-table tr.dim td {
+  opacity: 0.55;
+}
+
+.data-table tr.selected-row td {
+  background: color-mix(in srgb, var(--c-a) 8%, var(--surface));
+}
+
+/* first column stays in view while a wide table scrolls sideways */
+.data-table.sticky-first th:first-child,
+.data-table.sticky-first td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: inset -1px 0 0 var(--line);
+}
+
+.data-table.sticky-first tr.selected-row td:first-child {
+  background: var(--surface-2);
 }
 
 .sort-btn {
@@ -73,6 +205,26 @@ body {
   align-items: center;
   gap: 4px;
   font-weight: 600;
+}
+
+/* horizontal scroll areas: a soft fade at an edge that hides more content (set by useScrollFade) */
+.scroll-x {
+  overflow-x: auto;
+}
+
+.scroll-x[data-fade='right'] {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+}
+
+.scroll-x[data-fade='left'] {
+  -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(270deg, #000 calc(100% - 40px), transparent);
+}
+
+.scroll-x[data-fade='both'] {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
 }
 
 /* chart tooltip (ECharts renders this HTML) */
@@ -108,108 +260,43 @@ body {
   text-align: right;
 }
 
-/* Mantine tooltips: same card look as the chart tooltips */
+/* Mantine tooltips: a plain bordered box, like the chart tooltips */
 .app-tooltip {
   background: var(--surface);
   color: var(--mantine-color-text);
   border: 1px solid var(--line);
-  box-shadow: 0 6px 24px rgba(20, 25, 35, 0.12);
+  box-shadow: none;
   padding: 8px 10px;
   font-size: 13px;
 }
 
-/* horizontal scroll areas: a soft fade at an edge that hides more content (set by useScrollFade) */
-.scroll-x {
-  overflow-x: auto;
+.settings-list {
+  border-top: 1px solid var(--line);
 }
 
-.scroll-x[data-fade='right'] {
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
-  mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+.settings-list > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
 }
 
-.scroll-x[data-fade='left'] {
-  -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 40px), transparent);
-  mask-image: linear-gradient(270deg, #000 calc(100% - 40px), transparent);
+.settings-list span {
+  color: var(--text-3);
 }
 
-.scroll-x[data-fade='both'] {
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+.machine-info {
+  margin-top: 16px;
 }
 
-/* first column stays in view while a wide table scrolls sideways */
-.data-table.sticky-first th:first-child,
-.data-table.sticky-first td:first-child {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  background: var(--surface);
-  box-shadow: inset -1px 0 0 var(--line);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
 }
-
-.data-table.sticky-first tr.selected-row td:first-child {
-  background: var(--surface-2);
-}
-
-.data-table tr.dim td {
-  opacity: 0.55;
-}
-
-.data-table tr.selected-row td {
-  background: var(--surface-2);
-}
-
-/* Quiet surfaces and progressive disclosure keep the results in focus. */
-:root { --app-bg: #f7f8fa; --line: #e8eaed; --c-a: #54799a; --c-b: #bd7955; }
-
-body { font-variant-numeric: tabular-nums; }
-.mantine-AppShell-header { background: var(--surface); border-color: var(--line); }
-.mantine-AppShell-navbar { background: var(--surface); border-color: var(--line); }
-.tab-body { max-width: 1440px; margin-inline: auto; padding: 32px clamp(16px, 3vw, 40px) 64px; }
-.page-heading { display: grid; gap: 6px; margin-bottom: 28px; }
-.page-heading h2 { font-size: clamp(24px, 2.4vw, 30px); letter-spacing: -.035em; font-weight: 600; }
-.mantine-Card-root { border-color: var(--line); box-shadow: none; }
-.mantine-Input-input { border-color: var(--line); }
-.mantine-Input-input:focus { border-color: var(--c-a); }
-.mantine-SegmentedControl-root { background: var(--surface-2); }
-.mantine-Select-label { margin-bottom: 5px; color: var(--text-2); }
- button:focus-visible, a:focus-visible { outline: 2px solid var(--c-a); outline-offset: 4px; border-radius: 4px; }
-.data-table td { padding-block: 14px; }
-.data-table th { color: var(--text-3); font-size: 12px; }
-
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }
-.mantine-AppShell-navbar .mantine-Divider-root { margin-block: 8px; }
-
-.pipeline { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 16px; }
-.pipeline > div { flex: 1; display: grid; gap: 6px; }
-.pipeline b { font-size: 13px; font-weight: 600; }
-.pipeline span { font-size: 12px; color: var(--text-3); }
-.settings-list { border-top: 1px solid var(--line); }
-.settings-list > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
-.settings-list span { color: var(--text-3); }
-.data-table tr.clickable:focus-visible { outline: 2px solid var(--c-a); outline-offset: -2px; }
-
-/* Focused presentation workspace: light paper, measured colour accents. */
-:root { --app-bg: #f3f6f5; --surface: #fffefd; --surface-2: #edf3f1; --line: #dfe7e3; --text-2: #3d504b; --text-3: #64746e; --c-a: #248378; --c-b: #c1833c; --accent: #248378; }
-
-[data-tone='amber'] { --accent: #b57a23; --accent-soft: #f7eddc; }
-[data-tone='teal'] { --accent: #248378; --accent-soft: #e3f0ec; }
-[data-tone='violet'] { --accent: #78679c; --accent-soft: #eeeaf5; }
-[data-tone='blue'] { --accent: #2f6db0; --accent-soft: #e2ecf7; }
-
-.mantine-AppShell-header { border-top: 3px solid var(--c-a); }
-.tab-body { max-width: 1480px; padding-top: 26px; }
-.page-heading { margin-bottom: 4px; }
-.page-heading h2 { font-size: 29px; }
-.subject-plot { background: var(--surface-2); padding: 12px 9px 0; border-radius: 7px; }
-.data-table th { background: var(--surface-2); }
-.data-table tr.selected-row td { background: color-mix(in srgb, var(--c-a) 8%, var(--surface)); }
-.mantine-Card-root { border-radius: 9px; }
-
-[data-tone='amber'] { --accent: #956017; }
-[data-tone='teal'] { --accent: #1d7569; }
-[data-tone='violet'] { --accent: #6c588d; }
-[data-tone='blue'] { --accent: #285f9b; }
-
-.machine-info { margin-top: 16px; }

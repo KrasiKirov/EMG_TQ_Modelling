@@ -5,7 +5,7 @@ if the spec changed since, the queue stops with ConfigMismatch instead of silent
 --force trains every job again, overwriting existing results (whatever config they were made with).
 The queue can be stopped and relaunched safely. Each job's console output goes to EXPERIMENTS/logs/.
 
-    python -m EXPERIMENTS.pipeline.run_queue --exps FE_A0 FE_A1 \
+    python -m EXPERIMENTS.pipeline.run_queue --exps FE_A0 FE_A2 \
         --subjects YES JM --seeds 0 1 --workers 13
 """
 import argparse
@@ -18,7 +18,6 @@ from concurrent.futures import ThreadPoolExecutor
 from EXPERIMENTS.paths import LOGS, ROOT
 from EXPERIMENTS.pipeline.run import results_root
 from EXPERIMENTS.pipeline.settings import BASE, DIRECTION as D, load_config, strip_retired
-from EXPERIMENTS.pipeline.spec import SpecError
 
 
 class ConfigMismatch(RuntimeError):
@@ -28,16 +27,13 @@ class ConfigMismatch(RuntimeError):
 def is_done(json_path, cfg):
     """True if json_path exists and was produced with `cfg`; raise ConfigMismatch if it exists with another config.
     Keys missing from the stored config are taken from BASE (results saved before a default was added); retired
-    overlap settings at their full-overlap values are ignored, other values raise ConfigMismatch."""
+    settings are ignored."""
     json_path = str(json_path)
     if not os.path.exists(json_path):
         return False
     with open(json_path, encoding='utf-8') as f:
         stored = dict(BASE, **(json.load(f).get('config') or {}))
-    try:
-        stored = strip_retired(stored)
-    except SpecError as e:
-        raise ConfigMismatch(f'{json_path}: {e}') from e
+    stored = strip_retired(stored)
     want = json.loads(json.dumps(cfg))
     stored = json.loads(json.dumps(stored))
     if stored != want:

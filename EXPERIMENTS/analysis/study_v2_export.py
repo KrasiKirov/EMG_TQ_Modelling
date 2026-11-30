@@ -3,8 +3,8 @@
     python -m EXPERIMENTS.analysis.study_v2_export
 
   tuning        cell -> round -> config -> session-1 validation nMAE per person (full block and D24 targets) and the
-                config's network parameters; usable before A0 is chosen (reads seedN_val.npz only)
-  confirm       the confirmatory analysis (analysis/confirm.py) once A0 is chosen; None before
+                config's network parameters (reads seedN_val.npz)
+  confirm       the confirmatory analysis (analysis/confirm.py)
   settings      the page's final settings and what defines each: A0, the full-overlap cell winners, A1, A2, A3 and
                 the window sweep's arms (protocol/window_sweep.json; one fixed network per memory type). Overlap
                 cells are left out (decision of 24 Nov); a sweep arm replaces the tuned cell of the same memory and
@@ -14,8 +14,8 @@
                 confirm's own samples (from the shared start ``score_from_s``); a sweep arm from max(that start, its
                 own first prediction) (``score_from``: per setting and person). A0's seeds 10-12 are its cell
                 winner's runs, so that cell is not a separate setting.
-  runs          every study run: spec, subject, direction, seed, config hash, provenance (no host name) and the
-                command that reproduces it
+  commits       per setting, the commits its runs were made on (8 characters); A0 also lists those of the cell-winner
+                runs it shares (seeds up to 12)
   machine, versions  the computer the runs trained on and the software versions they reported
 Size budget: 12 MB.
 """
@@ -31,7 +31,7 @@ import numpy as np
 from EXPERIMENTS.analysis import common as CM, confirm as CF
 from EXPERIMENTS.pipeline import spec as SPEC
 from EXPERIMENTS.paths import DASH_DATA, RESULTS_V2
-from EXPERIMENTS.protocol import lock as LK, protocol as PT
+from EXPERIMENTS.protocol import protocol as PT
 from EXPERIMENTS.tuning import select as SEL, window_sweep as WS
 
 OUT = DASH_DATA / 'study_v2.json'
@@ -112,7 +112,8 @@ def _setting(e: str, ch: dict, kind: str, cell: str | None) -> dict:
           'window_s': round(int(ch['window']) * int(ch.get('input_step', 1)) / 100, 3),
           'state': None if ridge else 'carry' if carry else 'reset',
           'chunk_s': round(int(ch['chunk']) / 100, 3) if carry else None,
-          'target': 'total' if ch.get('passive') == 'none' else 'active', **{k: ch.get(k) for k in NET}}
+          'target': 'total' if ch.get('passive') == 'none' else 'active',
+          **{k: None if ridge else ch.get(k) for k in NET}}      # a ridge run's stored config keeps the LSTM defaults
     return {'title': _title(kind, st), **st}
 
 
@@ -202,8 +203,6 @@ def final_scores(rd: Path, loaded=None) -> tuple[dict, dict]:
     train {seed: best_epoch, epochs, n_params}}},
     the shared scoring start) on confirm's own samples. ``loaded`` is ``confirm.final_runs``'s result."""
     rd = Path(rd)
-    if not LK.test_open(rd):
-        return {}, {}
     runs, (start, _, scale), sfrom = loaded or CF.final_runs(rd)
     cell0 = CF.a0_cell(json.loads((rd / 'choice.json').read_text()))
     d1 = PT.load()['primary_direction']
@@ -235,7 +234,7 @@ def page_scores(rd: Path, settings_: dict, loaded=None) -> tuple[dict, dict, dic
                 if k not in runs:
                     stem = rd / e / p / d / f'seed{s}'
                     runs[k] = (json.loads(stem.with_suffix('.json').read_text()),
-                               LK.load_test(stem.with_suffix('.npz'), rd))
+                               np.load(stem.with_suffix('.npz')))
                 own.setdefault(pid, []).append(k)
     start, delay, scale = CF._timing(runs) if own else loaded[1]
     out_from = {e: {p: sfrom[p][d] for p in sfrom} for e in final}
@@ -265,30 +264,31 @@ def _versions(runs) -> list:
     return seen
 
 
-def runs(rd: Path) -> dict:
+def commits(rd: Path, settings_: dict) -> dict:
+    """{page id: sorted 8-character commits of its runs}; FE_A0 adds its cell winner's seeds 10-12."""
     out = {}
     for f in sorted(rd.glob('*/*/*/seed*.json')):
-        e, p, d = f.parts[-4:-1]
-        s = int(SEED_RE.match(f.name).group(1))
-        js = json.loads(f.read_text())
-        out[f'{e}/{p}/{d}/{s}'] = {
-            'spec': e, 'subject': p, 'direction': d, 'seed': s, 'config_hash': js.get('config_hash'),
-            # the computer's network name stays out of the (public) export
-            'provenance': {k: v for k, v in (js.get('provenance') or {}).items() if k != 'host'},
-            'command': f'python -m EXPERIMENTS.pipeline.run --exp {e} --subject {p} --seed {s}'}
-    return out
+        e, s = f.parts[-4], int(SEED_RE.match(f.name).group(1))
+        ids = [e] if e in settings_ else []
+        cell = settings_.get('FE_A0', {}).get('cell')
+        if cell and e == f'FE_cell_{cell}' and s <= 12:
+            ids.append('FE_A0')
+        if ids:
+            c = ((json.loads(f.read_text()).get('provenance') or {}).get('git_commit') or '')[:8]
+            for i in ids:
+                out.setdefault(i, set()).add(c)
+    return {i: sorted(v) for i, v in sorted(out.items())}
 
 
 def build(rd=None, with_confirm=True, machine_raw=None) -> dict:
     """``machine_raw``: common.read_machine() of the computer the runs trained on (main passes it)."""
     rd = Path(rd or RESULTS_V2)
     out = {'tuning': tuning(rd) if rd.exists() else {}, 'confirm': None, 'settings': {}, 'final': {},
-           'score_from_s': {}, 'score_from': {}, 'runs': runs(rd) if rd.exists() else {}, 'versions': [],
+           'score_from_s': {}, 'score_from': {}, 'commits': {}, 'versions': [],
            'machine': CM.machine(machine_raw, PT.load()['budget']['workers'], THREADS) if machine_raw else None}
-    if not LK.test_open(rd):
-        return out
     protocol = PT.load()
     out['settings'] = settings(rd, protocol, json.loads((rd / 'choice.json').read_text()))
+    out['commits'] = commits(rd, out['settings'])
     try:
         loaded = CF.final_runs(rd, protocol)
     except CF.Refused as e:

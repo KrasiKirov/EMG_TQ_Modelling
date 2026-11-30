@@ -86,14 +86,14 @@ def winner(table, params: dict[str, int]) -> str:
     return min(within_one_se(table), key=lambda c: (params[c], s[c], c))
 
 
-def choose_a0(tables, out=None, cell_winners=None, ridge_alpha=None) -> str:
+def choose_a0(tables, out=None, cell_winners=None) -> str:
     """A0 = the cell winner with the best score on D24 common targets (no 1-SE rule: parameter count does not
     depend on window length, so it says nothing about the setting being chosen). Writes choice.json, which opens
     session 2."""
     a0 = HV.keep(tables['common'], 1)[0]
     out = Path(out or Path(RESULTS_V2) / 'choice.json')
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({'A0': a0, 'cell_winners': cell_winners or {}, 'ridge_alpha': ridge_alpha or {},
+    out.write_text(json.dumps({'A0': a0, 'cell_winners': cell_winners or {},
                                'protocol_hash': PT.load()['hash'],
                                'common_nmae': tables['common']}, indent=1) + '\n')
     return a0

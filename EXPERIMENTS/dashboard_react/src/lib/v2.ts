@@ -1,6 +1,6 @@
 // Study v2 (pre-registered 18 Nov 2026): the page's only data. Everything comes from study_v2.json, written by
 // EXPERIMENTS/analysis/study_v2_export.py: the final settings, their session-2 scores on confirm's own samples, the
-// confirmatory decisions (confirm.json, copied in) and the session-1 validation scores that chose each setting.
+// confirmatory decisions (analysis/confirm.py) and the session-1 validation scores that chose each setting.
 import raw from '../data/study_v2.json';
 import type { Machine, Versions } from './machine';
 
@@ -23,9 +23,8 @@ interface Confirm {
   /** D2b: per person, Spearman rho between session-1 validation and session-2 nMAE over the cell winners */
   val_test_agreement: Record<string, number | null>; descriptive: Record<string, Record<string, Record<string, number>>>;
 }
-interface RunInfo { spec: string; seed: number; provenance: { git_commit: string } }
 interface V2Data {
-  runs: Record<string, RunInfo>;
+  commits: Record<string, string[]>;
   tuning: Record<string, Record<string, Record<string, TuningConfig>>>; confirm: Confirm;
   settings: Record<string, Setting>; final: Record<string, Record<string, FinalPerson>>;
   score_from_s: Record<string, Record<string, number>>; score_from: Record<string, Record<string, number>>; versions: Versions[]; machine: Machine | null;
@@ -189,12 +188,7 @@ export function chosenConfig(id: string): string | null {
 }
 export const isWinner = (configId: string) => Object.values(CONFIRM.choice.cell_winners).includes(configId);
 /** the sorted unique 8-character commits the page-data runs of a setting were made on; A0 also lists the FE_cell runs it shares (seeds up to 12) */
-export function commitsOf(id: string): string[] {
-  const cell = D.settings[id]?.cell;
-  const shared = id === DEFAULT && cell ? `FE_cell_${cell}` : null;
-  const commits = Object.values(D.runs).filter((r) => r.spec === id || (r.spec === shared && r.seed <= 12)).map((r) => r.provenance.git_commit.slice(0, 8));
-  return [...new Set(commits)].sort();
-}
+export const commitsOf = (id: string): string[] => D.commits[id] ?? [];
 export const kindOf = (id: string) => D.settings[id].kind;
 export const cellOf = (id: string) => D.settings[id].cell;
 

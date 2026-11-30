@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -61,19 +60,15 @@ def load(path: Path | str = PATH) -> dict:
     return out
 
 
-_MISSING = object()
+
+def registered_sha256(d: dict, ignore=('deviations',)) -> str:
+    """SHA-256 of a protocol file's registered fields: every top-level key outside ``ignore``, as sorted JSON."""
+    return hashlib.sha256(json.dumps({k: v for k, v in d.items() if k not in ignore}, sort_keys=True).encode()).hexdigest()
 
 
-def file_at(rel_path: str, commit: str) -> bytes:
-    """The bytes of a repository file as committed at ``commit``."""
-    return subprocess.run(['git', 'show', f'{commit}:{rel_path}'], cwd=ROOT, capture_output=True, check=True).stdout
-
-
-def registered_unchanged(rel_path: str, commit: str, ignore=('deviations',)) -> None:
-    """Refuse (ValueError) when a protocol file's registered fields differ from the file at its registration
-    ``commit``: every top-level key outside ``ignore`` must have the same value (a missing key counts as changed)."""
-    then, now = json.loads(file_at(rel_path, commit)), json.loads((ROOT / rel_path).read_text())
-    changed = sorted(k for k in set(then) | set(now) if k not in ignore and then.get(k, _MISSING) != now.get(k, _MISSING))
-    if changed:
-        raise ValueError(f'{rel_path}: registered field(s) {changed} changed since {commit}')
+def registered_unchanged(rel_path: str, sha256: str, ignore=('deviations',)) -> None:
+    """Refuse (ValueError) when a protocol file's registered fields differ from those it was registered with
+    (``sha256``: ``registered_sha256`` of the file at its registration commit)."""
+    if registered_sha256(json.loads((ROOT / rel_path).read_text()), ignore) != sha256:
+        raise ValueError(f'{rel_path}: a registered field changed since it was registered')
 

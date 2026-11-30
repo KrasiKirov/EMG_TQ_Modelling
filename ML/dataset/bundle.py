@@ -38,7 +38,7 @@ def _split_trials(trials, subject):
         rescued = [df for df in passive if df.attrs.get('trial_index') in forced]
         passive = [df for df in passive if df.attrs.get('trial_index') not in forced]
         active = active + rescued
-    active = [df for df in active if df[TORQUE_COL].std() <= ACTIVE_STD_THRESHOLD]
+    active = [df for df in active if np.nanstd(df[TORQUE_COL], ddof=1) <= ACTIVE_STD_THRESHOLD]   # sample SD, NaN skipped
     if test_idx is not None or retest_idx is not None:
         # every listed trial must survive: an MVC comment or a torque SD above the threshold would drop it unseen
         lost = sorted(forced - {df.attrs.get('trial_index') for df in active})
@@ -58,16 +58,16 @@ def _split_trials(trials, subject):
     return passive, active, s1, s2
 
 
-def _process_active(df, emg_cols, session):
+def process_active(df, emg_cols, session):
     """One active trial at 100 Hz, without the first TRIM_START samples and the last TRIM_END_S seconds.
 
     Inputs (envelopes, angle) are plain 1-in-10 samples of forward-only signals, so no input uses later data. The
     torque target is down-sampled with a zero-phase filter over the whole trial and then trimmed, so every kept target
     value has real torque on both sides of its ~0.1 s filter.
     """
-    env1k = np.column_stack([extract_envelope(df[c].values) for c in emg_cols])
-    pos = df[POSITION_COL].values
-    tq = df[TORQUE_COL].values
+    env1k = np.column_stack([extract_envelope(df[c]) for c in emg_cols])
+    pos = df[POSITION_COL]
+    tq = df[TORQUE_COL]
     s = TRIM_START
     e = len(tq) - int(round(TRIM_END_S * FS_RAW))
     env, p = env1k[s:e:DOWNSAMPLE], pos[s:e:DOWNSAMPLE].astype(np.float64)
@@ -98,7 +98,7 @@ def _passive_maps(subject, passive_trials):
     return {'S1': m1, 'S2': m2}
 
 
-def _recording(subject):
+def recording(subject):
     """(path of the subject's recording, its channel order); the file must exist."""
     if subject not in SUBJECTS:
         raise ValueError(f'{subject}: not in ML.config.SUBJECTS')
@@ -110,9 +110,9 @@ def _recording(subject):
 
 
 def load_subject(subject):
-    """The processed bundle for ``subject`` (see the module docstring and ``_process_active``), built from the
+    """The processed bundle for ``subject`` (see the module docstring and ``process_active``), built from the
     recording on every call (about 0.2 s)."""
-    path, sid = _recording(subject)
+    path, sid = recording(subject)
     trials = read_flb(path, subject_id=sid)
     passive, active, s1, s2 = _split_trials(trials, subject)
     emg_cols = detect_emg_columns(active[0])
@@ -124,21 +124,8 @@ def load_subject(subject):
     for df in active:
         i = df.attrs.get('trial_index')
         if i in s1 or i in s2:
-            recs.append(_process_active(df, emg_cols, 'S1' if i in s1 else 'S2'))
+            recs.append(process_active(df, emg_cols, 'S1' if i in s1 else 'S2'))
     recs.sort(key=lambda r: r['idx'])
 
     bundle = {'subject': subject, 'active': recs, 'maps': _passive_maps(subject, passive)}
     return bundle
-
-
-def load_trials(subject, numbers):
-    """Records of the 1-based trials ``numbers`` ({session: trial number}) of ``subject``, processed like the active
-    trials but not split; for prediction only (the sine-movement follow-up)."""
-    path, sid = _recording(subject)
-    trials = read_flb(path, subject_id=sid)
-    dfs = {sess: trials[n - 1] for sess, n in numbers.items()}
-    emg_cols = detect_emg_columns(next(iter(dfs.values())))
-    flat = flat_emg_channels(list(dfs.values()), emg_cols)
-    if flat:
-        raise ValueError(f'{subject}: no EMG signal in {flat} (raw SD below {FLAT_EMG_SD} in every trial)')
-    return [_process_active(df, emg_cols, sess) for sess, df in dfs.items()]

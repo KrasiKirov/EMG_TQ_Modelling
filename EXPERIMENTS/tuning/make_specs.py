@@ -28,7 +28,8 @@ def spec_id(rnd: str, cell: str, name: str) -> str:
 
 
 def changes(rnd: str, cell: str, config: dict) -> dict:
-    return {**_P['fixed'], **SPC.changes(cell), **config, 'train_protocol': _P['rounds'][rnd]['protocol']}
+    # the protocol's fixed settings and round protocol are retired settings now (their values are the pipeline's)
+    return strip_retired({**_P['fixed'], **SPC.changes(cell), **config})
 
 
 def keep_existing(path: Path, changes: dict) -> bool:

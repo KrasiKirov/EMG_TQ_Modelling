@@ -1,12 +1,11 @@
 """Confirmatory analysis of study v2 (decisions D5, D6, D9): the pre-registered families on session-2 predictions.
-
-    python -m EXPERIMENTS.analysis.confirm      # writes EXPERIMENTS/dashboard_react/src/data/confirm.json
+``run`` returns the result; study_v2_export puts it in the page data (study_v2.json, key ``confirm``).
 
 Refuses (``Refused``) when any final run is missing, was made with another protocol or on uncommitted code, has a
 stored config that does not match its own hash or differs from its spec's current config (``config_check``), or when
 two runs read different versions of the same recording. The retired overlap cells (2026-11-24, full overlap only)
 have no spec on main: their runs are checked against their own hash and the protocol
-cell's overlap, and F2 is still reported from them. Opens session-2 predictions only through ``lock.load_test`` (so only after A0 was chosen).
+cell's overlap, and F2 is still reported from them.
 
 Score of a run: per trial (position), MAE divided by the person's scale (99th percentile of |measured active
 target| of the tested session, from FE_A0, also used for A3: D6); the run's nMAE is the mean over positions.
@@ -19,7 +18,6 @@ window span. FE_A0's session 1 -> 2 seeds that its cell winner already ran (10-1
 """
 from __future__ import annotations
 
-import argparse
 import json
 from pathlib import Path
 
@@ -27,15 +25,17 @@ import numpy as np
 
 from EXPERIMENTS.analysis import stats as ST
 from EXPERIMENTS.pipeline import provenance as PV
-from EXPERIMENTS.paths import DASH_DATA, RESULTS_V2
+from EXPERIMENTS.paths import RESULTS_V2
 from EXPERIMENTS.pipeline.settings import load_config, strip_retired
 from EXPERIMENTS.pipeline.spec import SpecError
-from EXPERIMENTS.protocol import lock as LK, protocol as PT
+from EXPERIMENTS.protocol import protocol as PT
 from EXPERIMENTS.tuning import budget as BG
 from ML import config as MC
 
-OUT = DASH_DATA / 'confirm.json'
 ARM = {'A0': 'FE_A0', 'A1': 'FE_A1', 'A2': 'FE_A2', 'A3': 'FE_A3'}
+# Arms whose code and spec were removed after their runs finished; their runs are checked against their own hash and
+# these stored settings. FE_A1 (lagged ridge): removed 2026-11-30.
+RETIRED_ARMS = {'FE_A1': {'model': 'ridge_lagged'}}
 
 
 class Refused(RuntimeError):
@@ -79,7 +79,7 @@ def _load_runs(rd, protocol):
                         missing.append(f'{e} {p} {d} seed {s}')
                         continue
                     runs[e, p, d, s] = (json.loads(stem.with_suffix('.json').read_text()),
-                                        LK.load_test(stem.with_suffix('.npz'), rd))
+                                        np.load(stem.with_suffix('.npz')))
     if missing:
         raise Refused(f'{len(missing)} final runs missing: ' + '; '.join(missing[:20]))
     return runs
@@ -87,8 +87,9 @@ def _load_runs(rd, protocol):
 
 def config_check(exp: str, js: dict, protocol: dict, name: str | None = None) -> str:
     """How one run's stored config was verified: 'spec' (it equals its spec's current config, retired overlap
-    settings at their full-overlap values aside) or 'retired cell' (an overlap cell with no spec: its stored window and
-    train_stride equal the protocol cell's). The stored config must match the run's own config_hash first."""
+    settings at their full-overlap values aside), 'retired cell' (an overlap cell with no spec: its stored window and
+    train_stride equal the protocol cell's) or 'retired arm' (RETIRED_ARMS: its stored settings listed there). The
+    stored config must match the run's own config_hash first."""
     name = name or exp
     cfg = js.get('config') or {}
     if PV.config_hash(cfg) != js.get('config_hash'):
@@ -99,11 +100,7 @@ def config_check(exp: str, js: dict, protocol: dict, name: str | None = None) ->
     except SpecError:
         spec = None
     if spec is not None:
-        try:
-            same = strip_retired(cfg) == spec
-        except SpecError:
-            same = False
-        if not same:
+        if strip_retired(cfg) != spec:
             diff = sorted(k for k in set(cfg) | set(spec) if cfg.get(k) != spec.get(k))
             raise Refused(f'{name}: stored config differs from spec {exp} in {diff}')
         return 'spec'
@@ -112,6 +109,11 @@ def config_check(exp: str, js: dict, protocol: dict, name: str | None = None) ->
         if got != {k: cell[k] for k in ('window', 'train_stride')}:
             raise Refused(f'{name}: stored {got} differ from the retired protocol cell {exp[len("FE_cell_"):]}')
         return 'retired cell'
+    if exp in RETIRED_ARMS:
+        want = RETIRED_ARMS[exp]
+        if {k: cfg.get(k) for k in want} != want:
+            raise Refused(f'{name}: stored {cfg} is not the retired arm {exp} ({want})')
+        return 'retired arm'
     raise Refused(f'{name}: no spec {exp}')
 
 
@@ -182,11 +184,8 @@ def scored_mask(t, trial, start, person, direction, sfrom) -> np.ndarray:
 
 
 def final_runs(results_dir=None, protocol=None):
-    """Every final run with its timing and the shared scoring start: (runs, timing, {person: {direction: s}}).
-    Opens session 2 only once A0 is chosen."""
+    """Every final run with its timing and the shared scoring start: (runs, timing, {person: {direction: s}})."""
     rd, protocol = Path(results_dir or RESULTS_V2), protocol or PT.load()
-    if not LK.test_open(rd):
-        raise LK.TestLocked(f'no {rd / "choice.json"}: A0 is not chosen yet')
     runs = _load_runs(rd, protocol)
     timing = _timing(runs)
     sfrom = _scores(runs, protocol, {e for e, _, _, _ in runs}, timing)[2]
@@ -329,17 +328,3 @@ def _agreement(rd, nm, people, d, arms):
         out[p] = float(spearmanr(val, test)[0]) if len(arms) > 2 else None
     return out
 
-
-def main(argv=None):
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--results-dir', default=str(RESULTS_V2))
-    ap.add_argument('--out', default=str(OUT))
-    a = ap.parse_args(argv)
-    res = run(a.results_dir)
-    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    Path(a.out).write_text(json.dumps(res, indent=1, default=float, allow_nan=False) + '\n')
-    print(f'wrote {a.out}')
-
-
-if __name__ == '__main__':
-    main()

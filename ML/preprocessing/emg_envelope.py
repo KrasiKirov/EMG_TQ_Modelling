@@ -26,12 +26,12 @@ FLAT_EMG_SD = 0.001
 
 def flat_emg_channels(dfs, emg_cols, min_sd=FLAT_EMG_SD):
     """The EMG columns whose raw SD stays below ``min_sd`` in every trial of ``dfs`` (no muscle signal recorded)."""
-    return [c for c in emg_cols if max(np.nanstd(df[c].to_numpy(float)) for df in dfs) < min_sd]
+    return [c for c in emg_cols if max(np.nanstd(np.asarray(df[c], float)) for df in dfs) < min_sd]
 
 
 def detect_emg_columns(df):
     """
-    EMG column names of a trial DataFrame (by keyword, excluding time / position / torque), in CANONICAL_EMG_ORDER
+    EMG column names of a trial (by keyword, excluding time / position / torque), in CANONICAL_EMG_ORDER
     so the features are always [MG, LG, SOL, TA]. ValueError for an EMG-like column outside that order.
     """
     emg_cols = {c for c in df.columns

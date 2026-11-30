@@ -1,5 +1,5 @@
 """
-Read .flb binary files into one pandas DataFrame per trial.
+Read .flb binary files into one Trial (named float64 columns plus metadata) per trial.
 
 FLB binary format (reverse-engineered from flbio.m / flb2mat.m):
   Each trial block:
@@ -35,7 +35,6 @@ Channel layout (all subjects except IES01):
 import struct
 import os
 import numpy as np
-import pandas as pd
 
 
 # Channel name map (MATLAB is 1-indexed, Python 0-indexed)
@@ -81,6 +80,25 @@ def _read_string(f, length):
     if len(raw) != length:
         raise IOError('Truncated FLB string.')
     return raw.decode('latin-1', errors='replace')
+
+
+class Trial:
+    """One trial: ``trial[name]`` is a (T,) float64 column, ``columns`` lists the names in order, ``attrs`` holds the
+    metadata, ``len(trial)`` is the number of samples and ``rows(start, stop)`` a slice of every column."""
+
+    def __init__(self, columns, attrs=None):
+        self._cols = dict(columns)
+        self.columns = list(self._cols)
+        self.attrs = dict(attrs or {})
+
+    def __getitem__(self, name):
+        return self._cols[name]
+
+    def __len__(self):
+        return len(next(iter(self._cols.values())))
+
+    def rows(self, start, stop=None):
+        return Trial({k: v[start:stop] for k, v in self._cols.items()}, self.attrs)
 
 
 # One trial header (flbrdet equivalent)
@@ -150,7 +168,7 @@ def _read_data(f, h):
 
 def read_flb(filepath, subject_id='default'):
     """
-    All trials of an FLB file as DataFrames with columns ['time', 'position', 'torque', 'gm', 'gl', 'sol', 'ta'] and
+    All trials of an FLB file as Trials with columns ['time', 'position', 'torque', 'gm', 'gl', 'sol', 'ta'] and
     attrs trial_index, domainIncr (sampling interval, s), comment and source_file.
     subject_id 'IES01' applies that subject's channel order.
     """
@@ -192,15 +210,8 @@ def read_flb(filepath, subject_id='default'):
 
             if len(col_names) != data.shape[1] or len(set(col_names)) != len(col_names):
                 raise ValueError('Channel mapping must name every channel uniquely.')
-            df = pd.DataFrame(data, columns=col_names)
-            df.insert(0, 'time', time)
-
-            # Attach metadata as DataFrame attributes
-            df.attrs['trial_index'] = trial_idx
-            df.attrs['domainIncr']  = Ts
-            df.attrs['comment']     = h['comment']
-            df.attrs['source_file'] = os.path.basename(filepath)
-
-            trials.append(df)
+            cols = {'time': time, **{name: data[:, k] for k, name in enumerate(col_names)}}
+            trials.append(Trial(cols, {'trial_index': trial_idx, 'domainIncr': Ts, 'comment': h['comment'],
+                                       'source_file': os.path.basename(filepath)}))
             trial_idx += 1
     return trials

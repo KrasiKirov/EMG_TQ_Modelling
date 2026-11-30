@@ -36,13 +36,16 @@ docs/superpowers/
 # Runs outside a pre-registered study stay local (the v1 results are kept in tag v1-artifacts-2026-11-26)
 /EXPERIMENTS/results/
 
-# Study run outputs stay local (keep a private backup): run records, predictions and weights. The dashboard page
-# builds from src/data alone; only build_dashboard (which regenerates src/data) reads these.
-/EXPERIMENTS/results_v2/*
-!/EXPERIMENTS/results_v2/budget.json
-/EXPERIMENTS/results_*/**/seed*.json
-/EXPERIMENTS/results_*/**/*.npz
-/EXPERIMENTS/results_*/**/*.weights.h5
+# Study run outputs stay local (keep a private backup): run records, predictions, weights, job lists, the budget.
+# The dashboard page builds from src/data alone; only build_dashboard (which regenerates src/data) reads these.
+/EXPERIMENTS/results_*/
+
+# The built page is published on gh-pages; npm run build makes it from src
+/EXPERIMENTS/dashboard_react/dist/
+
+# Working notes and the reading list stay local
+/notes/
+/EXPERIMENTS/literature/
 
 # Run logs and the old screening outputs stay local (the old outputs are kept in tag pre-cleanup-2026-11)
 /EXPERIMENTS/logs/

@@ -7,7 +7,7 @@
 #                                        # (full overlap only since 2026-11-24: the overlap cells are retired)
 #   scripts/run_study_v2.sh round R1     # coarse: 6 shared random draws + the anchor per active cell, seed 0
 #   scripts/run_study_v2.sh budget       # when R1 ends: run-time projection, fallback steps
-#                                        # (results_v2/budget.json, committed); exits 1 if still over 6 days
+#                                        # (results_v2/budget.json); exits 1 if still over 6 days
 #   scripts/run_study_v2.sh screen 2s    # D23 gate: R1 of the 2 s window at full overlap and the gate decision
 #                                        # (6-day budget: only 2 s is screened, a pass is not tuned)
 #   scripts/run_study_v2.sh round R2     # fine: 4 draws (2 after fine_2) around each cell's best R1 config, seed 0
@@ -49,8 +49,6 @@ case "${1:-}" in
     ;;
   budget)
     rc=0; $PY -m EXPERIMENTS.tuning.budget --check || rc=$?
-    STEP="budget check"; git add -- EXPERIMENTS/results_v2/budget.json
-    git diff --cached --quiet -- EXPERIMENTS/results_v2/budget.json || git commit -q -m "Study v2 budget check" -- EXPERIMENTS/results_v2/budget.json
     exit $rc ;;
   final)
     $PY -m EXPERIMENTS.tuning.finalize --jobs EXPERIMENTS/results_v2/final_jobs.json
@@ -67,6 +65,6 @@ case "${1:-}" in
     log "R3 seed check"; bash "$0" round R3
     log "A0"; $PY -m EXPERIMENTS.tuning.select --a0
     log "final runs"; bash "$0" final
-    log "study runs done: next, python -m EXPERIMENTS.analysis.confirm" ;;
+    log "study runs done: next, python -m EXPERIMENTS.analysis.build_dashboard" ;;
   *) sed -n '2,20p' "$0"; exit 2 ;;
 esac

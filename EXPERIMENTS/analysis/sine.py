@@ -11,8 +11,8 @@ Error by angle (bins around the person's session-1 fixed angles, edges halfway b
 direction (sign of the slope of the position smoothed with a centred 0.5 s moving average; slower than 0.02 rad/s
 counts as neither).
 
-Refuses (``Refused``; ``Missing`` when runs are missing) when a run is missing, a sine run records a protocol hash other than replication_sine.json's at
-the commit the run records, was made on uncommitted code, has a config other than its spec's or recordings read with
+Refuses (``Refused``; ``Missing`` when runs are missing) when a run is missing, a sine run records a protocol hash other than RUN_PROTOCOL_SHA256 (replication_sine.json as
+the runs read it), was made on uncommitted code, has a config other than its spec's or recordings read with
 different contents (``confirm.check_runs``), or when a registered field of replication_sine.json changed since it was
 registered (its status and deviations are kept by hand).
 """
@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import argparse
 import base64
-import hashlib
 import json
 from pathlib import Path
 
@@ -40,7 +39,10 @@ SCORE_FROM_S = 1.0
 TOL_NM = 1e-4
 SMOOTH_S = 0.5
 MIN_SPEED = 0.02          # rad/s
-REGISTERED_AT = None     # the commit that registered replication_sine.json is not in this history
+# registered fields of replication_sine.json (protocol.registered_sha256)
+REGISTERED_SHA256 = 'f13f64bc215aee19538cc8d14eb864972187948917b69d746b47a60e4aabbfd4'
+# SHA-256 of replication_sine.json as the sine runs read it
+RUN_PROTOCOL_SHA256 = '8ab595439b4bcd5fb69bff123b2459df0d77f2885f39f763668c862455479718'
 PROTOCOL_REL = 'EXPERIMENTS/protocol/replication_sine.json'
 
 
@@ -50,11 +52,6 @@ class Refused(RuntimeError):
 
 class Missing(Refused):
     """Sine or replication runs are missing (as opposed to runs that fail a check)."""
-
-
-def git_hash_at(commit: str) -> str:
-    """SHA-256 of replication_sine.json as committed at ``commit``."""
-    return hashlib.sha256(PT.file_at(PROTOCOL_REL, commit)).hexdigest()
 
 
 def _spec(arm):
@@ -110,10 +107,10 @@ def _check(runs, hash_at) -> dict:
         raise Refused(str(err)) from err
 
 
-def run(sine_dir=None, rep_dir=None, hash_at=git_hash_at) -> dict:
+def run(sine_dir=None, rep_dir=None, hash_at=lambda c: RUN_PROTOCOL_SHA256) -> dict:
     sine_dir, rep_dir = Path(sine_dir or RESULTS_SINE), Path(rep_dir or RESULTS_REP)
     people, arms, seeds = REP.people(), REP.arms(), REP.P['seeds']
-    PT.registered_unchanged(PROTOCOL_REL, REGISTERED_AT, ignore=('deviations', 'status'))
+    PT.registered_unchanged(PROTOCOL_REL, REGISTERED_SHA256, ignore=('deviations', 'status'))
     runs = _load(sine_dir, rep_dir, people, arms, seeds)
     prov = _check(runs, hash_at)
 

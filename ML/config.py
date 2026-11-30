@@ -36,8 +36,8 @@ SUBJECTS = {
     # recorded Nov 2026 (replication; Capstone/isometric/<ID>_<date>/)
     'KDN': ('KDN_091126.flb', 'default'),
     'KLL': ('KLL_131126.flb', 'default'),
-    'OH':  ('OH_101126.flb',  'default'),  # folder OH_101116
-    # MDR and MM (16 Nov 2026) are left out: no EMG was recorded (every EMG channel is flat noise in every trial)
+    # Left out: MDR and MM (16 Nov 2026), no EMG recorded (every EMG channel is flat noise in every trial); OH
+    # (10 Nov 2026), no passive torque values (no relaxed holds, no metadata file)
 }
 
 # Per-subject trial index overrides
@@ -55,8 +55,6 @@ TRIAL_OVERRIDES = {
             'retest': [20, 21, 22, 23, 24, 25, 26, 27]},
     'KLL': {'test':   [12, 13, 14, 15, 16, 17, 18, 19],
             'retest': [21, 22, 23, 24, 25, 26, 27, 28]},
-    'OH':  {'test':   [12, 13, 14, 15, 16, 17, 18],         # 7 positions: none at +0.09 rad (retest has it)
-            'retest': [20, 21, 22, 23, 24, 25, 26, 27]},
 }
 
 # Per-subject passive torque overrides
@@ -103,7 +101,6 @@ METADATA_PASSIVE = {
             (-0.1714, -1.0), (-0.0643, -2.4), (0.0429, -5.6), (0.15, -5.8)],
     # Nov 2026 recordings: relaxed torque per position from <ID>_metadata.mat (trial_metadata.angle, .torque),
     # noted once for both sessions; sign and size match the recordings' low-EMG rest torque (KDN, KLL).
-    # OH has no metadata file.
     'KDN': [(-0.5, 5.0), (-0.4, 4.5), (-0.3, 4.1), (-0.2, 3.5), (-0.1, 2.5), (0.0, 1.0), (0.1, -1.0), (0.2, -2.3)],
     'KLL': [(-0.7, 5.25), (-0.5786, 4.75), (-0.4571, 4.5), (-0.3357, 3.7), (-0.2143, 2.8), (-0.0929, 2.0),
             (0.0286, -0.75), (0.15, -1.7)],
