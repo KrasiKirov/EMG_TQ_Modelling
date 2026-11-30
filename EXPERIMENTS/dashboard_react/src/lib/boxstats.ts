@@ -54,6 +54,14 @@ export function medianCI(values: Iterable<number>): MedianCI {
   return { lo: a[k - 1], hi: a[n - k], level: 1 - 2 * binomCdfHalf(n, k - 1) };
 }
 
+/** the real coverage of the interval for each seed count (ascending, 1 skipped), e.g. "75 % with 3 seeds, 93.8 % with 5" */
+export function ciLevelText(seedCounts: number[]): string {
+  const round1 = (x: number) => String(Math.round(x * 10) / 10);
+  return [...new Set(seedCounts)].filter((n) => n >= 2).sort((a, b) => a - b)
+    .map((n, i) => `${round1(medianCI(Array.from({ length: n }, (_, k) => k)).level * 100)} % with ${n}${i ? '' : ' seeds'}`)
+    .join(', ');
+}
+
 export function boxStats(values: Iterable<number>): BoxStats {
   const a = finiteSorted(values), n = a.length;
   const q1 = q(a, 0.25), q3 = q(a, 0.75), iqr = q3 - q1;

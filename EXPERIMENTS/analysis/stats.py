@@ -43,3 +43,27 @@ def decide(effects: dict[str, float], min_agree: int = 6,
     if agree < min_agree:
         return 'no clear difference'
     return 'better' if med < 0 else 'worse'
+
+
+def reason(effects: dict[str, float], min_agree: int = 6,
+           min_effect: float = 0.05) -> Literal['agree', 'small median', 'not all agree']:
+    """Why ``decide`` gave its answer: the median is below the minimum effect, too few people share its sign, or both pass."""
+    v = np.asarray(list(effects.values()), float)
+    med = float(np.median(v))
+    if abs(med) < np.log1p(min_effect):
+        return 'small median'
+    if int(np.sum(np.sign(v) == np.sign(med))) < min_agree:
+        return 'not all agree'
+    return 'agree'
+
+
+def n_agree(effects: dict[str, float]) -> int:
+    """Number of people whose effect has the sign of the median effect."""
+    v = np.asarray(list(effects.values()), float)
+    return int(np.sum(np.sign(v) == np.sign(np.median(v))))
+
+
+def seed_effects(arm: dict[int, float], ref: dict[int, float]) -> list[float]:
+    """Per-seed effects of one person: log(arm seed score / median of the reference seeds)."""
+    m = float(np.median(list(ref.values())))
+    return [float(np.log(arm[s] / m)) for s in sorted(arm)]

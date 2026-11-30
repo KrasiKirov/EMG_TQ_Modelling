@@ -72,7 +72,7 @@ export function allPeopleOption(people: PersonLine[], order: string[], m: 'r2' |
   const meds = people.flatMap((p) => p.values.map((v) => stats(v).median)).filter(Number.isFinite);
   const ylo = r2 ? Math.max(R2_FLOOR, Math.floor(Math.min(...meds) * 4) / 4) : 0;
   const d = r2 ? 2 : 3;
-  const series = people.map((p, i) => {
+  const series = people.map((p) => {
     const k = Math.max(0, order.indexOf(p.subj));
     const colour = PERSON_COLOURS[k % PERSON_COLOURS.length];
     return {
@@ -92,9 +92,6 @@ export function allPeopleOption(people: PersonLine[], order: string[], m: 'r2' |
             + (mae && mae.n ? `<br/>MAE ${mae.median.toFixed(2)} Nm` : '') + `<br/>${s.n} seed${s.n === 1 ? '' : 's'}`,
         };
       }),
-      ...(i === 0 && xlo < 0 ? { markArea: { silent: true, itemStyle: { color: t.shade },
-        label: { show: true, position: 'top', color: t.textMuted, fontSize: 13 },
-        data: [[{ name: 'plantarflexed', xAxis: xlo }, { xAxis: 0 }]] } } : {}),
     };
   });
   return {

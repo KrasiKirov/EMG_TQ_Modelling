@@ -20,8 +20,12 @@ interface Choice { A0: string; cell_winners: Record<string, string>; common_nmae
 interface Confirm {
   families: { F1: Record<string, Compared | { decision: string }>; F2: Record<string, Pooled>; F3: Record<string, Compared> };
   limitations: string[]; choice: Choice; provenance_check: { commits: string[]; protocol_hash: string };
+  /** D2b: per person, Spearman rho between session-1 validation and session-2 nMAE over the cell winners */
+  val_test_agreement: Record<string, number | null>; descriptive: Record<string, Record<string, Record<string, number>>>;
 }
+interface RunInfo { spec: string; seed: number; provenance: { git_commit: string } }
 interface V2Data {
+  runs: Record<string, RunInfo>;
   tuning: Record<string, Record<string, Record<string, TuningConfig>>>; confirm: Confirm;
   settings: Record<string, Setting>; final: Record<string, Record<string, FinalPerson>>;
   score_from_s: Record<string, Record<string, number>>; score_from: Record<string, Record<string, number>>; versions: Versions[]; machine: Machine | null;
@@ -41,20 +45,19 @@ interface Entry { id: string; group: 'v2'; title: string; params: Record<string,
 export const DEFAULT = 'FE_A0';
 export const PARAMS: Param[] = [
   // in this order the filters narrow each other: a filter offers only the values that were run with the choices above it
-  // memory comes before window length: a carried-state run has no window length (it trains on whole chunks)
   { key: 'state', label: 'Memory' }, { key: 'window', label: 'Window length' },
 ];
 /** each filter's values in display order */
 const ORDER: Record<string, string[]> = {
-  window: ['0.2 s', '0.5 s', '1 s', '2 s', '5 s', '10 s', 'n/a'],
-  state: ['reset each window', 'carried, 0.5 s chunks', 'carried, 1 s chunks', 'carried, 2 s chunks', 'carried, 5 s chunks', 'carried, 10 s chunks', 'n/a'],
+  window: ['0.2 s', '0.5 s', '1 s', '2 s', '5 s', '10 s'],
+  state: ['reset', 'carried'],
 };
 
 function paramsOf(s: Setting): Record<string, string> {
   return {
-    // a carried run's spec window only aligns the scored samples (run.py fit_carry): no window length
-    window: s.state === 'carry' ? 'n/a' : `${Math.round(s.window_s * 10) / 10} s`,
-    state: s.state === null ? 'n/a' : s.state === 'carry' ? `carried, ${s.chunk_s} s chunks` : 'reset each window',
+    // window length: the reset window, or the chunk a carried-state run trains on
+    window: `${s.state === 'carry' ? s.chunk_s : Math.round(s.window_s * 10) / 10} s`,
+    state: s.state === 'carry' ? 'carried' : 'reset',
   };
 }
 
@@ -103,6 +106,9 @@ export function changedParams(from: string, to: string, except: string): string[
   return PARAMS.filter((p) => p.key !== except && a.params[p.key] !== b.params[p.key])
     .map((p) => `${p.label}: ${a.params[p.key]} → ${b.params[p.key]}`);
 }
+
+/** every number of seeds per person that any setting's runs have */
+export const allSeedCounts = (): number[] => Object.values(D.final).flatMap((f) => Object.values(f).map((x) => x.seeds.length));
 
 /** one person's runs: values[position][k] for seed seeds[k]; peak |measured target| per position over the scored samples */
 export interface PersonRuns { subj: string; positions: number[]; seeds: number[]; mae: number[][]; nmae: number[][]; r2: number[][]; peaks: number[] }
@@ -182,6 +188,13 @@ export function chosenConfig(id: string): string | null {
   return s.kind === 'A1' || s.kind === 'A2' || !s.cell ? null : CONFIRM.choice.cell_winners[s.cell] ?? null;   // sweep: the network it reuses
 }
 export const isWinner = (configId: string) => Object.values(CONFIRM.choice.cell_winners).includes(configId);
+/** the sorted unique 8-character commits the page-data runs of a setting were made on; A0 also lists the FE_cell runs it shares (seeds up to 12) */
+export function commitsOf(id: string): string[] {
+  const cell = D.settings[id]?.cell;
+  const shared = id === DEFAULT && cell ? `FE_cell_${cell}` : null;
+  const commits = Object.values(D.runs).filter((r) => r.spec === id || (r.spec === shared && r.seed <= 12)).map((r) => r.provenance.git_commit.slice(0, 8));
+  return [...new Set(commits)].sort();
+}
 export const kindOf = (id: string) => D.settings[id].kind;
 export const cellOf = (id: string) => D.settings[id].cell;
 

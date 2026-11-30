@@ -3,8 +3,10 @@ import { Accordion, Stack, Text } from '@mantine/core';
 import { EChart } from '../components/EChart';
 import { DataTable, Note, SectionCard, type Column } from '../components/common';
 import { effectOption, lengthOption } from '../charts/windowSweep';
+import { beyondSeedSpread, decisionLabel } from '../lib/decision';
 import { armLabel, armOf, CARRY, decisionRows, familyTitle, pct, PEOPLE, personMedian, RESET, SHARED_FROM, WS, type DecisionRow } from '../lib/windowSweep';
 import { median } from '../lib/stats';
+import { secs } from '../lib/format';
 import { useView } from '../state';
 
 const f4 = (v: number) => (Number.isFinite(v) ? v.toFixed(4) : '–');
@@ -21,7 +23,7 @@ export function SweepSection({ id }: { id: string }) {
         <div>
           <Text size="md" fw={600} mb={4}>Session-2 nMAE by history length</Text>
           <Text size="sm" c="dimmed" mb={4}>
-            Line: median of the 6 people; dots: each person. All scored from {SHARED_FROM.toFixed(1)} s into each trial, where the 10 s window starts predicting.
+            Line: median of the 6 people; dots: each person. All scored from {secs(SHARED_FROM)} s into each trial, where the 10 s window starts predicting.
           </Text>
           <EChart label="Session-2 nMAE against history length, reset and carried state" height={380} option={lengthOption(tokens, arm)} />
         </div>
@@ -44,25 +46,26 @@ function Decisions({ arm }: { arm: string | null }) {
     { key: 'against', label: 'Against', render: (r) => r.against },
     { key: 'effect', label: 'Median change in nMAE', align: 'right', render: (r) => pct(r.c.effect) },
     { key: 'lower', label: 'People with lower error', align: 'right', render: (r) => `${r.lower} of ${PEOPLE.length}` },
-    { key: 'from', label: 'Scored from (s)', align: 'right', render: (r) => r.from.toFixed(1) },
-    { key: 'decision', label: 'Decision', render: (r) => (r.c.decision === 'no clear difference' ? r.c.decision : <b>{r.c.decision}</b>) },
+    { key: 'from', label: 'Scored from (s)', align: 'right', render: (r) => secs(r.from) },
+    { key: 'decision', label: 'Decision', render: (r) => (r.c.decision === 'no clear difference' ? decisionLabel(r.c) : <b>{decisionLabel(r.c)}</b>) },
+    { key: 'beyond', label: 'Beyond seed spread', align: 'right', render: (r) => (r.c.seed_range ? `${beyondSeedSpread(r.c)} of ${Object.keys(r.c.seed_range).length}` : '–') },
   ];
   return (
     <div data-testid="sweep-decisions">
       <Text size="md" fw={600} mb={4}>Decisions</Text>
-      <Text size="sm" c="dimmed" mb="sm">An effect counts only if all 6 people agree and the median is at least 5 %. Each pair is scored on the samples both predict. Click a row for each person's change.</Text>
+      <Text size="sm" c="dimmed" mb="sm">An effect counts only if all 6 people agree and the median is at least 5 %. Beyond seed spread: people whose every seed lies on the median's side of no change. Each pair is scored on the samples both predict. Click a row for each person's change.</Text>
       <Stack gap="md">
         {(['WS1', 'WS2', 'WS3'] as const).map((f) => (
           <div key={f}>
             <Text size="sm" fw={600} mb={4}>{familyTitle(f)}</Text>
-            <DataTable columns={cols} rows={rows.filter((r) => r.family === f)} rowKey={(r) => r.key} dense minWidth={820}
+            <DataTable columns={cols} rows={rows.filter((r) => r.family === f)} rowKey={(r) => r.key} dense minWidth={960}
               onRowClick={(r) => setPick(r.key)} rowClass={(r) => (r.key === pick ? 'selected-row' : undefined)}
               rowTestId={(r) => `decision-${r.key.replace(/ /g, '_')}`} />
           </div>
         ))}
         <div data-testid="sweep-effects">
-          <Text size="sm" fw={600}>{sel.what} against {sel.against}: change in each person's median nMAE ({sel.c.decision})</Text>
-          <Text size="xs" c="dimmed" mb={4}>Above 0 (red): higher error than the comparison. Scored from {sel.from.toFixed(1)} s into each trial.</Text>
+          <Text size="sm" fw={600}>{sel.what} against {sel.against}: change in each person's median nMAE ({decisionLabel(sel.c)})</Text>
+          <Text size="xs" c="dimmed" mb={4}>Above 0 (red): higher error than the comparison. Scored from {secs(sel.from)} s into each trial.</Text>
           <EChart label={`Per-person change in nMAE, ${sel.what} against ${sel.against}`} height={240} option={effectOption(sel.c.effects, tokens)} />
         </div>
       </Stack>
@@ -118,7 +121,7 @@ function Details() {
                 Registered on 27 Nov, after the divergences and before any session-2 score: does the 10 s penalty come from unstable training? Descriptive only.
                 Diverged: <b>{f.diverged.w1000} of {f.seeds.length}</b> runs at the sweep's learning rate, <b>{f.diverged.lr3} of {f.seeds.length}</b> at ÷ 3.
                 Median session-2 nMAE: {f4(f.median_nmae.w1000)} → <b>{f4(f.median_nmae.lr3)}</b>, against {f4(median(Object.values(WS.descriptive.w50[f.person])))} for {f.person}'s
-                0.5 s window on the same start ({f.score_from_s.toFixed(1)} s).
+                0.5 s window on the same start ({secs(f.score_from_s)} s).
               </Text>
               <DataTable columns={fcols} rows={f.seeds.map((s) => ({ s }))} rowKey={(r) => String(r.s)} dense minWidth={520} />
               <Note>For {f.person}, most of the 10 s window's extra error went away with a lower learning rate, so the 10 s result mostly reflects the training settings, not the window length. Not tested for the other 5 people.</Note>

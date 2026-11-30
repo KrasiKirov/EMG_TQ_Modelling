@@ -32,13 +32,14 @@ def fit_ridge(data, protocol_file=STUDIES['study_v2'].protocol_file):
     return m.predict(data['X_test']), info
 
 
-def fit_carry(data, cfg, seed):
+def fit_carry(data, cfg, seed, save_weights=None):
     """state='carry': train ML.training.carried on whole trials; return test predictions on the same samples
     (and in the same order) as the windowed model's data['y_test'] / data['meta_test']."""
     from ML.training import carried as ST
     train, test = data['streams']['train'], data['streams']['test']
     preds, info = ST.fit_predict_carry(train, test, chunk=cfg['chunk'] or cfg['window'], units=cfg['units'],
-                                       layers=cfg['layers'], dropout=cfg['dropout'], seed=seed, lr=cfg['lr'])
+                                       layers=cfg['layers'], dropout=cfg['dropout'], seed=seed, lr=cfg['lr'],
+                                       extra=data['streams'].get('extra'), save_weights=save_weights)
     vs = {s['rec']['idx']: v for s, v in zip(train, info.pop('val_streams'))}
     mv = data['meta_val']
     val_pred = np.array([vs[int(i)][j] for i, j in zip(mv['trial'], mv['last'])], np.float64)
@@ -59,7 +60,7 @@ def fit(data, cfg, seed, *, save_weights=None, protocol_file=STUDIES['study_v2']
     info). info['val_pred'] holds the validation predictions."""
     from ML.training import windowed as RT
     if cfg['state'] == 'carry':
-        return fit_carry(data, cfg, seed)
+        return fit_carry(data, cfg, seed, save_weights=save_weights)
     if cfg['model'] == 'ridge_lagged':
         return fit_ridge(data, protocol_file)
     return RT.fit_predict(data, cfg['units'], cfg['layers'], cfg['dropout'], seed=seed, lr=cfg['lr'],

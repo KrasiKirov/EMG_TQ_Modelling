@@ -1,6 +1,7 @@
 import { Stack, Text, Title } from '@mantine/core';
+import { secs } from '../lib/format';
 import { Takeaway } from '../components/Takeaway';
-import { armLabel, CARRY, PEOPLE, personMedian, RESET, SHARED_FROM, sweepHeadline } from '../lib/windowSweep';
+import { armLabel, CARRY, PEOPLE, personMedian, RESET, SHARED_FROM, sweepHeadline, WS } from '../lib/windowSweep';
 import { median } from '../lib/stats';
 import { SweepSection } from './Sweep';
 
@@ -9,13 +10,22 @@ function ranked(): { arm: string; nmae: number }[] {
   return [...RESET, ...CARRY].map((arm) => ({ arm, nmae: median(PEOPLE.map((p) => personMedian(arm, p))) })).sort((a, b) => a.nmae - b.nmae);
 }
 
+/** what the long-window results measure: the windows ran at the learning rate tuned for 0.5 s, and some diverged */
+function longWindowLine(f: NonNullable<typeof WS.followup>): string {
+  const d = WS.diverged;
+  return `Windows of 5 s and 10 s used the learning rate tuned for 0.5 s and diverged in ${d.w500.n} and ${d.w1000.n} of ${d.w1000.of} runs; `
+    + `with the learning rate ÷ 3, ${f.person}'s 10 s error fell from ${f.median_nmae.w1000.toFixed(3)} to ${f.median_nmae.lr3.toFixed(3)} `
+    + `(one person, ${f.seeds.length} seeds). So the sweep shows that long windows are worse at that learning rate, not that they are worse in general.`;
+}
+
 /** how much history the model gets, how that changes the error, and which length is best */
 export function WindowLengthTab() {
   const r = ranked();
   const best = r.slice(0, 3).map((x) => `${armLabel(x.arm)} (${x.nmae.toFixed(4)})`).join('; ');
   const lines = [
     'Best: 0.5–2 s of history. The 0.5 s reset window and A0 (carried, 2 s chunks) are about equal; both are the final models.',
-    `Lowest median session-2 nMAE (scored from ${SHARED_FROM.toFixed(0)} s into each trial): ${best}.`,
+    ...(WS.followup ? [longWindowLine(WS.followup)] : []),
+    `Lowest median session-2 nMAE: ${best}. Scored from ${secs(SHARED_FROM)} s into each trial, where the 10 s window starts predicting, so these numbers differ from the Runs tab, which scores each setting from 1 s (or its own first prediction).`,
     ...sweepHeadline(),
   ];
   return (

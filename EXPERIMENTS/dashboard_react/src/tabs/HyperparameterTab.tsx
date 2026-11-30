@@ -4,7 +4,8 @@ import { EChart } from '../components/EChart';
 import { DataTable, Note, SectionCard, type Column } from '../components/common';
 import { Takeaway } from '../components/Takeaway';
 import { factorOption, personValOption } from '../charts/tuning';
-import { type TuningRun } from '../lib/results';
+import { CONFIRM, type TuningRun } from '../lib/results';
+import { median } from '../lib/stats';
 import {
   bestPerValue, CELL_NAME, cellRuns, cellWinners, DEFAULT_RUN, FILTERS, isCellWinner, 
   pickRun, rankOf, runById, runOptions, RUNS, settingOf, sourceRun, topRuns, topSummary, valueOf, type FilterKey,
@@ -27,6 +28,9 @@ function runFromHash(): TuningRun {
 
 /** Same template as the results page: the filters choose one tuning run; every section below shows that run.
  * The last two sections are the two final models, whatever is chosen. */
+/** A0's network, read from the page data: units, layers, dropout and learning rate */
+const A0 = settingOf('FE_A0');
+
 export function HyperparameterTab() {
   const [run, setRun] = useState<TuningRun>(runFromHash);
   const [moved, setMoved] = useState<string[]>([]);
@@ -47,11 +51,11 @@ export function HyperparameterTab() {
       <div className="page-heading">
         <Title order={2}>Hyperparameter tuning</Title>
         <Text size="sm" c="dimmed">
-          How 64 units, 1 layer, the learning rate and the dropout were chosen: {RUNS.length} tuning runs, each scored on session-1 validation only.
+          How {A0.units} units, {A0.layers} layer{A0.layers === 1 ? '' : 's'}, the learning rate and the dropout were chosen: {RUNS.length} tuning runs, each scored on session-1 validation only.
           The filters pick a run; the page opens on A0's.
         </Text>
       </div>
-      <Takeaway title="Why A0 is 64 × 1, dropout 0.017, learning rate 0.00754" lines={whyLines()} testId="final-headline" />
+      <Takeaway title={`Why A0 is ${A0.units} × ${A0.layers}, dropout ${A0.dropout}, learning rate ${A0.lr}`} lines={whyLines()} testId="final-headline" />
       <Process />
       <div className="filters" data-testid="final-filters">
         <Group gap="md" wrap="wrap" align="end">
@@ -75,6 +79,7 @@ export function HyperparameterTab() {
       <Search run={run} onPick={select} />
       <CellSearch run={run} onPick={select} />
       <Winners run={run} />
+      <ValidationVsTest />
       <Values />
     </Stack>
   );
@@ -121,7 +126,7 @@ function whyLines(): string[] {
   const u = bestPerValue('units'), l = bestPerValue('layers'), ts = topSummary(10);
   const list = (xs: { value: number; best: number }[]) => xs.map((x) => `${x.value}: ${f4(x.best)}`).join(', ');
   return [
-    `Units: best score per size ${list(u)}. 64 is best and the largest allowed.`,
+    `Units: best score per size ${list(u)}. 64 is best and the largest allowed (the cap set on 25 Nov), so the best size may lie above the range searched.`,
     `Layers: best 1-layer ${f4(l.find((x) => x.value === 1)?.best)}, best 2-layer ${f4(l.find((x) => x.value === 2)?.best)}.`,
     `Dropout and learning rate: the values of the best single run. They vary widely among the ${ts.n} best runs (dropout ${fmt(ts.dropout[0], 3)}–${fmt(ts.dropout[1], 3)}, learning rate ${lr(ts.lr[0])}–${lr(ts.lr[1])}), so size mattered most.`,
     'History: carried state in 2 s chunks had the best winner.',
@@ -225,6 +230,27 @@ function Winners({ run }: { run: TuningRun }) {
       description="Compared on the time points every history predicts; the lowest became A0. This run's history is highlighted.">
       <DataTable columns={cols} rows={cellWinners()} rowKey={(r) => r.cell}
         rowClass={(r) => (r.cell === run.cell ? 'selected-row' : undefined)} dense minWidth={520} />
+    </SectionCard>
+  );
+}
+
+/** D2b: does the session-1 validation order of the history winners match their session-2 order, per person */
+function ValidationVsTest() {
+  const rho = CONFIRM.val_test_agreement;
+  const n = Object.keys(CONFIRM.descriptive).filter((k) => k.startsWith('FE_cell_')).length;
+  const rows = Object.entries(rho).filter((x): x is [string, number] => x[1] !== null).map(([person, r]) => ({ person, r }))
+    .sort((a, b) => b.r - a.r);
+  const cols: Column<{ person: string; r: number }>[] = [
+    { key: 'person', label: 'Person', render: (x) => x.person },
+    { key: 'r', label: 'Rank agreement (Spearman ρ)', align: 'right', render: (x) => fmt(x.r, 2), sort: (x) => x.r },
+  ];
+  return (
+    <SectionCard testId="final-val-test" title="Does validation predict session 2?"
+      description={`Per person, how well the ${n} history winners' session-1 validation errors put them in the same order as their session-2 errors: 1 = the same order, 0 = no relation, below 0 = reversed.`}>
+      <Stack gap="sm">
+        <DataTable columns={cols} rows={rows} rowKey={(x) => x.person} dense minWidth={360} />
+        <Text size="sm">Median ρ {fmt(median(rows.map((x) => x.r)), 2)}. Validation is the end of the same trial, at the same angle and in the same session, so it never sees the change between sessions that session 2 tests.</Text>
+      </Stack>
     </SectionCard>
   );
 }

@@ -15,7 +15,8 @@
 #   Every round trains to early stopping under the 400-epoch cap.
 #   scripts/run_study_v2.sh final        # final runs from results_v2/choice.json (EXPERIMENTS/tuning/finalize.py)
 #
-# Order (plan § Compute): the order of 'auto'. Study runs refuse uncommitted code. WORKERS (default 6) runs train at once, 1 thread each.
+# Order (plan § Compute): the order of 'auto'. WORKERS (default 6) runs train at once, 1 thread each.
+# A failed job makes run_queue exit non-zero, so set -e stops the script there.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 PY=${PY:-.venv/bin/python}

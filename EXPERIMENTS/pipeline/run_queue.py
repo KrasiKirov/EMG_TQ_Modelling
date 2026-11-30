@@ -2,6 +2,7 @@
 Run many jobs in parallel on the CPU (one process per job, 1 thread each).
 A job whose result JSON already exists is skipped only if the stored config equals the spec's current config;
 if the spec changed since, the queue stops with ConfigMismatch instead of silently keeping old results.
+--force trains every job again, overwriting existing results (whatever config they were made with).
 The queue can be stopped and relaunched safely. Each job's console output goes to EXPERIMENTS/logs/.
 
     python -m EXPERIMENTS.pipeline.run_queue --exps FE_A0 FE_A1 \
@@ -42,11 +43,11 @@ def is_done(json_path, cfg):
     if stored != want:
         diff = sorted(k for k in set(stored) | set(want) if stored.get(k) != want.get(k))
         raise ConfigMismatch(f'{json_path}: stored config differs from the spec in {diff}; '
-                             'move the old results away or give the changed spec a new id')
+                             'use --force to train it again, or give the changed spec a new id')
     return True
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--exps', nargs='*', default=[])
     ap.add_argument('--subjects', nargs='+', required=True)
@@ -56,11 +57,15 @@ def main():
                     help='JSON list of [exp, subject, direction, seed] in priority order (added before --exps jobs); direction must be S1toS2')
     ap.add_argument('--skip-file', default=None,
                     help='JSON list of [exp, subject, direction, seed] currently running elsewhere (not launched again)')
-    a = ap.parse_args()
+    ap.add_argument('--force', action='store_true',
+                    help='train every job again, overwriting existing results')
+    a = ap.parse_args(argv)
     py = sys.executable
     jobs = []
     if a.jobs_file:
-        for e, s_, d, seed in json.load(open(a.jobs_file)):
+        with open(a.jobs_file, encoding='utf-8') as f:
+            listed = json.load(f)
+        for e, s_, d, seed in listed:
             if d != D:
                 raise SystemExit(f'{a.jobs_file}: {e} {s_} seed {seed} has direction {d}; every run is {D}')
             res = os.path.join(results_root(e), e, s_, d, f'seed{seed}.json')
@@ -74,14 +79,15 @@ def main():
                 jobs.append((res, cmd, f'{e}__{s}__{D}__s{seed}', e))
     skip = set()
     if a.skip_file:
-        skip = {f'{e}__{s_}__{d}__s{seed}' for e, s_, d, seed in json.load(open(a.skip_file))}
+        with open(a.skip_file, encoding='utf-8') as f:
+            skip = {f'{e}__{s_}__{d}__s{seed}' for e, s_, d, seed in json.load(f)}
     seen, todo = set(), []
     cfgs = {}
     for j in jobs:
         res, _, name, exp = j
         if exp not in cfgs:
             cfgs[exp] = load_config(exp)[1]
-        done = is_done(res, cfgs[exp])
+        done = False if a.force else is_done(res, cfgs[exp])
         if not done and name not in skip and name not in seen:
             seen.add(name)
             todo.append(j)
@@ -93,10 +99,14 @@ def main():
         with open(LOGS / f'{name}.log', 'w') as f:
             r = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, cwd=ROOT)
         print(('done ' if r.returncode == 0 else f'FAILED({r.returncode}) ') + name, flush=True)
+        return name, r.returncode
 
     with ThreadPoolExecutor(a.workers) as ex:
-        list(ex.map(run, todo))
+        outcomes = list(ex.map(run, todo))
     print('QUEUE_DONE', flush=True)
+    failed = [name for name, code in outcomes if code != 0]
+    if failed:
+        raise SystemExit(f'{len(failed)} of {len(todo)} jobs failed: {", ".join(failed)}')
 
 
 if __name__ == '__main__':

@@ -3,11 +3,13 @@
 // and the 10 s learning rate / 3 follow-up. Effects are log(median arm / median comparator) per person.
 import raw from '../data/window_sweep.json';
 import { median } from './stats';
+import { beyondSeedSpread, decisionLabel } from './decision';
 
 type Seeds = Record<string, number>;
 export interface Compared {
   arm: string; comparator: string; per_person: Record<string, Seeds>; effects: Record<string, number>; effect: number;
-  ci: [number, number, number]; decision: string; score_from_s: Record<string, number>;
+  ci: [number, number, number] | null; decision: string; score_from_s: Record<string, number>;
+  reason?: 'agree' | 'small median' | 'not all agree'; n_agree?: number; n_people?: number; seed_range?: Record<string, [number, number]>;
 }
 interface Followup {
   person: string; seeds: number[]; score_from_s: number; nmae: Record<'lr3' | 'w1000', Seeds>;
@@ -59,13 +61,28 @@ export function sweepHeadline(): string[] {
   const out: string[] = [];
   const by = (f: 'WS1' | 'WS2' | 'WS3', d: string) => Object.values(WS.families[f]).filter((c) => c.decision === d);
   const ws1w = by('WS1', 'worse'), ws1n = by('WS1', 'no clear difference');
-  if (ws1w.length) out.push(`Reset windows: ${lens(ws1w, (c) => c.arm)} were worse than 0.5 s for all 6 people`
-    + (ws1n.length ? `; ${lens(ws1n, (c) => c.arm)}: no clear difference.` : '.'));
+  // arms grouped by their label, so each reads with its own label: "1 s and 2 s: <label>"
+  const groups = (cs: Compared[], pick: (c: Compared) => string) => [...new Set(cs.map(decisionLabel))]
+    .map((l) => ({ label: l, arms: lens(cs.filter((c) => decisionLabel(c) === l), pick) }));
+  // how firm each "worse" is: people whose every seed is worse, and runs that diverged at that length
+  const firmness = (c: Compared) => {
+    const d = WS.diverged[c.arm];
+    return `${secs(c.arm)}: ${beyondSeedSpread(c)} of ${c.n_people ?? PEOPLE.length} people with every seed worse`
+      + (d && d.n ? `, ${d.n} of ${d.of} runs diverged` : '');
+  };
+  if (ws1w.length) out.push(`Reset windows, with the learning rate tuned for 0.5 s: ${lens(ws1w, (c) => c.arm)} were worse than 0.5 s`
+    + ` for all 6 people at the median over seeds (${ws1w.map(firmness).join('; ')})`
+    + (ws1n.length ? `; ${groups(ws1n, (c) => c.arm).map((g) => `${g.arms}: ${g.label}`).join('; ')}.` : '.'));
   const ws2 = Object.values(WS.families.WS2);
-  if (ws2.every((c) => c.decision === 'no clear difference')) out.push(`Carried state: ${lens(ws2, (c) => c.arm)} chunks, no clear difference from A0's 2 s.`);
+  if (ws2.every((c) => c.decision === 'no clear difference')) {
+    const g = groups(ws2, (c) => c.arm);
+    out.push(g.length === 1 && g[0].label === 'no clear difference'
+      ? `Carried state: ${g[0].arms} chunks, no clear difference from A0's 2 s.`
+      : `Carried state against A0's 2 s: ${g.map((x) => `${x.arms} chunks, ${x.label}`).join('; ')}.`);
+  }
   const ws3b = by('WS3', 'better'), ws3n = by('WS3', 'no clear difference');
   if (ws3b.length) out.push(`At ${lens(ws3b, (c) => c.comparator)}, carried state beat a reset window of the same length`
-    + (ws3n.length ? `; at ${lens(ws3n, (c) => c.comparator)}, no clear difference.` : '.'));
+    + (ws3n.length ? `; ${groups(ws3n, (c) => c.comparator).map((g) => `at ${g.arms}, ${g.label}`).join('; ')}.` : '.'));
   const div = RESET.concat(CARRY).filter((a) => WS.diverged[a].n > 0);
   if (div.length) {
     const clean = RESET.filter((a) => WS.lengths_s[a] < Math.min(...div.map((d) => WS.lengths_s[d]))).every((a) => !WS.diverged[a].n)

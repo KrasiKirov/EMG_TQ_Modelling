@@ -115,24 +115,39 @@ def config_check(exp: str, js: dict, protocol: dict, name: str | None = None) ->
     raise Refused(f'{name}: no spec {exp}')
 
 
-def provenance_check(runs, protocol) -> dict:
-    checks, data, commits = {}, {}, set()
-    for (e, p, d, s), (js, _) in runs.items():
+def check_runs(items, expected_hash, protocol, run_hash=lambda js: (js.get('provenance') or {}).get('protocol_hash')) -> dict:
+    """The one run check every analysis makes. ``items`` are (spec, person, direction, seed, json). Refuses a run made
+    with a protocol hash other than ``expected_hash(commit)`` (the hash the run must record, for the commit the run
+    records; ``run_hash`` reads the run's own), made on uncommitted code, with a stored config that fails
+    ``config_check``, or a recording read with different contents in two runs."""
+    checks, data, commits, hashes, known = {}, {}, set(), set(), {}
+    for e, p, d, s, js in items:
         pv, name = js.get('provenance') or {}, f'{e} {p} {d} seed {s}'
-        if pv.get('protocol_hash') != protocol['hash']:
-            raise Refused(f'{name}: made with another protocol ({pv.get("protocol_hash")})')
+        c, got = pv.get('git_commit'), run_hash(js)
+        if c not in known:
+            known[c] = expected_hash(c)
+        if got != known[c]:
+            at = '' if known[c] == protocol.get('hash') else f', not the file at {c}'
+            raise Refused(f'{name}: made with another protocol ({got}{at})')
         if pv.get('git_dirty'):
             raise Refused(f'{name}: made on uncommitted code')
         checks[e] = config_check(e, js, protocol, name)
         for f, h in (pv.get('data_sha256') or {}).items():
             data.setdefault(f, {}).setdefault(h, []).append(name)
-        commits.add(pv.get('git_commit'))
+        commits.add(c)
+        hashes.add(got)
     for f, by_hash in data.items():
         if len(by_hash) > 1:
             raise Refused(f'recording {f} was read with different contents: ' +
                           '; '.join(f'{h[:12]}: {", ".join(n[:3])}' for h, n in by_hash.items()))
-    return {'n_runs': len(runs), 'commits': sorted(c for c in commits if c), 'protocol_hash': protocol['hash'],
+    return {'n_runs': len(items), 'commits': sorted(c for c in commits if c), 'protocol_hash': ', '.join(sorted(hashes)),
             'config_checks': dict(sorted(checks.items()))}
+
+
+def provenance_check(runs, protocol) -> dict:
+    """check_runs for study v2's runs {(arm, person, direction, seed): (json, npz)}: the protocol file's hash."""
+    return check_runs([(e, p, d, s, js) for (e, p, d, s), (js, _) in runs.items()], lambda c: protocol['hash'],
+                      protocol)
 
 
 def _span_s(js):
@@ -198,6 +213,8 @@ def _scores(runs, protocol, arms, timing):
         scored = scored_mask(t, tr, start, p, d, sfrom[p][d])
         for i in np.unique(tr):
             m = (tr == i) & scored
+            if not m.any():
+                raise Refused(f'{e} {p} {d} seed {s}: trial {int(i)} has no scored samples')
             ang = float(np.asarray(z['angle'])[tr == i][0]) if 'angle' in z else float('nan')
             per[str(int(i))] = (ang, float(np.mean(np.abs(yp[m] - y[m])) / scale[p, d]))
         nm.setdefault((e, p, d), {})[s] = float(np.mean([v for _, v in per.values()]))
@@ -214,10 +231,15 @@ def _compare(runs, timing, arm, ref, people, d, protocol):
     a = {p: nm[arm, p, d] for p in people}
     r = {p: nm[ref, p, d] for p in people}
     eff = ST.person_effects(a, r)
-    m, lo, hi = ST.t_interval(eff)
-    return {'arm': arm, 'comparator': ref, 'per_person': a, 'comparator_seeds': {p: sorted(r[p]) for p in people},
+    ci = list(ST.t_interval(eff)) if len(eff) >= 3 else None     # 1 degree of freedom with 2 people
+    se = {p: ST.seed_effects(a[p], r[p]) for p in people}
+    return {'arm': arm, 'comparator': ref, 'per_person': a, 'comparator_per_person': r,
+            'comparator_seeds': {p: sorted(r[p]) for p in people},
             'effects': eff, 'effect': float(np.median(list(eff.values()))),
-            'ci': [m, lo, hi], 'decision': ST.decide(eff, protocol['min_agree'], protocol['min_effect']),
+            'ci': ci, 'decision': ST.decide(eff, protocol['min_agree'], protocol['min_effect']),
+            'reason': ST.reason(eff, protocol['min_agree'], protocol['min_effect']),
+            'n_agree': ST.n_agree(eff), 'n_people': len(eff),
+            'seed_range': {p: [min(v), max(v)] for p, v in se.items()},
             'score_from_s': {p: sfrom[p][d] for p in people},
             'per_position': {p: pos[arm, p, d] for p in people}}
 
@@ -275,7 +297,9 @@ def run(results_dir=None, protocol=None) -> dict:
         m, lo, hi = ST.t_interval(eff)
         out['families']['F2'][o] = {'lengths': lengths, 'per_length': per_len, 'effects': eff,
                                     'effect': float(np.median(list(eff.values()))), 'ci': [m, lo, hi],
-                                    'decision': ST.decide(eff, protocol['min_agree'], protocol['min_effect'])}
+                                    'decision': ST.decide(eff, protocol['min_agree'], protocol['min_effect']),
+                                    'reason': ST.reason(eff, protocol['min_agree'], protocol['min_effect']),
+                                    'n_agree': ST.n_agree(eff), 'n_people': len(eff)}
 
     for a, b in fam['F3']['pairs']:
         out['families']['F3'][f'{a} vs {b}'] = _compare(runs, timing, ARM[a], ARM[b], people, d1, protocol)
@@ -308,11 +332,12 @@ def _agreement(rd, nm, people, d, arms):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
+    ap.add_argument('--results-dir', default=str(RESULTS_V2))
     ap.add_argument('--out', default=str(OUT))
     a = ap.parse_args(argv)
-    res = run()
+    res = run(a.results_dir)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    Path(a.out).write_text(json.dumps(res, indent=1, default=float) + '\n')
+    Path(a.out).write_text(json.dumps(res, indent=1, default=float, allow_nan=False) + '\n')
     print(f'wrote {a.out}')
 
 

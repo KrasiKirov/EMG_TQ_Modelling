@@ -1,1 +1,1 @@
-"""Signals to windowed arrays: the cached subject bundle, EMG scaling, the session split and windows (prepare.py)."""
+"""Signals to windowed arrays: the subject bundle built from the recording, EMG scaling, the session split and windows (prepare.py)."""

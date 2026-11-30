@@ -38,6 +38,14 @@ def _line(p0, p1, t0, t1, x):
     return t0 + (t1 - t0) / (p1 - p0) * (x - p0)
 
 
+def require_map(entries, what):
+    """``entries`` (a passive map), or ValueError if it is empty: a static-passive run needs a table to subtract."""
+    if not entries:
+        raise ValueError(f'{what}: no passive table (relaxed holds, worksheet or ML.config.METADATA_PASSIVE); '
+                         'use passive "none" for total torque')
+    return entries
+
+
 def lookup_passive_torque(passive_entries, angles):
     """
     Passive torque (Nm) at each angle in ``angles`` (rad): linear interpolation in the map, linear extrapolation

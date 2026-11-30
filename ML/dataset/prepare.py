@@ -1,10 +1,10 @@
 """Build the windowed train / validation / test data for one subject (used by EXPERIMENTS/pipeline/run.py).
 
-Steps: load the subject (cached), scale the EMG on training data, build the target (measured torque minus the passive
+Steps: build the subject bundle from the recording, scale the EMG on training data, build the target (measured torque minus the passive
 torque of the trial's own session), cut windows.
 """
 
-from ML.preprocessing.passive_map import lookup_passive_torque
+from ML.preprocessing.passive_map import lookup_passive_torque, require_map
 from ML.dataset import splits
 from ML.dataset.bundle import load_subject
 from ML.dataset.emg_norm import normalise
@@ -24,7 +24,8 @@ def prepare(subject, cfg):
     if cfg['passive'] == 'none':              # total torque: nothing subtracted
         targets = {r['idx']: r['tq'].copy() for r in recs}
     else:
-        targets = {r['idx']: r['tq'] - lookup_passive_torque(bundle['maps'][r['session']], r['pos']) for r in recs}
+        maps = {s: require_map(bundle['maps'].get(s, []), f'{subject} {s}') for s in sorted({r['session'] for r in recs})}
+        targets = {r['idx']: r['tq'] - lookup_passive_torque(maps[r['session']], r['pos']) for r in recs}
     data = splits.build(recs, feats, targets, window=window)
     if cfg['state'] == 'carry':
         data['streams'] = splits.streams(recs, feats, targets, window=window)

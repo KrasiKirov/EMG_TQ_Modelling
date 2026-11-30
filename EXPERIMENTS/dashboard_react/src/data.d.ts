@@ -4,3 +4,6 @@ declare module '*/study_v2.json' { const value: unknown; export default value; }
 declare module '*/study-v2-waves.json' { const value: unknown; export default value; }
 
 declare module '*/window_sweep.json' { const value: unknown; export default value; }
+
+declare module '*/replication.json' { const value: unknown; export default value; }
+declare module '*/replication-waves.json' { const value: unknown; export default value; }

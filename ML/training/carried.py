@@ -8,10 +8,16 @@ validation after each epoch the whole training-session trial runs from a zero st
 test       each test trial runs once from a zero state.
 
 Loss (plain MSE), optimiser, LR schedule and early stopping follow ``windowed.fit_predict`` (ML.config.TRAINING).
+Early stopping and the LR cut here count any improvement (more than 1e-12); Keras's ReduceLROnPlateau in the
+windowed model needs more than 1e-4. Both are kept as they are so the registered runs reproduce.
+The training loss is the mean over the target samples of each chunk, so a chunk with few targets (a trial's first
+chunk, or the one holding the training cut) gives each of its samples more weight than a full chunk does; also kept
+so the registered runs reproduce.
 """
 import numpy as np
 
 from ML.config import CLIPNORM, MIN_LR, TRAINING
+from ML.training.weights import weights_sha256
 
 
 def build_seq(n_features, units, layers, dropout):
@@ -55,9 +61,13 @@ def _pad(streams, key, T, dtype=np.float32):
     return out
 
 
-def fit_predict_carry(train, test, chunk, units, layers, dropout, seed=0, lr=None, verbose=0):
+def fit_predict_carry(train, test, chunk, units, layers, dropout, seed=0, lr=None, verbose=0, extra=None,
+                      save_weights=None):
     """train: list of {'X' (T, F), 'y' (T,), 'train_mask', 'val_mask'} (one per session-1 trial);
     test : list of {'X' (T, F)}. lr replaces the schedule's learning rate.
+    extra: optional list of {'X' (T, F)} predicted the same way as test (info['extra_pred']); prediction only.
+    seed sets the starting weights and the dropout masks (info['init_weights_sha256']); save_weights: path for the
+    best-epoch weights.
     Returns ([predictions per test trial, in Nm], info)."""
     import tensorflow as tf
     tf.keras.utils.set_random_seed(seed)
@@ -67,6 +77,7 @@ def fit_predict_carry(train, test, chunk, units, layers, dropout, seed=0, lr=Non
     m_tr, m_va = _pad(train, 'train_mask', T), _pad(train, 'val_mask', T)
     t = y.astype(np.float32)
     model = build_seq(X.shape[2], units, layers, dropout)
+    init_sha = weights_sha256(model)            # the starting weights the seed gave
     opt = tf.keras.optimizers.Nadam(learning_rate=lr or sch['lr'], clipnorm=CLIPNORM)
 
     @tf.function(reduce_retracing=True)
@@ -104,6 +115,8 @@ def fit_predict_carry(train, test, chunk, units, layers, dropout, seed=0, lr=Non
     if best_w is None:
         raise FloatingPointError(f'validation loss is not finite in any of the {len(hist)} epochs')
     model.set_weights(best_w)
+    if save_weights:
+        model.save_weights(save_weights)
     pv = run_streams(model, X, chunk=max(chunk, 200))
     val_streams = [pv[i, :len(s['y'])].astype(np.float64) for i, s in enumerate(train)]
     preds = []
@@ -112,6 +125,9 @@ def fit_predict_carry(train, test, chunk, units, layers, dropout, seed=0, lr=Non
         preds.append(p.astype(np.float64))
     info = {'state': 'carry', 'chunk': chunk, 'clipnorm': CLIPNORM, 'epochs': len(hist), 'best_epoch': best_ep + 1,
             'best_val_loss': float(best), 'first_val_loss': float(hist[0]),
-            'n_params': int(model.count_params()), 'max_epochs': sch['epochs'], 'shuffle': False,
+            'n_params': int(model.count_params()), 'init_weights_sha256': init_sha, 'max_epochs': sch['epochs'], 'shuffle': False,
             'val_streams': val_streams}
+    if extra is not None:
+        info['extra_pred'] = [run_streams(model, np.asarray(s['X'], np.float32)[None], chunk=max(chunk, 200))[0]
+                              .astype(np.float64) for s in extra]
     return preds, info

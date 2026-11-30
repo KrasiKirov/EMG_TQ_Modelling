@@ -1,5 +1,5 @@
 """
-Load one subject into a "bundle" of per-trial records at 100 Hz (cached per subject in ML.config.CACHE_DIR).
+Load one subject into a "bundle" of per-trial records at 100 Hz.
 
 active : one dict per active trial, both sessions: idx (0-based trial index), comment, session ('S1' = "test",
          'S2' = "retest"), angle (rad), t (s, t[0] = 1.0 after the start-up trim), env_raw (T, 4) envelopes
@@ -11,19 +11,16 @@ Active trials and their sessions follow the original pipeline (trial comments, M
 """
 
 import os
-import pickle
 
 import numpy as np
 from scipy.signal import decimate
 
-from ML.config import (CACHE_DIR, DATA_DIR, DOWNSAMPLE, FS_RAW, METADATA_PASSIVE, PASSIVE_TORQUE_OVERRIDES,
+from ML.config import (DATA_DIR, DOWNSAMPLE, FS_RAW, METADATA_PASSIVE, PASSIVE_TORQUE_OVERRIDES,
                        SUBJECTS, TRIAL_OVERRIDES, TRIM_END_S, TRIM_START)
 from ML.preprocessing.flb_reader import read_flb
 from ML.preprocessing.trials import ACTIVE_STD_THRESHOLD, POSITION_COL, TORQUE_COL, classify_trials
 from ML.preprocessing.passive_map import static_hold_passive_map
-from ML.preprocessing.emg_envelope import FLAT_EMG_SD, LP_ORDER, detect_emg_columns, extract_envelope, flat_emg_channels
-
-CACHE_VERSION = 3          # 2: target down-sampled before trimming; 3: maps per session, IES metadata map included
+from ML.preprocessing.emg_envelope import FLAT_EMG_SD, detect_emg_columns, extract_envelope, flat_emg_channels
 
 
 def _decim(x):
@@ -42,6 +39,12 @@ def _split_trials(trials, subject):
         passive = [df for df in passive if df.attrs.get('trial_index') not in forced]
         active = active + rescued
     active = [df for df in active if df[TORQUE_COL].std() <= ACTIVE_STD_THRESHOLD]
+    if test_idx is not None or retest_idx is not None:
+        # every listed trial must survive: an MVC comment or a torque SD above the threshold would drop it unseen
+        lost = sorted(forced - {df.attrs.get('trial_index') for df in active})
+        if lost:
+            raise ValueError(f'{subject}: listed trial(s) {[i + 1 for i in lost]} in ML.config.TRIAL_OVERRIDES are not '
+                             f'usable active trials (MVC comment or torque SD above {ACTIVE_STD_THRESHOLD} Nm)')
     if test_idx is not None and retest_idx is not None:
         s1 = {i - 1 for i in test_idx}
         s2 = {i - 1 for i in retest_idx}
@@ -95,17 +98,22 @@ def _passive_maps(subject, passive_trials):
     return {'S1': m1, 'S2': m2}
 
 
-def load_subject(subject, use_cache=True):
-    """The processed bundle for ``subject`` (see the module docstring and ``_process_active``)."""
-    os.makedirs(CACHE_DIR, exist_ok=True)
-    tag = f'_causal_end{TRIM_END_S:g}_lp{LP_ORDER}'
-    path = os.path.join(CACHE_DIR, f'{subject}_bundle_v{CACHE_VERSION}{tag}.pkl')
-    if use_cache and os.path.exists(path):
-        with open(path, 'rb') as f:
-            return pickle.load(f)
-
+def _recording(subject):
+    """(path of the subject's recording, its channel order); the file must exist."""
+    if subject not in SUBJECTS:
+        raise ValueError(f'{subject}: not in ML.config.SUBJECTS')
     fn, sid = SUBJECTS[subject]
-    trials = read_flb(os.path.join(DATA_DIR, fn), subject_id=sid)
+    path = os.path.join(DATA_DIR, fn)
+    if not os.path.exists(path):
+        raise FileNotFoundError(f'{path} (set EMG_DATA_DIR to the folder holding {fn})')
+    return path, sid
+
+
+def load_subject(subject):
+    """The processed bundle for ``subject`` (see the module docstring and ``_process_active``), built from the
+    recording on every call (about 0.2 s)."""
+    path, sid = _recording(subject)
+    trials = read_flb(path, subject_id=sid)
     passive, active, s1, s2 = _split_trials(trials, subject)
     emg_cols = detect_emg_columns(active[0])
     flat = flat_emg_channels([df for df in active if df.attrs.get('trial_index') in s1 | s2], emg_cols)
@@ -120,8 +128,17 @@ def load_subject(subject, use_cache=True):
     recs.sort(key=lambda r: r['idx'])
 
     bundle = {'subject': subject, 'active': recs, 'maps': _passive_maps(subject, passive)}
-    tmp = f'{path}.{os.getpid()}.tmp'
-    with open(tmp, 'wb') as f:
-        pickle.dump(bundle, f, protocol=pickle.HIGHEST_PROTOCOL)
-    os.replace(tmp, path)
     return bundle
+
+
+def load_trials(subject, numbers):
+    """Records of the 1-based trials ``numbers`` ({session: trial number}) of ``subject``, processed like the active
+    trials but not split; for prediction only (the sine-movement follow-up)."""
+    path, sid = _recording(subject)
+    trials = read_flb(path, subject_id=sid)
+    dfs = {sess: trials[n - 1] for sess, n in numbers.items()}
+    emg_cols = detect_emg_columns(next(iter(dfs.values())))
+    flat = flat_emg_channels(list(dfs.values()), emg_cols)
+    if flat:
+        raise ValueError(f'{subject}: no EMG signal in {flat} (raw SD below {FLAT_EMG_SD} in every trial)')
+    return [_process_active(df, emg_cols, sess) for sess, df in dfs.items()]

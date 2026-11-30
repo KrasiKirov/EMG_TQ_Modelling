@@ -3,7 +3,7 @@ data overrides."""
 
 import os
 
-# Paths: data/ at the repository root holds the recordings and the cache (not in git); the variables move them
+# Paths: data/ at the repository root holds the recordings (not in git); the variables move them
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.environ.get('EMG_DATA_DIR', os.path.join(ROOT, 'data', 'subjects'))
 
@@ -11,9 +11,6 @@ DATA_DIR = os.environ.get('EMG_DATA_DIR', os.path.join(ROOT, 'data', 'subjects')
 FS_RAW = 1000.0            # Hz, recordings
 DOWNSAMPLE = 10            # 1000 Hz -> 100 Hz
 FS = FS_RAW / DOWNSAMPLE   # Hz, after downsampling
-
-# Processed-data cache (one bundle per participant)
-CACHE_DIR = os.environ.get('RESEARCH_CACHE_DIR', os.path.join(ROOT, 'data', 'cache'))
 
 # Windows and the session-1 split
 WINDOW = 20              # steps (200 ms) per input window

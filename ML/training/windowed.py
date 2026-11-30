@@ -10,20 +10,23 @@ def fit_predict(data, units, layers, dropout, seed=0, lr=None, batch=None, save_
 
     units, layers, dropout  the LSTM (ML.models.lstm.build_lstm)
     lr, batch               replace the schedule's learning rate and batch size
+    seed                    sets the starting weights and the dropout masks (info['init_weights_sha256'])
     save_weights            path for the best-epoch weights
     Windows are fed in their stored (time) order. Also returns the validation predictions (Nm, best-epoch weights)
-    as info['val_pred'] and their MAE.
+    as info['val_pred'] and their MAE, and the predictions of data['X_extra'] (if given) as info['extra_pred'].
     """
     import tensorflow as tf
     from tensorflow.keras.optimizers import Nadam
     from tensorflow.keras.callbacks import ReduceLROnPlateau, EarlyStopping
     from ML.models.lstm import build_lstm
+    from ML.training.weights import weights_sha256
 
     tf.keras.utils.set_random_seed(seed)
     sch = TRAINING
     y_tr, y_va = data['y_train'].astype(np.float64), data['y_val'].astype(np.float64)
 
     model = build_lstm(data['X_train'].shape[1], data['X_train'].shape[2], units, layers, dropout)
+    init_sha = weights_sha256(model)            # the starting weights the seed gave
     model.compile(optimizer=Nadam(learning_rate=lr or sch['lr'], clipnorm=CLIPNORM), loss='mse')
     cbs = [ReduceLROnPlateau(monitor='val_loss', factor=sch['lr_factor'], patience=sch['lr_patience'],
                              min_lr=MIN_LR, verbose=0),
@@ -46,9 +49,11 @@ def fit_predict(data, units, layers, dropout, seed=0, lr=None, batch=None, save_
     pv = model.predict(data['X_val'], verbose=0, batch_size=4096).ravel().astype(np.float64)
     info = {'epochs': len(hist.history['loss']), 'best_epoch': best + 1,
             'best_val_loss': float(val_loss[best]),
-            'n_params': int(model.count_params()),
+            'n_params': int(model.count_params()), 'init_weights_sha256': init_sha,
             'lr': lr or sch['lr'],
             'updates': int(model.optimizer.iterations.numpy()),
             'clipnorm': CLIPNORM, 'optimizer_clipnorm': model.optimizer.clipnorm, 'max_epochs': sch['epochs'],
             'batch': batch or sch['batch'], 'shuffle': False, 'val_pred': pv, 'val_mae': float(np.mean(np.abs(pv - y_va)))}
+    if data.get('X_extra') is not None:          # prediction-only windows (sine trials), after everything else
+        info['extra_pred'] = model.predict(data['X_extra'], verbose=0, batch_size=4096).ravel().astype(np.float64)
     return pred, info

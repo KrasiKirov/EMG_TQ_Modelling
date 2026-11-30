@@ -1,7 +1,7 @@
 """What produced a run: code commit, local edits, recording hashes, versions, threads, host, protocol.
 
 Every run stores ``collect(...)`` as ``res['provenance']`` and ``config_hash(cfg)`` as ``res['config_hash']``.
-Study v2 runs (ids TS2_ / FE_) refuse to start when the code they depend on has uncommitted edits.
+Uncommitted edits to the code a run depends on are recorded as ``git_dirty``; the analyses refuse such runs.
 """
 from __future__ import annotations
 
@@ -42,10 +42,13 @@ def _git(*args) -> str:
 
 
 def git_state(spec_path: str | None = None) -> tuple[str, bool]:
-    """(HEAD commit, dirty): dirty when a tracked file under CODE_PATHS has uncommitted edits, or when the run's
-    own spec file is modified or untracked."""
+    """(HEAD commit, dirty): dirty when a tracked file under CODE_PATHS has uncommitted edits, when an untracked
+    Python file sits under CODE_PATHS (a run could import it), or when the run's own spec file is modified or
+    untracked."""
     commit = _git('rev-parse', 'HEAD').strip()
     dirty = bool(_git('status', '--porcelain', '--untracked-files=no', '--', *CODE_PATHS).strip())
+    untracked = _git('ls-files', '--others', '--exclude-standard', '--', *CODE_PATHS).split()
+    dirty = dirty or any(f.endswith('.py') for f in untracked)
     if spec_path is not None:
         rel = os.path.relpath(spec_path, ROOT)
         dirty = dirty or bool(_git('status', '--porcelain', '--', rel).strip())

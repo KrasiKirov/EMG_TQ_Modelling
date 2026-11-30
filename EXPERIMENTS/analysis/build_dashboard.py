@@ -6,9 +6,11 @@
 2. study_v2_export  .../src/data/study_v2.json
 3. study_v2_waves   .../src/data/study-v2-waves.json
 4. window_sweep     .../src/data/window_sweep.json         (needs every window-sweep run)
-5. npm run build    EXPERIMENTS/dashboard_react/dist/index.html           (one self-contained file)
+5. replication      .../src/data/replication.json and replication-waves.json (needs every replication run)
+6. sine             .../src/data/sine.json and sine-waves.json (skipped, keeping the current files, while its runs are missing)
+7. npm run build    EXPERIMENTS/dashboard_react/dist/index.html           (one self-contained file)
 
-Stops at the first step that fails and names it.
+Stops at the first step that fails and names it (except missing sine runs, which skip that step).
 """
 from __future__ import annotations
 
@@ -17,10 +19,10 @@ import subprocess
 import sys
 
 from EXPERIMENTS import paths as P
-from EXPERIMENTS.analysis import confirm, study_v2_export, study_v2_waves, window_sweep
+from EXPERIMENTS.analysis import confirm, study_v2_export, study_v2_waves, window_sweep, replication, sine
 
 STEPS = {'confirm': confirm, 'study_v2_export': study_v2_export, 'study_v2_waves': study_v2_waves,
-         'window_sweep': window_sweep}
+         'window_sweep': window_sweep, 'replication': replication, 'sine': sine}
 DASHBOARD = P.EXP / 'dashboard_react'
 
 
@@ -35,6 +37,8 @@ def main(argv=None):
         print(f'== {name}', flush=True)
         try:
             module.main([])
+        except sine.Missing as e:
+            print(f'== sine skipped: {e} (the current sine.json is kept)', flush=True)
         except Exception as e:
             raise SystemExit(f'build_dashboard: step {name} failed: {e}') from e
     if a.no_npm:

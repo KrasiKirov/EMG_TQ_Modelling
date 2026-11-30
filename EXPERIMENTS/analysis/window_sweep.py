@@ -8,6 +8,10 @@ shared start (the latest first prediction of any arm, about 10 s). Runs whose va
 (deviation of 26 Nov) and counted per arm; they were trained before the NaN fix, so the epoch Keras restored is
 epochs - early-stopping patience, not the stored best_epoch. The 10 s learning rate / 3 follow-up (CH, seeds 10-12)
 is reported once its runs exist, descriptive only.
+
+Refuses (``Refused``) when a run is missing, was made with a protocol other than study_v2.json (the sweep reused the
+study's pipeline), made on uncommitted code, or has a config other than its spec's or recordings read with different
+contents (``confirm.check_runs``), or when a registered field of window_sweep.json changed since it was registered.
 """
 from __future__ import annotations
 
@@ -19,18 +23,18 @@ import numpy as np
 
 from EXPERIMENTS.analysis import confirm as CF
 from EXPERIMENTS.paths import DASH_DATA, RESULTS_V2
+from EXPERIMENTS.pipeline.settings import DIRECTION as D
 from EXPERIMENTS.protocol import lock as LK, protocol as PT
 from EXPERIMENTS.tuning import window_sweep as WS
 from ML import config as MC
 
 OUT = DASH_DATA / 'window_sweep.json'
-D = 'S1toS2'
 LR3 = ('lr3', 'FE_win_w1000_lr3', 'CH', [10, 11, 12])     # follow-up: arm key, spec, person, seeds
 PATIENCE = MC.TRAINING['early']
 
 
 class Refused(RuntimeError):
-    """A sweep run is missing; nothing is reported."""
+    """A sweep run is missing or inconsistent; nothing is reported."""
 
 
 def _read(stem: Path, rd: Path):
@@ -70,10 +74,24 @@ def _lengths_s() -> dict[str, float]:
     return {**{k: v / MC.FS for k, v in a['reset'].items()}, **{k: v / MC.FS for k, v in a['carry'].items()}}
 
 
+def _check(runs, protocol) -> dict:
+    """confirm.check_runs over every run the sweep scores (each stored once, under the arm that reads it)."""
+    items = [(e, p, D, s, runs[arm, p, D, s][0]) for arm, lst in WS.sources().items() for e, s in lst
+             for p in protocol['people']]
+    arm, e, p, seeds = LR3
+    items += [(e, p, D, s, runs[arm, p, D, s][0]) for s in seeds if (arm, p, D, s) in runs]
+    try:
+        return CF.check_runs(items, lambda c: protocol['hash'], protocol)
+    except CF.Refused as err:
+        raise Refused(str(err)) from err
+
+
 def run(results_dir=None) -> dict:
     rd, protocol = Path(results_dir or RESULTS_V2), PT.load()
     people, fam = protocol['people'], WS.P['families']
+    PT.registered_unchanged('EXPERIMENTS/protocol/window_sweep.json', WS.REGISTERED_AT)
     runs = _load(rd, people)
+    prov = _check(runs, protocol)
     timing = CF._timing(runs)
     arms = list(WS.sources())
     nm, _, sfrom = CF._scores(runs, protocol, set(arms), timing)
@@ -100,6 +118,7 @@ def run(results_dir=None) -> dict:
         out['runtime'][a] = {'median_min': float(np.median([js['train_s'] for _, _, js in mine])) / 60,
                              'median_updates': float(np.median(ups)) if ups else None}   # carried state: not recorded
     out['followup'] = _followup(runs, timing, protocol)
+    out['provenance_check'] = prov
     out['decision_rule'] = WS.P['decision_rule']
     out['deviations'] = WS.P.get('deviations', [])
     out['limitations'] = WS.P.get('limitations', [])

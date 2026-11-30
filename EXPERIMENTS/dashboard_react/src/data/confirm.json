@@ -36,6 +36,38 @@
       "12": 0.031492779701169565
      }
     },
+    "comparator_per_person": {
+     "CH": {
+      "10": 0.022345253301051707,
+      "11": 0.027021461945637825,
+      "12": 0.028238682256191368
+     },
+     "EG": {
+      "10": 0.042465930206978836,
+      "11": 0.044040264063775265,
+      "12": 0.037224425652316
+     },
+     "HM": {
+      "10": 0.057879231194437955,
+      "11": 0.056871314287836705,
+      "12": 0.060445718331545634
+     },
+     "IES": {
+      "10": 0.04703367911617816,
+      "11": 0.044722112121513176,
+      "12": 0.04917205334256217
+     },
+     "JM": {
+      "10": 0.06393611596455691,
+      "11": 0.05473241727450713,
+      "12": 0.06192936026474585
+     },
+     "YES": {
+      "10": 0.030165395589571407,
+      "11": 0.031183237957711187,
+      "12": 0.03360763698182593
+     }
+    },
     "comparator_seeds": {
      "CH": [
       10,
@@ -83,6 +115,35 @@
      0.013745206959402165
     ],
     "decision": "no clear difference",
+    "reason": "not all agree",
+    "n_agree": 4,
+    "n_people": 6,
+    "seed_range": {
+     "CH": [
+      -0.20274253106427265,
+      -0.017863102313236588
+     ],
+     "EG": [
+      -0.18375323295355278,
+      -0.14121752733595558
+     ],
+     "HM": [
+      0.02619477826945612,
+      0.08510302525601335
+     ],
+     "IES": [
+      -0.07102854871008912,
+      -0.025889822170684702
+     ],
+     "JM": [
+      -0.20601401124633995,
+      0.07137750116157411
+     ],
+     "YES": [
+      -0.059492121869285125,
+      0.03753283538887111
+     ]
+    },
     "score_from_s": {
      "CH": 1.0,
      "EG": 1.0,
@@ -333,6 +394,38 @@
       "12": 0.03263274940199812
      }
     },
+    "comparator_per_person": {
+     "CH": {
+      "10": 0.022345253301051707,
+      "11": 0.027021461945637825,
+      "12": 0.028238682256191368
+     },
+     "EG": {
+      "10": 0.042465930206978836,
+      "11": 0.044040264063775265,
+      "12": 0.037224425652316
+     },
+     "HM": {
+      "10": 0.057879231194437955,
+      "11": 0.056871314287836705,
+      "12": 0.060445718331545634
+     },
+     "IES": {
+      "10": 0.04703367911617816,
+      "11": 0.044722112121513176,
+      "12": 0.04917205334256217
+     },
+     "JM": {
+      "10": 0.06393611596455691,
+      "11": 0.05473241727450713,
+      "12": 0.06192936026474585
+     },
+     "YES": {
+      "10": 0.030165395589571407,
+      "11": 0.031183237957711187,
+      "12": 0.03360763698182593
+     }
+    },
     "comparator_seeds": {
      "CH": [
       10,
@@ -380,6 +473,35 @@
      0.0067973798729868
     ],
     "decision": "no clear difference",
+    "reason": "not all agree",
+    "n_agree": 5,
+    "n_people": 6,
+    "seed_range": {
+     "CH": [
+      -0.19290929943753,
+      -0.13882214124189754
+     ],
+     "EG": [
+      -0.18650017426155752,
+      0.06039134224319282
+     ],
+     "HM": [
+      -0.06661933325406053,
+      0.027130766769983383
+     ],
+     "IES": [
+      -0.04588633033445589,
+      0.028864068098035746
+     ],
+     "JM": [
+      -0.2102798114271213,
+      0.5915985211557533
+     ],
+     "YES": [
+      -0.06897176690519076,
+      0.06304937183410358
+     ]
+    },
     "score_from_s": {
      "CH": 1.0,
      "EG": 1.0,
@@ -651,6 +773,38 @@
       "12": 0.03294491022706236
      }
     },
+    "comparator_per_person": {
+     "CH": {
+      "10": 0.022345253301051707,
+      "11": 0.027021461945637825,
+      "12": 0.028238682256191368
+     },
+     "EG": {
+      "10": 0.042465930206978836,
+      "11": 0.044040264063775265,
+      "12": 0.037224425652316
+     },
+     "HM": {
+      "10": 0.057879231194437955,
+      "11": 0.056871314287836705,
+      "12": 0.060445718331545634
+     },
+     "IES": {
+      "10": 0.04703367911617816,
+      "11": 0.044722112121513176,
+      "12": 0.04917205334256217
+     },
+     "JM": {
+      "10": 0.06393611596455691,
+      "11": 0.05473241727450713,
+      "12": 0.06192936026474585
+     },
+     "YES": {
+      "10": 0.030165395589571407,
+      "11": 0.031183237957711187,
+      "12": 0.03360763698182593
+     }
+    },
     "comparator_seeds": {
      "CH": [
       10,
@@ -698,6 +852,35 @@
      0.013834658644851408
     ],
     "decision": "no clear difference",
+    "reason": "small median",
+    "n_agree": 5,
+    "n_people": 6,
+    "seed_range": {
+     "CH": [
+      -0.23997131619477735,
+      -0.12527317155915754
+     ],
+     "EG": [
+      -0.1419079982654856,
+      0.013537963501032922
+     ],
+     "HM": [
+      -0.056029961633152235,
+      0.03737096814406144
+     ],
+     "IES": [
+      -0.04396072909707407,
+      -0.015008604155312659
+     ],
+     "JM": [
+      -0.3181083828511803,
+      -0.15546552288680948
+     ],
+     "YES": [
+      -0.043131531175833585,
+      0.05495607392595758
+     ]
+    },
     "score_from_s": {
      "CH": 1.0,
      "EG": 1.0,
@@ -948,6 +1131,38 @@
       "12": 0.031210169641839165
      }
     },
+    "comparator_per_person": {
+     "CH": {
+      "10": 0.022345253301051707,
+      "11": 0.027021461945637825,
+      "12": 0.028238682256191368
+     },
+     "EG": {
+      "10": 0.042465930206978836,
+      "11": 0.044040264063775265,
+      "12": 0.037224425652316
+     },
+     "HM": {
+      "10": 0.057879231194437955,
+      "11": 0.056871314287836705,
+      "12": 0.060445718331545634
+     },
+     "IES": {
+      "10": 0.04703367911617816,
+      "11": 0.044722112121513176,
+      "12": 0.04917205334256217
+     },
+     "JM": {
+      "10": 0.06393611596455691,
+      "11": 0.05473241727450713,
+      "12": 0.06192936026474585
+     },
+     "YES": {
+      "10": 0.030165395589571407,
+      "11": 0.031183237957711187,
+      "12": 0.03360763698182593
+     }
+    },
     "comparator_seeds": {
      "CH": [
       10,
@@ -995,6 +1210,35 @@
      0.08785032551387688
     ],
     "decision": "no clear difference",
+    "reason": "not all agree",
+    "n_agree": 4,
+    "n_people": 6,
+    "seed_range": {
+     "CH": [
+      -0.2191509627124127,
+      -0.10615500805141193
+     ],
+     "EG": [
+      -0.34445571133504477,
+      -0.11271272199224561
+     ],
+     "HM": [
+      0.06854845729061917,
+      0.31820783057921503
+     ],
+     "IES": [
+      -0.15760330947861936,
+      -0.09371318820938843
+     ],
+     "JM": [
+      -0.24235100993703473,
+      -0.2309560336903427
+     ],
+     "YES": [
+      -0.017259701136813615,
+      0.06891987551967388
+     ]
+    },
     "score_from_s": {
      "CH": 1.0,
      "EG": 1.0,
@@ -1245,6 +1489,38 @@
       "12": 0.031883889363173705
      }
     },
+    "comparator_per_person": {
+     "CH": {
+      "10": 0.022345253301051707,
+      "11": 0.027021461945637825,
+      "12": 0.028238682256191368
+     },
+     "EG": {
+      "10": 0.042465930206978836,
+      "11": 0.044040264063775265,
+      "12": 0.037224425652316
+     },
+     "HM": {
+      "10": 0.057879231194437955,
+      "11": 0.056871314287836705,
+      "12": 0.060445718331545634
+     },
+     "IES": {
+      "10": 0.04703367911617816,
+      "11": 0.044722112121513176,
+      "12": 0.04917205334256217
+     },
+     "JM": {
+      "10": 0.06393611596455691,
+      "11": 0.05473241727450713,
+      "12": 0.06192936026474585
+     },
+     "YES": {
+      "10": 0.030165395589571407,
+      "11": 0.031183237957711187,
+      "12": 0.03360763698182593
+     }
+    },
     "comparator_seeds": {
      "CH": [
       10,
@@ -1292,6 +1568,35 @@
      0.03317101080006511
     ],
     "decision": "no clear difference",
+    "reason": "not all agree",
+    "n_agree": 4,
+    "n_people": 6,
+    "seed_range": {
+     "CH": [
+      -0.13072856435966662,
+      -0.09231716040764994
+     ],
+     "EG": [
+      -0.10941475068713057,
+      -0.030882932847179488
+     ],
+     "HM": [
+      0.04679596091059721,
+      0.16649023270488508
+     ],
+     "IES": [
+      -0.12398941037502621,
+      -0.015972304711206475
+     ],
+     "JM": [
+      -0.30205199821559126,
+      -0.21644898573977103
+     ],
+     "YES": [
+      -0.09541266509496138,
+      0.07496225651651614
+     ]
+    },
     "score_from_s": {
      "CH": 1.0,
      "EG": 1.0,
@@ -1555,7 +1860,10 @@
      -0.04038600875359895,
      0.0081602648625325
     ],
-    "decision": "no clear difference"
+    "decision": "no clear difference",
+    "reason": "small median",
+    "n_agree": 4,
+    "n_people": 6
    },
    "o50": {
     "lengths": [
@@ -1603,7 +1911,10 @@
      -0.052291910248524615,
      0.04152040893062524
     ],
-    "decision": "no clear difference"
+    "decision": "no clear difference",
+    "reason": "small median",
+    "n_agree": 3,
+    "n_people": 6
    },
    "o0": {
     "lengths": [
@@ -1651,7 +1962,10 @@
      -0.019673167756521434,
      0.16003286866261146
     ],
-    "decision": "no clear difference"
+    "decision": "no clear difference",
+    "reason": "small median",
+    "n_agree": 4,
+    "n_people": 6
    }
   },
   "F3": {
@@ -1732,6 +2046,26 @@
       "19": 0.031283687277528144
      }
     },
+    "comparator_per_person": {
+     "CH": {
+      "10": 0.050340652594369706
+     },
+     "EG": {
+      "10": 0.08714741421764352
+     },
+     "HM": {
+      "10": 0.08698884232106074
+     },
+     "IES": {
+      "10": 0.07456500766098163
+     },
+     "JM": {
+      "10": 0.1259704262889271
+     },
+     "YES": {
+      "10": 0.06559739418098276
+     }
+    },
     "comparator_seeds": {
      "CH": [
       10
@@ -1767,6 +2101,35 @@
      -0.4872520771246789
     ],
     "decision": "better",
+    "reason": "agree",
+    "n_agree": 6,
+    "n_people": 6,
+    "seed_range": {
+     "CH": [
+      -0.8684150467917686,
+      -0.6810498612900795
+     ],
+     "EG": [
+      -0.9047600965311545,
+      -0.7053610252898234
+     ],
+     "HM": [
+      -0.46345120395469236,
+      -0.36980179696422066
+     ],
+     "IES": [
+      -0.5536430208556855,
+      -0.45628239128918685
+     ],
+     "JM": [
+      -1.0434786825021183,
+      -0.7325665980562862
+     ],
+     "YES": [
+      -0.835161919707231,
+      -0.6886991928817324
+     ]
+    },
     "score_from_s": {
      "CH": 1.0,
      "EG": 1.0,
@@ -2059,6 +2422,80 @@
       "19": 0.031283687277528144
      }
     },
+    "comparator_per_person": {
+     "CH": {
+      "10": 0.03733760770453456,
+      "11": 0.033033528619155185,
+      "12": 0.03625459963465097,
+      "13": 0.05259573092521057,
+      "14": 0.0358968936530169,
+      "15": 0.04401676241164929,
+      "16": 0.0381848701901855,
+      "17": 0.03133269310533222,
+      "18": 0.03317557342766023,
+      "19": 0.059575715498491374
+     },
+     "EG": {
+      "10": 0.04475032599633294,
+      "11": 0.04907659561874395,
+      "12": 0.03332536722288543,
+      "13": 0.048195616284442244,
+      "14": 0.048998813047151764,
+      "15": 0.05462728489349543,
+      "16": 0.04969953075265067,
+      "17": 0.040754978391052465,
+      "18": 0.05035004541247131,
+      "19": 0.054791695404851806
+     },
+     "HM": {
+      "10": 0.07421503018068171,
+      "11": 0.06563702735016044,
+      "12": 0.07229769941336972,
+      "13": 0.06676098442516304,
+      "14": 0.06578101464499013,
+      "15": 0.06660455956293565,
+      "16": 0.05538476394545941,
+      "17": 0.07747356060735297,
+      "18": 0.06566525090921264,
+      "19": 0.06809427140796191
+     },
+     "IES": {
+      "10": 0.05603123286382612,
+      "11": 0.059385500021029505,
+      "12": 0.06756603226486009,
+      "13": 0.061633696995244444,
+      "14": 0.054583038578243065,
+      "15": 0.05333466930368518,
+      "16": 0.06715530055121044,
+      "17": 0.06549269001532065,
+      "18": 0.09049881402407287,
+      "19": 0.05388680701295182
+     },
+     "JM": {
+      "10": 0.08095261426809582,
+      "11": 0.06745463866776985,
+      "12": 0.06520098507456601,
+      "13": 0.06753213913047887,
+      "14": 0.06396127300423408,
+      "15": 0.0738996810052388,
+      "16": 0.0741670483375674,
+      "17": 0.07342967819062667,
+      "18": 0.06970860967086445,
+      "19": 0.07065858261298094
+     },
+     "YES": {
+      "10": 0.03974749240753441,
+      "11": 0.029662817538397883,
+      "12": 0.03095188623902548,
+      "13": 0.02923605643806147,
+      "14": 0.028176405497663957,
+      "15": 0.03429159693894242,
+      "16": 0.033477449327339856,
+      "17": 0.09497330928061595,
+      "18": 0.05823259634708744,
+      "19": 0.03578162950841442
+     }
+    },
     "comparator_seeds": {
      "CH": [
       10,
@@ -2148,6 +2585,35 @@
      -0.11568457874321977
     ],
     "decision": "better",
+    "reason": "agree",
+    "n_agree": 6,
+    "n_people": 6,
+    "seed_range": {
+     "CH": [
+      -0.5549940544603061,
+      -0.367628868958617
+     ],
+     "EG": [
+      -0.32974847388380063,
+      -0.13034940264246955
+     ],
+     "HM": [
+      -0.19761797132288744,
+      -0.10396856433241568
+     ],
+     "IES": [
+      -0.3447736953784107,
+      -0.24741306581191194
+     ],
+     "JM": [
+      -0.4585461256263997,
+      -0.14763404118056775
+     ],
+     "YES": [
+      -0.17458431279005623,
+      -0.028121585964557706
+     ]
+    },
     "score_from_s": {
      "CH": 1.0,
      "EG": 1.0,
@@ -2440,6 +2906,80 @@
       "19": 0.06424026940997546
      }
     },
+    "comparator_per_person": {
+     "CH": {
+      "10": 0.021256444520158294,
+      "11": 0.023839843213614417,
+      "12": 0.022817133309979025,
+      "13": 0.025476668997281963,
+      "14": 0.021402203969830787,
+      "15": 0.025401956479855485,
+      "16": 0.022668265204506145,
+      "17": 0.021123748028530627,
+      "18": 0.023198980537866565,
+      "19": 0.022919011573755105
+     },
+     "EG": {
+      "10": 0.036847733623487686,
+      "11": 0.0430447415433507,
+      "12": 0.04077428997499345,
+      "13": 0.039438017645548676,
+      "14": 0.03752598028701716,
+      "15": 0.03526323798789184,
+      "16": 0.03965038082079281,
+      "17": 0.04023029345221163,
+      "18": 0.03697451763893335,
+      "19": 0.03916598918751396
+     },
+     "HM": {
+      "10": 0.05472543856151131,
+      "11": 0.058830670703790805,
+      "12": 0.06008315906622276,
+      "13": 0.056895881675004124,
+      "14": 0.06009809021709983,
+      "15": 0.05785617631429674,
+      "16": 0.05875228135271681,
+      "17": 0.05621462371612664,
+      "18": 0.060067852927559624,
+      "19": 0.05580461612142182
+     },
+     "IES": {
+      "10": 0.0457677124726033,
+      "11": 0.04633304020241726,
+      "12": 0.045010832946087834,
+      "13": 0.044479708251541766,
+      "14": 0.042863828428573246,
+      "15": 0.04409866385598406,
+      "16": 0.04564939868713049,
+      "17": 0.04472831562670481,
+      "18": 0.04374924298222313,
+      "19": 0.047246989596557945
+     },
+     "JM": {
+      "10": 0.05301255975761476,
+      "11": 0.05161711323988512,
+      "12": 0.045055091749420045,
+      "13": 0.05390243995992575,
+      "14": 0.051302035783935135,
+      "15": 0.04647609047445062,
+      "16": 0.04437021827949418,
+      "17": 0.04818491321016513,
+      "18": 0.06055067206963129,
+      "19": 0.0470665340453752
+     },
+     "YES": {
+      "10": 0.029866850138578642,
+      "11": 0.030184566154365357,
+      "12": 0.03294491022706236,
+      "13": 0.029027889450710814,
+      "14": 0.02845642735418804,
+      "15": 0.030408453502239367,
+      "16": 0.031200300274424882,
+      "17": 0.031418736286911,
+      "18": 0.03088428818678788,
+      "19": 0.031283687277528144
+     }
+    },
     "comparator_seeds": {
      "CH": [
       10,
@@ -2529,6 +3069,35 @@
      0.49656287047984726
     ],
     "decision": "no clear difference",
+    "reason": "not all agree",
+    "n_agree": 3,
+    "n_people": 6,
+    "seed_range": {
+     "CH": [
+      -0.16193272391945013,
+      0.6072569061874565
+     ],
+     "EG": [
+      0.1337465742443378,
+      0.2528220194567334
+     ],
+     "HM": [
+      -0.20530333823838606,
+      -0.06960562673620363
+     ],
+     "IES": [
+      -0.1327006121504247,
+      0.06936550270475673
+     ],
+     "JM": [
+      0.018483815337847407,
+      0.31474376145558486
+     ],
+     "YES": [
+      0.6735046731831221,
+      0.7744946262286317
+     ]
+    },
     "score_from_s": {
      "CH": 1.0,
      "EG": 1.0,
@@ -3503,7 +4072,28 @@
  },
  "provenance_check": {
   "n_runs": 456,
-  "protocol_hash": "3fbb2cea01ad691ce3693dc9573c8dfbbbc8d5a355d853a886d354ea1082e030"
+  "protocol_hash": "3fbb2cea01ad691ce3693dc9573c8dfbbbc8d5a355d853a886d354ea1082e030",
+  "config_checks": {
+   "FE_A0": "spec",
+   "FE_A1": "spec",
+   "FE_A2": "spec",
+   "FE_A3": "spec",
+   "FE_cell_carry_10s": "spec",
+   "FE_cell_carry_2s": "spec",
+   "FE_cell_carry_5s": "spec",
+   "FE_cell_w100_full": "spec",
+   "FE_cell_w100_o0": "retired cell",
+   "FE_cell_w100_o50": "retired cell",
+   "FE_cell_w100_o75": "retired cell",
+   "FE_cell_w20_full": "spec",
+   "FE_cell_w20_o0": "retired cell",
+   "FE_cell_w20_o50": "retired cell",
+   "FE_cell_w20_o75": "retired cell",
+   "FE_cell_w50_full": "spec",
+   "FE_cell_w50_o0": "retired cell",
+   "FE_cell_w50_o50": "retired cell",
+   "FE_cell_w50_o75": "retired cell"
+  }
  },
  "deviations": [
   {
@@ -3529,6 +4119,46 @@
    "why": "The full-budget design projected 8.2-8.7 days, and more if runs train past epoch 180; the user set a hard 6-day limit. The cuts keep every cell and every pre-registered comparison and were the shortening path listed in the plan. The fallback depends on run times only, never on scores. A lower epoch cap was considered as a fallback step and not adopted: applied mid-study it would give runs of the same round different training budgets. A 7th worker was not adopted (the M3 has 4 performance + 4 efficiency cores).",
    "runs_affected": "all study v2 runs (none had run)",
    "results_seen": "none: no study v2 run had started"
+  },
+  {
+   "date": "2026-11-23",
+   "commit": "the commit that adds this entry",
+   "what": "The torque target is now down-sampled (zero-phase FIR, scipy.signal.decimate) over the whole trial and then trimmed, instead of trimmed and then down-sampled (ML/research/data.py _process_active, CACHE_VERSION 1 -> 2). Applies to every non-legacy setting, including all study v2 settings (causal envelope, 1 s end trim); the legacy setting (zero-phase envelope, no end trim) keeps the original order and is unchanged. Inputs, angles, sample times and trial lengths are unchanged.",
+   "why": "Found while checking why the last 1 s is trimmed: down-sampling after the trims put the filter's ~0.1 s edge effect at the new edges, so the first and last ~50 ms of every target were wrong (172 active trials: median 1.6 Nm, 95th percentile 9-49 Nm, in the edge 50 ms; zero from 100 ms on). Down-sampling first gives every kept target real torque on both sides, which is the reason the end trim is kept.",
+   "runs_affected": "No study v2 run is re-run: all were trained and scored on the old targets. Re-scoring the saved session-2 predictions of every FE_* experiment against the corrected target (EXPERIMENTS/analysis/target_edge_rescore.py) changes 72 of ~70,000 scored samples per person and MAE by -0.022 % to +0.005 % (median -0.006 %), R2 by at most 0.00004, for every experiment and person. Training targets changed on the same ~0.1 % of session-1 samples; that effect was not measured. Runs from this commit on use the corrected target.",
+   "results_seen": "all study v2 results, including session 2 (the fix concerns the target's construction, not any score or choice)"
+  },
+  {
+   "date": "2026-11-23",
+   "commit": "the commit that adds this entry",
+   "what": "Adds FE_A0_zerophase: A0 with a zero-phase envelope (forward-backward filters, 2nd-order 2 Hz low-pass as in A0), seeds 10-12, S1->S2 (A0's first 3 of its 10 seeds, user's choice to keep it under an hour). For this, the zero-phase envelope accepts lp_order (ML/preprocessing/emg_envelope.py extract_envelope, ML/research/data.py _envelope_fn); with lp_order 4 it is unchanged.",
+   "why": "To measure what the causal (real-time) envelope costs against the offline zero-phase one, asked by the user. Descriptive only: not a pre-registered comparison, and it changes no choice or rule. The zero-phase envelope leads the causal one by 120-130 ms (CH, every active trial); sample times and torque targets are identical.",
+   "runs_affected": "none of the existing runs; adds 18 runs",
+   "results_seen": "all study v2 results, including session 2"
+  },
+  {
+   "date": "2026-11-25",
+   "commit": "the commit that adds this entry",
+   "what": "Overlap settings retired: train_stride and epoch_windows are removed from the training path and from the run settings, and the o75 / o50 / o0 cells are no longer tuned or run (scripts/run_study_v2.sh, EXPERIMENTS/tuning). F2 is still reported, from the finished runs. Their specs (FE_cell_*_o* and TS2_*_o*) are deleted from main and stay in the git history; confirm.py checks those runs against the configs stored with them.",
+   "why": "The team's decision after the 2026-11-24 presentation: only full overlap is explored from now on. F2 found no clear difference for any of o75, o50 and o0.",
+   "runs_affected": "none re-run; the 9 FE_cell_*_o* runs and their TS2 tuning runs stay on disk",
+   "results_seen": "all study v2 results, including session 2"
+  },
+  {
+   "date": "2026-11-25",
+   "commit": "the commit that adds this entry",
+   "what": "Second fine round (R4) added as a precision check of the tuning: pre-registered in EXPERIMENTS/protocol/fine_round_2.json and run by EXPERIMENTS/tuning/fine2.py. Cells carry_2s, w50_full, w100_full: 4 new fine draws around each cell winner on seeds 0-2, plus seed 2 of the winner (TS2_R4_<cell>_w); 234 session-1 runs. Cell winners by the paired 1-SE rule over seeds 0-2; A0 re-chosen only if a cell winner changes. Results go to results_v2/fine_round_2.json; choice.json is not rewritten.",
+   "why": "The user asked for a precision pass: study_v2 ranked configs on one or two seeds with 11 configs per cell, and seed noise (median 6.5 % per person) is about as large as the gaps between the best configs.",
+   "runs_affected": "none re-run; adds TS2_R4_* runs only. No session-2 run is part of it.",
+   "results_seen": "all study v2 results, including session 2: a sensitivity analysis, not part of the pre-registered comparisons"
+  },
+  {
+   "date": "2026-11-25",
+   "commit": "the commit that adds this entry",
+   "what": "Window sweep added: pre-registered in EXPERIMENTS/protocol/window_sweep.json and written by EXPERIMENTS/tuning/window_sweep.py. Reset windows of 0.5, 1, 2, 5, 10 s with the 0.5 s winner's config, and carried-state chunks of 0.5, 1, 2, 5, 10 s with A0's config; only the length changes; seeds 10-14 on session 2; 252 new runs (FE_win_*). Families WS1-WS3 with study_v2's decision rule. The second fine round (fine_round_2) is paused while it runs (5 of 234 runs finished) and resumes after.",
+   "why": "The user asked how far history length helps: study_v2 ran no reset window longer than 1 s through tuning (2 s screened only, 5 s and 10 s never run). Fixed configs instead of per-length tuning, so it fits by 29 Nov.",
+   "runs_affected": "none re-run; reuses FE_cell_w50_full seeds 10-12, FE_cell_carry_2s seeds 10-12 and FE_A0 seeds 13-14",
+   "results_seen": "all study v2 results, including session 2: exploratory, not part of the pre-registered comparisons"
   }
  ],
  "limitations": [

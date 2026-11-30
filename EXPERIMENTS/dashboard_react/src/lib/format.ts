@@ -11,3 +11,6 @@ export function posLabel(p: number, digits = 2): string {
   const s = p.toFixed(digits);
   return p > 0 ? '+' + s : s;
 }
+
+/** a scoring start in seconds, exact to 0.01 s and without padding: 1.99, 9.99, 1 */
+export const secs = (v: number): string => String(Math.round(v * 100) / 100);

@@ -17,6 +17,7 @@ from EXPERIMENTS.pipeline.settings import strip_retired
 from EXPERIMENTS.protocol import protocol as PT
 from EXPERIMENTS.tuning import make_specs as MS, select as SEL
 
+REGISTERED_AT = None          # the commit that registered window_sweep.json is not in this history
 P = json.loads((PROTOCOL_DIR / 'window_sweep.json').read_text())
 REF = {'reset': ('FE_cell_w50_full', 'window'), 'carry': ('FE_A0', 'chunk')}
 REUSED = {'w50': [('FE_cell_w50_full', s) for s in (10, 11, 12)],

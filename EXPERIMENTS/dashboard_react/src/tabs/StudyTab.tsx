@@ -3,17 +3,18 @@ import { Accordion, Button, Code, CopyButton, Group, Select, SimpleGrid, Stack, 
 import { EChart } from '../components/EChart';
 import { DataTable, Note, SectionCard, type Column } from '../components/common';
 import { allPeopleOption, runtimeOption } from '../charts/study';
-import { changedParams, choiceOf, CONFIRM, DEFAULT, entry, PARAMS, pickable, personScore, pickFor, runsOf, scoreFrom, scoreCI,
+import { changedParams, choiceOf, commitsOf, CONFIRM, DEFAULT, entry, PARAMS, pickable, personScore, pickFor, runsOf, scoreFrom, scoreCI,
   settingOf, timesOf, optionsOf, worstR2, type PersonRuns } from '../lib/results';
-import { type MedianCI } from '../lib/boxstats';
+import { ciLevelText, type MedianCI } from '../lib/boxstats';
 import { MachineInfo } from '../components/MachineInfo';
 import { median } from '../lib/stats';
 import { useView } from '../state';
 import { waveOption, type WaveLine } from '../charts/options';
-import { seedCount, WAVE_SPAN, worstPositions, worstWaves } from '../lib/studyWaves';
-import { fmt, posLabel } from '../lib/format';
+import { STUDY_WAVES, WAVE_SPAN, type Waves } from '../lib/studyWaves';
+import { fmt, posLabel, secs } from '../lib/format';
 import { HELP_SECTIONS } from '../content/help';
 import { armOf, WS } from '../lib/windowSweep';
+import { SINE } from '../lib/sine';
 
 const f1 = (v: number) => (Number.isFinite(v) ? v.toFixed(1) : '–');
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -59,7 +60,7 @@ export function StudyTab() {
   const notes: string[] = [];
   if (seeds.length === 1) notes.push(`One run per person (${seedRange(seeds)}): no interval can be given, and the run shown is the only run.`);
   const from = scoreFrom(pick);
-  if (from.some((v) => v > 1.0)) notes.push(`Scored from ${from.map((v) => v.toFixed(1)).join(', ')} s into each trial, where this window makes its first prediction (other settings from 1 s), so its numbers cover fewer samples per trial.`);
+  if (from.some((v) => v > 1.0)) notes.push(`Scored from ${from.map(secs).join(', ')} s into each trial, where this window makes its first prediction (other settings from 1 s), so its numbers cover fewer samples per trial.`);
   if (st.kind === 'sweep') notes.push(`${choiceOf(pick).fixed ?? ''} Seeds 10–14 (window sweep, run after the main study).`);
   const arm = armOf(pick), div = arm ? WS.diverged[arm] : null;
   if (div && div.n) notes.push(`${div.n} of ${div.of} runs of this setting diverged (validation loss became NaN); they are kept, scored from the weights restored before the NaN (Window length tab).`);
@@ -97,7 +98,7 @@ export function StudyTab() {
           </Stack>
         )}
         <Text size="xs" c="dimmed">
-          Target: active torque (measured minus passive torque from that session's relaxed holds).
+          Target: active torque, the measured torque minus the passive torque at each sample's angle. The passive torque comes from that session's relaxed holds (CH, EG, HM, JM), the trial worksheet's values for each session (YES) or the experiment sheet's values, one table for both sessions (IES).
         </Text>
       </Stack>
       <AllPeople people={people} m="nmae" from={from} />
@@ -139,9 +140,9 @@ function Help() {
         <Accordion.Control>How to use this page</Accordion.Control>
         <Accordion.Panel>
           <Stack gap="md">
-            {HELP_SECTIONS.map((sec) => (
-              <div key={sec.title}>
-                <Text fw={600} size="sm" mb={4}>{sec.title}</Text>
+            {HELP_SECTIONS.map((sec, i) => (
+              <div key={i}>
+                {sec.title && <Text fw={600} size="sm" mb={4}>{sec.title}</Text>}
                 <Stack gap={4}>
                   {sec.items.map(([term, text]) => (
                     <Text key={term} size="sm"><b>{term}</b> · {text}</Text>
@@ -159,10 +160,11 @@ function Help() {
 interface Row { subj: string; nmae: number; mae: number; r2: number; worst: number; peak: number; nmaeCI: MedianCI | null; maeCI: MedianCI | null; r2CI: MedianCI | null }
 
 /** every person on one chart against ankle position (median over seeds); the nMAE card also holds the table */
-function AllPeople({ people, m, from = [] }: { people: PersonRuns[]; m: 'nmae' | 'r2'; from?: number[] }) {
+export function AllPeople({ people, m, from = [], order: given }: { people: PersonRuns[]; m: 'nmae' | 'r2'; from?: number[]; order?: string[] }) {
   const { tokens } = useView();
   // colours follow the person's place in the study, so a filter never repaints anyone
-  const order = useMemo(() => runsOf(DEFAULT).map((p) => p.subj), []);
+  const studyOrder = useMemo(() => runsOf(DEFAULT).map((p) => p.subj), []);
+  const order = given ?? studyOrder;
   const lines = people.map((p) => ({ subj: p.subj, positions: p.positions, values: m === 'nmae' ? p.nmae : p.r2, ...(m === 'nmae' ? { mae: p.mae } : {}) }));
   const nmae = m === 'nmae';
   return (
@@ -181,6 +183,7 @@ function Summary({ people, from }: { people: PersonRuns[]; from: number[] }) {
   }));
   rows.push({ subj: 'Median', nmae: median(rows.map((r) => r.nmae)), mae: median(rows.map((r) => r.mae)), r2: median(rows.map((r) => r.r2)),
     worst: median(rows.map((r) => r.worst)), peak: median(rows.map((r) => r.peak)), nmaeCI: null, maeCI: null, r2CI: null });
+  const levels = ciLevelText(people.map((p) => p.seeds.length));
   const cols: Column<Row>[] = [
     { key: 'subj', label: 'Person', render: (r) => (r.subj === 'Median' ? <b>{r.subj}</b> : r.subj) },
     { key: 'nmae', label: 'nMAE', align: 'right', render: (r) => withCI(r.nmae, r.nmaeCI, 3) },
@@ -194,12 +197,12 @@ function Summary({ people, from }: { people: PersonRuns[]; from: number[] }) {
       <Accordion.Item value="table">
         <Accordion.Control><Text fw={600} size="sm">The numbers per person (table)</Text></Accordion.Control>
         <Accordion.Panel>
-          <Text size="sm" mb="sm">Per person, the median over seeds. Every run is scored from {from.join(', ')} s after each trial's start. nMAE (the pre-registered metric):
+          <Text size="sm" mb="sm">Per person, the median over seeds. Every run is scored from {from.map(secs).join(', ')} s after each trial's start. nMAE (the pre-registered metric):
         the MAE at each position divided by the 99th percentile of the person's measured active torque on session 2, then the mean over positions.
         MAE (Nm): the same without the division. R²: within each position (one trial at one angle); the median of the positions hides the bad ones, so
         the worst position is shown too (per seed the lowest R², then the median over seeds). Peak torque: the largest |measured torque| of the
-        predicted target over the scored samples. [ ]: interval for the median over seeds (about 95 %; none with 1 seed); it shows training
-        randomness only. Median: the plain median of the 6 people.</Text>
+        predicted target over the scored samples. [ ]: interval for the median over seeds ({levels ? <>covers {levels}; none with 1 seed</> : 'no interval with 1 seed'}); it shows training
+        randomness only. Median: the plain median of the {people.length} people.</Text>
           <DataTable columns={cols} rows={rows} rowKey={(r) => r.subj} dense minWidth={900} />
         </Accordion.Panel>
       </Accordion.Item>
@@ -207,17 +210,9 @@ function Summary({ people, from }: { people: PersonRuns[]; from: number[] }) {
   );
 }
 
-/** the commands that re-run this setting, with what they need */
-function Reproduce({ id, people }: { id: string; people: PersonRuns[] }) {
-  const seeds = [...new Set(people.flatMap((p) => p.seeds))].sort((a, b) => a - b);
-  const subjects = people.map((p) => p.subj);
-  const cell = settingOf(id).cell;
-  const shared = id === DEFAULT && cell ? seeds.filter((s) => s <= 12) : [];
-  const own = seeds.filter((s) => !shared.includes(s));
-  const queue = (exp: string, sd: number[]) => `.venv/bin/python -m EXPERIMENTS.pipeline.run_queue --exps ${exp} --subjects ${subjects.join(' ')} --seeds ${sd.join(' ')} --workers 6`;
-  const one = `.venv/bin/python -m EXPERIMENTS.pipeline.run --exp ${id} --subject ${subjects[0] ?? 'JM'} --seed ${own[0] ?? 10} --threads 1`;
-  const update = '.venv/bin/python -m EXPERIMENTS.analysis.study_v2_export && .venv/bin/python -m EXPERIMENTS.analysis.study_v2_waves && npm --prefix EXPERIMENTS/dashboard_react run build';
-  const Cmd = ({ label, cmd }: { label: string; cmd: string }) => (
+/** one command with a copy button */
+export function Cmd({ label, cmd }: { label: string; cmd: string }) {
+  return (
     <div>
       <Group justify="space-between" mb={4}>
         <Text size="sm" fw={600}>{label}</Text>
@@ -226,29 +221,50 @@ function Reproduce({ id, people }: { id: string; people: PersonRuns[] }) {
       <Code block>{cmd}</Code>
     </div>
   );
-  const prov = CONFIRM.provenance_check;
+}
+
+/** commits whose run.py still required --direction (it became fixed to S1toS2 on 23 Nov) */
+const NEEDS_DIRECTION = new Set<string>();
+
+/** the commands that re-run this setting at the commit its runs were made on, with what they need */
+function Reproduce({ id, people }: { id: string; people: PersonRuns[] }) {
+  const seeds = [...new Set(people.flatMap((p) => p.seeds))].sort((a, b) => a - b);
+  const subjects = people.map((p) => p.subj);
+  const cell = settingOf(id).cell;
+  const shared = id === DEFAULT && cell ? seeds.filter((s) => s <= 12) : [];
+  const own = seeds.filter((s) => !shared.includes(s));
+  const queue = (exp: string, sd: number[]) => `.venv/bin/python -m EXPERIMENTS.pipeline.run_queue --exps ${exp} --subjects ${subjects.join(' ')} --seeds ${sd.join(' ')} --workers 6`;
+  const commits = commitsOf(id);
+  const direction = commits.some((c) => NEEDS_DIRECTION.has(c)) ? ' --direction S1toS2' : '';
+  const one = `.venv/bin/python -m EXPERIMENTS.pipeline.run --exp ${id} --subject ${subjects[0] ?? 'JM'} --seed ${own[0] ?? 10}${direction}`;
+  const update = 'git checkout main && .venv/bin/python -m EXPERIMENTS.analysis.build_dashboard';
+  const reproduced = SINE
+    ? `${Object.keys(SINE.reproduction.max_abs_diff_nm).length} replication runs were trained again for the sine follow-up and matched their first predictions within ${SINE.tolerance_nm} Nm (${SINE.reproduction.not_reproduced.length} did not).`
+    : 'Runs use 1 thread and a fixed seed, so a re-run should give the same predictions; this has not been checked run by run.';
+  const protocol = id.startsWith('FE_win_') ? 'pre-registered in EXPERIMENTS/protocol/window_sweep.json'
+    : `with protocol ${CONFIRM.provenance_check.protocol_hash.slice(0, 8)} (EXPERIMENTS/protocol/study_v2.json)`;
   return (
     <SectionCard testId="study-reproduce" title="How to reproduce this setting"
-      description={`The setting is the spec file EXPERIMENTS/configs/${id}.json. Run the commands from the repository root. Every final run was made on commit ${prov.commits.map((c) => c.slice(0, 8)).join(', ')} with protocol ${prov.protocol_hash.slice(0, 8)} (EXPERIMENTS/protocol/study_v2.json).`}>
+      description={`Runs of this setting were made on commit(s) ${commits.join(', ')} (spec EXPERIMENTS/configs/${id}.json), ${protocol}. The commands below are for those commits, run from the repository root; today's code may not give the same predictions.`}>
       <Stack gap="md">
         <Stack gap={4}>
-          <Text size="sm"><b>1. Code and software</b> · the repository (fork KrasiKirov/EMG_TQ_Modelling) at that commit and a .venv with the versions these runs used (shown under Processing capabilities).</Text>
-          <Text size="sm"><b>2. Recordings</b> · the 6 .flb files are participant data and are not in git. Put them in data/subjects/, or point EMG_DATA_DIR at their folder: <Code>export EMG_DATA_DIR=/path/to/recordings</Code></Text>
-          <Text size="sm"><b>3. Run</b> · main-study runs write to EXPERIMENTS/results_v2/{id} and refuse to start on uncommitted code. The queue skips runs whose results already exist with the same config; move that folder away first to train them again. Runs use 1 thread and a fixed seed, so a re-run should give the same predictions; this has not been checked run by run.</Text>
+          <Text size="sm"><b>1. Code and software</b> · the repository (fork KrasiKirov/EMG_TQ_Modelling) at the commit of the runs you re-run (<Code>git checkout {commits[0]}</Code>; each run's JSON records its commit) and a .venv with the versions these runs used (shown under Processing capabilities).</Text>
+          <Text size="sm"><b>2. Recordings</b> · the .flb files are participant data and are not in git. Point EMG_DATA_DIR at the folder holding them (<Code>export EMG_DATA_DIR=/path/to/recordings</Code>); it works at every commit (the default folder moved from ML/subjects/ to data/subjects/).</Text>
+          <Text size="sm"><b>3. Run</b> · main-study runs write to EXPERIMENTS/results_v2/{id}. The queue skips runs whose results already exist and has no --force option at these commits: move the existing results away first to train them again. A run made on uncommitted code is recorded as such, and the analyses leave it out. {reproduced}</Text>
         </Stack>
         {shared.length > 0 && cell && <Cmd label={`Seeds ${shared.join(', ')} (the runs of FE_cell_${cell}, the same configuration)`} cmd={queue(`FE_cell_${cell}`, shared)} />}
         <Cmd label={shared.length ? `Seeds ${own.join(', ')}` : 'Every run of this setting'} cmd={queue(id, own)} />
         <Cmd label="One run (one person, one seed)" cmd={one} />
-        <Cmd label="Then update this page" cmd={update} />
+        <Cmd label="Then update this page (back on main)" cmd={update} />
       </Stack>
     </SectionCard>
   );
 }
 
 /** per person, the 2 positions with the lowest median R²: measured torque against the best and the worst run there */
-function WorstPositions({ id, people }: { id: string; people: PersonRuns[] }) {
+export function WorstPositions({ id, people, waves = STUDY_WAVES, target = entry(id).target === 'total' ? 'total torque (Nm)' : 'active torque (Nm)' }: { id: string; people: PersonRuns[]; waves?: Waves; target?: string }) {
   const { tokens } = useView();
-  const target = entry(id).target === 'total' ? 'total torque (Nm)' : 'active torque (Nm)';
+  const { positions: worstPositions, seeds: seedCount, curves: worstWaves } = waves;
   const shown = people.filter((p) => worstPositions(id, p.subj).length);
   return (
     <SectionCard testId="study-waves" title="Measured and predicted torque at the worst positions"
@@ -270,7 +286,7 @@ function WorstPositions({ id, people }: { id: string; people: PersonRuns[] }) {
                   ];
                   return (
                     <div key={b.k}>
-                      <Text size="sm" fw={600}>{posLabel(b.pos, 3)} rad{b.k < 2 ? ' · one of the 2 most plantarflexed' : ''} · {single ? 'R²' : 'median R²'} {fmt(b.median_r2)}</Text>
+                      <Text size="sm" fw={600}>{posLabel(b.pos, 3)} rad · {single ? 'R²' : 'median R²'} {fmt(b.median_r2)}</Text>
                       <Text size="xs" c="dimmed" className="num" mb={4}>
                         {single ? `Only run: R² ${fmt(b.best.r2)}, MAE ${fmt(b.best.mae)} Nm`
                           : `Best: R² ${fmt(b.best.r2)}, MAE ${fmt(b.best.mae)} Nm · Worst: R² ${fmt(b.worst.r2)}, MAE ${fmt(b.worst.mae)} Nm`}
@@ -293,8 +309,13 @@ function WorstPositions({ id, people }: { id: string; people: PersonRuns[] }) {
 
 /** training time of every run, median per person */
 function RunTime({ id }: { id: string }) {
-  const { tokens } = useView();
   const { people } = useMemo(() => timesOf(id), [id]);
+  return <RunTimeCard people={people} />;
+}
+
+/** training time of every run, median per person */
+export function RunTimeCard({ people }: { people: { subj: string; seeds: number[]; seconds: number[] }[] }) {
+  const { tokens } = useView();
   return (
     <SectionCard testId="study-runtime" title="Training time per run (min)">
       {people.length
