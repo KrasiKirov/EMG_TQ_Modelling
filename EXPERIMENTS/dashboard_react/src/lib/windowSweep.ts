@@ -28,13 +28,13 @@ export const WS = raw as unknown as Sweep;
 export const RESET = ['w50', 'w100', 'w200', 'w500', 'w1000'];
 export const CARRY = ['carry50', 'carry100', 'carry200', 'carry500', 'carry1000'];
 export const PEOPLE = Object.keys(WS.descriptive.w50);
-/** the sweep arm a page setting is (its runs are among the arm's sources: FE_win_*, the 0.5 s window, A0), else null */
+/** the sweep arm a page setting is (its runs are among the arm's sources: FE_win_*, the 0.5 s window, the carried model), else null */
 export const armOf = (id: string): string | null => Object.entries(WS.sources).find(([, lst]) => lst.some(([e]) => e === id))?.[0] ?? null;
 export const SHARED_FROM = Math.max(...Object.values(WS.score_from_s));
 
 const secs = (a: string) => `${WS.lengths_s[a]} s`;
-/** "reset, 2 s window" / "carried, 2 s chunks (A0)" */
-export const armLabel = (a: string) => (a.startsWith('carry') ? `carried, ${secs(a)} chunks${a === 'carry200' ? ' (A0)' : ''}` : `reset, ${secs(a)} window`);
+/** "reset, 2 s window" / "carried, 2 s window (chosen)" */
+export const armLabel = (a: string) => (a.startsWith('carry') ? `carried, ${secs(a)} window${a === 'carry200' ? ' (chosen)' : ''}` : `reset, ${secs(a)} window`);
 /** log effect as a signed percentage */
 export const pct = (log: number) => `${log >= 0 ? '+' : '−'}${Math.abs(Math.expm1(log) * 100).toFixed(1)} %`;
 
@@ -42,7 +42,7 @@ export const pct = (log: number) => `${log >= 0 ? '+' : '−'}${Math.abs(Math.ex
 export const personMedian = (arm: string, p: string) => median(Object.values(WS.descriptive[arm][p]));
 
 export interface DecisionRow { family: string; key: string; what: string; against: string; c: Compared; lower: number; from: number }
-const FAMILY: Record<string, string> = { WS1: 'Reset window vs 0.5 s', WS2: 'Carried chunks vs 2 s (A0)', WS3: 'Carried vs reset, same length' };
+const FAMILY: Record<string, string> = { WS1: 'Reset window vs 0.5 s', WS2: 'Carried windows vs 2 s (chosen)', WS3: 'Carried vs reset, same length' };
 export const familyTitle = (f: string) => FAMILY[f];
 
 /** one row per registered comparison, in protocol order */
@@ -56,7 +56,7 @@ export function decisionRows(): DecisionRow[] {
 const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const lens = (cs: Compared[], pick: (c: Compared) => string) => list(cs.map((c) => secs(pick(c))));
 
-/** the sweep's answer in words: decisions only, no percentages (same rules as the study v2 headline) */
+/** the sweep's answer in words: decisions only, no percentages (same rules as the main study's headline) */
 export function sweepHeadline(): string[] {
   const out: string[] = [];
   const by = (f: 'WS1' | 'WS2' | 'WS3', d: string) => Object.values(WS.families[f]).filter((c) => c.decision === d);
@@ -77,8 +77,8 @@ export function sweepHeadline(): string[] {
   if (ws2.every((c) => c.decision === 'no clear difference')) {
     const g = groups(ws2, (c) => c.arm);
     out.push(g.length === 1 && g[0].label === 'no clear difference'
-      ? `Carried state: ${g[0].arms} chunks, no clear difference from A0's 2 s.`
-      : `Carried state against A0's 2 s: ${g.map((x) => `${x.arms} chunks, ${x.label}`).join('; ')}.`);
+      ? `Carried state: ${g[0].arms} windows, no clear difference from the chosen 2 s.`
+      : `Carried state against the chosen 2 s: ${g.map((x) => `${x.arms} windows, ${x.label}`).join('; ')}.`);
   }
   const ws3b = by('WS3', 'better'), ws3n = by('WS3', 'no clear difference');
   if (ws3b.length) out.push(`At ${lens(ws3b, (c) => c.comparator)}, carried state beat a reset window of the same length`

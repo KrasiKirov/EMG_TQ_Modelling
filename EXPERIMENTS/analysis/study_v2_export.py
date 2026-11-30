@@ -2,8 +2,8 @@
 
     python -m EXPERIMENTS.analysis.study_v2_export
 
-  tuning        cell -> round -> config -> session-1 validation nMAE per person (full block and D24 targets) and the
-                config's network parameters (reads seedN_val.npz)
+  tuning        cell -> round -> config -> session-1 validation nMAE per person (full block and D24 targets), R² per
+                person and position on the validation block, and the config's network parameters (reads seedN_val.npz)
   confirm       the confirmatory analysis (analysis/confirm.py)
   settings      the page's final settings and what defines each: A0, the full-overlap cell winners, A1, A2, A3 and
                 the window sweep's arms (protocol/window_sweep.json; one fixed network per memory type). Overlap
@@ -66,6 +66,26 @@ def _params(exp: str, rd: Path) -> dict | None:
     return {k: ch.get(k) for k in NET} if ch is not None else None
 
 
+def _val_r2(exp: str, seeds, people, rd: Path) -> dict:
+    """person → {'positions': angles in the page's order, 'r2': [[R² per seed] per position]} on the validation block
+    (seedN_val.npz), R² within each trial as on the Runs tab."""
+    out = {}
+    for p in people:
+        positions, r2 = None, None
+        for s in seeds:
+            z = np.load(Path(rd) / exp / p / SEL.DIRECTION / f'seed{s}_val.npz')
+            y, yp, tr = (np.asarray(z[k], float) for k in ('y', 'y_pred', 'trial'))
+            order = trial_order(z)
+            if positions is None:
+                positions, r2 = [a for a, _ in order], [[] for _ in order]
+            for k, (_, i) in enumerate(order):
+                m = tr == i
+                sst = float(np.sum((y[m] - y[m].mean()) ** 2))
+                r2[k].append(round(1 - float(np.sum((yp[m] - y[m]) ** 2)) / sst, 4) if sst > 0 else None)
+        out[p] = {'positions': positions, 'r2': r2}
+    return out
+
+
 def tuning(rd: Path) -> dict:
     out = {}
     people = PT.load()['people']
@@ -86,7 +106,8 @@ def tuning(rd: Path) -> dict:
             continue
         out.setdefault(cell, {}).setdefault(rnd, {})[name] = {
             'id': d.name, 'seeds': seeds, 'val_nmae': tables['full'][d.name],
-            'val_nmae_common': tables['common'][d.name], 'n_common': cov[d.name], 'params': _params(d.name, rd)}
+            'val_nmae_common': tables['common'][d.name], 'n_common': cov[d.name], 'params': _params(d.name, rd),
+            'val_r2': _val_r2(d.name, seeds, people, rd)}
     return out
 
 
@@ -96,13 +117,13 @@ def _title(kind: str, st: dict) -> str:
     if kind == 'A2':
         return "A2: last semester's network (8×2)"
     if kind == 'A3':
-        return 'A3: A0 trained on total torque'
+        return 'A3: the carried model trained on total torque'
     if st['state'] == 'carry':
         # trained on whole chunks: the spec's window only aligns the scored samples, so it is not part of the name
-        what = f"carried state, {st['chunk_s']:g} s chunks"
+        what = f"carried state, {st['chunk_s']:g} s window"
     else:
         what = f"{st['window_s']:g} s window"
-    return f'A0 (chosen): {what}' if kind == 'A0' else what
+    return f'{what} (chosen)' if kind == 'A0' else what
 
 
 def _setting(e: str, ch: dict, kind: str, cell: str | None) -> dict:

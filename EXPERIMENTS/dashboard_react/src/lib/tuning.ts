@@ -1,15 +1,17 @@
-// The hyperparameter tuning tab: every tuning run (session-1 validation), the filters that pick one, and the two final
-// models' settings. Everything comes from study_v2.json through lib/v2.ts.
-import { choiceOf, chosenConfig, CONFIRM, settingOf, tuningRuns, type TuningRun } from './results';
+// The hyperparameter tuning tab: the 0.5 s window's tuning runs (session-1 validation), the filters that pick one,
+// and its final values. Everything comes from the page data through lib/v2.ts.
+import { chosenConfig, CONFIRM, settingOf, tuningRuns, type TuningRun } from './results';
 
+/** the history the tab shows: the 0.5 s window */
+export const HISTORY = 'w50_full';
 
-/** every completed tuning run (overlap cells are not exported) */
-export const RUNS: TuningRun[] = tuningRuns();
+/** every completed tuning run of the 0.5 s window */
+export const RUNS: TuningRun[] = tuningRuns().filter((r) => r.cell === HISTORY);
 
 /** the tuning run a model's values come from */
-export const sourceRun = (id: string): TuningRun | undefined => RUNS.find((r) => r.id === chosenConfig(id));
+export const sourceRun = (id: string): TuningRun | undefined => tuningRuns().find((r) => r.id === chosenConfig(id));
 
-/** best (lowest) validation score per value of a hyperparameter over every tuning run, and the number of runs */
+/** best (lowest) validation score per value of a hyperparameter over the runs, and the number of runs */
 export function bestPerValue(key: 'units' | 'layers' | 'batch'): { value: number; best: number; n: number }[] {
   const by = new Map<number, number[]>();
   for (const r of RUNS) {
@@ -20,49 +22,31 @@ export function bestPerValue(key: 'units' | 'layers' | 'batch'): { value: number
   return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([value, s]) => ({ value, best: Math.min(...s), n: s.length }));
 }
 
-/** the 10 best tuning runs over all cells, best first */
-export const topRuns = (n = 10): TuningRun[] => [...RUNS].sort((a, b) => a.score - b.score).slice(0, n);
-
-const CELL_TITLE: Record<string, string> = { w100_full: '1 s window', carry_5s: 'carried state, 5 s chunks', carry_10s: 'carried state, 10 s chunks' };
-/** the cell winners ranked by validation score on the targets every cell predicts (how A0 was chosen); overlap cells left out */
-export const cellWinners = () =>
-  (choiceOf('FE_A0').cellWinners ?? []).filter((w) => !/_o\d+$/.test(w.cell)).map((w) => ({ ...w, title: CELL_TITLE[w.title] ?? w.title }));
-
-/** the n best runs: how many have each units × layers, and the range of dropout and learning rate */
-export function topSummary(n = 10) {
-  const t = topRuns(n);
-  const count = (f: (r: TuningRun) => boolean) => t.filter(f).length;
-  const range = (k: 'dropout' | 'lr') => [Math.min(...t.map((r) => r[k] as number)), Math.max(...t.map((r) => r[k] as number))];
-  return { n: t.length, u64: count((r) => r.units === 64), l1: count((r) => r.layers === 1), dropout: range('dropout'), lr: range('lr') };
-}
-
+/** the runs, best (lowest validation score) first */
+export const ranked = (): TuningRun[] => [...RUNS].sort((a, b) => a.score - b.score);
 
 export { settingOf };
 
 // ── the page's filters: they pick one tuning run, the way the results page's filters pick one setting ──
-export { CELL_NAME } from './labels';
-import { CELL_NAME } from './labels';
-const CELL_ORDER = Object.keys(CELL_NAME);
 export const FILTERS = [
-  { key: 'cell', label: 'History' }, { key: 'units', label: 'Units' }, { key: 'layers', label: 'Layers' },
+  { key: 'units', label: 'Units' }, { key: 'layers', label: 'Layers' },
   { key: 'dropout', label: 'Dropout' }, { key: 'lr', label: 'Learning rate' }, { key: 'batch', label: 'Batch' },
 ] as const;
 export type FilterKey = (typeof FILTERS)[number]['key'];
 
 /** a run's value of one filter, as shown */
 export function valueOf(r: TuningRun, key: FilterKey): string {
-  if (key === 'cell') return CELL_NAME[r.cell] ?? r.cell;
   if (key === 'dropout') return r.dropout.toFixed(3);
   if (key === 'lr') return String(+r.lr.toPrecision(3));
-  if (key === 'batch') return r.batch === null ? 'none (chunks)' : String(r.batch);
+  if (key === 'batch') return r.batch === null ? 'none (whole windows)' : String(r.batch);
   return String(r[key]);
 }
 const order = (r: TuningRun, key: FilterKey): number =>
-  key === 'cell' ? CELL_ORDER.indexOf(r.cell) : key === 'batch' ? (r.batch ?? 0) : (r[key] as number);
+  key === 'batch' ? (r.batch ?? 0) : (r[key] as number);
 
 export const runById = (id: string): TuningRun | undefined => RUNS.find((r) => r.id === id);
-/** the page opens on the configuration A0 uses */
-export const DEFAULT_RUN = sourceRun('FE_A0')!.id;
+/** the page opens on the configuration the 0.5 s window uses */
+export const DEFAULT_RUN = sourceRun('FE_cell_w50_full')!.id;
 
 const matching = (fixed: Partial<Record<FilterKey, string>>) =>
   RUNS.filter((r) => Object.entries(fixed).every(([k, v]) => valueOf(r, k as FilterKey) === v));
@@ -93,12 +77,7 @@ export function pickRun(current: TuningRun, key: FilterKey, value: string): Tuni
   return matching(fixed)[0];
 }
 
-/** a run's rank among all runs and within its cell (1 = lowest validation nMAE) */
-export function rankOf(r: TuningRun): { all: number; of: number; inCell: number; ofCell: number } {
-  const all = [...RUNS].sort((a, b) => a.score - b.score);
-  const cell = all.filter((x) => x.cell === r.cell);
-  return { all: all.indexOf(r) + 1, of: all.length, inCell: cell.indexOf(r) + 1, ofCell: cell.length };
-}
-export const cellRuns = (cell: string) => RUNS.filter((r) => r.cell === cell);
-/** cell winners (study v2's choice) by tuning-config id */
+/** a run's rank among the runs (1 = lowest validation nMAE) */
+export const rankOf = (r: TuningRun) => ({ rank: ranked().indexOf(r) + 1, of: RUNS.length });
+/** the run the tuning chose (the winner of the history) */
 export const isCellWinner = (r: TuningRun) => Object.values(CONFIRM.choice.cell_winners).includes(r.id);

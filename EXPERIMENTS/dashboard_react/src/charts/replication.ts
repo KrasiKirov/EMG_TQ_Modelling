@@ -1,4 +1,4 @@
-// ECharts option for the New people tab: each seed's session-2 nMAE, A0 and the 0.5 s window, per person.
+// ECharts option for the New people tab: each seed's session-2 nMAE, the carried model and the 0.5 s window, per person.
 import type { EOption } from '../components/EChart';
 import type { ChartTokens } from '../theme';
 import { alpha } from '../theme';
@@ -12,11 +12,11 @@ const axis = (t: ChartTokens) => ({
   nameTextStyle: { color: t.textMuted, fontSize: 13 },
 });
 
-/** per person (x), one dot per seed for A0 (left) and the 0.5 s window (right); a short bar at each arm's median */
+/** per person (x), one dot per seed for the carried model (left) and the 0.5 s window (right); a short bar at each arm's median */
 export function seedsOption(t: ChartTokens): EOption {
   const c = REP.comparison;
   const arms = [
-    { name: 'A0', scores: c.per_person, color: t.b, dx: -0.15 },
+    { name: 'carried, 2 s window', scores: c.per_person, color: t.b, dx: -0.15 },
     { name: '0.5 s window', scores: c.comparator_per_person, color: t.a, dx: 0.15 },
   ];
   const series = arms.flatMap((a) => [
@@ -41,11 +41,11 @@ export function seedsOption(t: ChartTokens): EOption {
   };
 }
 
-/** one person's session-2 sine nMAE per angle bin (x, from the most plantarflexed), A0 and the 0.5 s window */
+/** one person's session-2 sine nMAE per angle bin (x, from the most plantarflexed), the carried model and the 0.5 s window */
 export function sineAngleOption(t: ChartTokens, sine: SineData, person: string): EOption {
   const edges = sine.angle_bin_edges[person];
   const bins = [...new Set(sine.arms.flatMap((a) => Object.keys(sine.by_angle[a]?.[person] ?? {}).map(Number)))].sort((a, b) => a - b);
-  const arms = [{ arm: 'A0', name: 'A0', color: t.b }, { arm: 'w50', name: '0.5 s window', color: t.a }].filter((a) => sine.arms.includes(a.arm));
+  const arms = [{ arm: 'A0', name: 'carried, 2 s window', color: t.b }, { arm: 'w50', name: '0.5 s window', color: t.a }].filter((a) => sine.arms.includes(a.arm));
   return {
     animation: false,
     grid: { left: 8, right: 16, top: 64, bottom: 8, containLabel: true },

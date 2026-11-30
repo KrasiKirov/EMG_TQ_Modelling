@@ -17,7 +17,6 @@ ML/*_output/
 .venv311/
 debug/
 
-# Local working material that stays out of the repository
 ML/data/
 ML/runs/
 ML/reports/
@@ -28,31 +27,22 @@ docs/superpowers/
 /*.docx
 /Capstone LSTM Comparison Implementation Plan.md
 
-# Participant recordings and their metadata are never committed (the repository is public); share them privately.
-# data/ holds them (data/subjects/); ML/subjects/ is the old location.
 /data/
 /ML/subjects/
 
-# Runs outside a pre-registered study stay local (the v1 results are kept in tag v1-artifacts-2026-11-26)
 /EXPERIMENTS/results/
 
-# Study run outputs stay local (keep a private backup): run records, predictions, weights, job lists, the budget.
-# The dashboard page builds from src/data alone; only build_dashboard (which regenerates src/data) reads these.
 /EXPERIMENTS/results_*/
 
-# The built page is published on gh-pages; npm run build makes it from src
 /EXPERIMENTS/dashboard_react/dist/
 
-# Working notes and the reading list stay local
 /notes/
 /EXPERIMENTS/literature/
 
-# Run logs and the old screening outputs stay local (the old outputs are kept in tag pre-cleanup-2026-11)
 /EXPERIMENTS/logs/
 /ML/archive/
 /ML/research/
 
-# Markdown (docs, reports, notes) stays local; only the one-line README and the ML guide are in the repository
 *.md
 !/README.md
 !/ML/README.md

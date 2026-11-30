@@ -2,24 +2,50 @@ import { useState } from 'react';
 import { Accordion, Stack, Text } from '@mantine/core';
 import { EChart } from '../components/EChart';
 import { DataTable, Note, SectionCard, type Column } from '../components/common';
+import { Takeaway } from '../components/Takeaway';
 import { effectOption, lengthOption } from '../charts/windowSweep';
 import { beyondSeedSpread, decisionLabel } from '../lib/decision';
-import { armLabel, armOf, CARRY, decisionRows, familyTitle, pct, PEOPLE, personMedian, RESET, SHARED_FROM, WS, type DecisionRow } from '../lib/windowSweep';
+import { armLabel, armOf, CARRY, decisionRows, familyTitle, pct, PEOPLE, personMedian, RESET, SHARED_FROM, sweepHeadline, WS, type DecisionRow } from '../lib/windowSweep';
 import { median } from '../lib/stats';
 import { secs } from '../lib/format';
 import { useView } from '../state';
 
 const f4 = (v: number) => (Number.isFinite(v) ? v.toFixed(4) : '–');
 
-/** the window sweep (after study v2): every history length on one chart, the selected setting ringed; its decisions;
- * diverged runs, the learning-rate check and the protocol collapsed */
+/** each sweep arm's median over people of its session-2 nMAE on the shared start, lowest first */
+function ranked(): { arm: string; nmae: number }[] {
+  return [...RESET, ...CARRY].map((arm) => ({ arm, nmae: median(PEOPLE.map((p) => personMedian(arm, p))) })).sort((a, b) => a.nmae - b.nmae);
+}
+
+/** what the long-window results measure: the windows ran at the learning rate tuned for 0.5 s, and some diverged */
+function longWindowLine(f: NonNullable<typeof WS.followup>): string {
+  const d = WS.diverged;
+  return `Windows of 5 s and 10 s used the learning rate tuned for 0.5 s and diverged in ${d.w500.n} and ${d.w1000.n} of ${d.w1000.of} runs; `
+    + `with the learning rate ÷ 3, ${f.person}'s 10 s error fell from ${f.median_nmae.w1000.toFixed(3)} to ${f.median_nmae.lr3.toFixed(3)} `
+    + `(one person, ${f.seeds.length} seeds). So the sweep shows that long windows are worse at that learning rate, not that they are worse in general.`;
+}
+
+/** which window length is best, in words */
+function bestLines(): string[] {
+  const best = ranked().slice(0, 3).map((x) => `${armLabel(x.arm)} (${x.nmae.toFixed(4)})`).join('; ');
+  return [
+    'Best: 0.5–2 s of history. The 0.5 s reset window and the carried model (2 s window) are about equal; both are the final models.',
+    ...(WS.followup ? [longWindowLine(WS.followup)] : []),
+    `Lowest median session-2 nMAE: ${best}. Scored from ${secs(SHARED_FROM)} s into each trial, where the 10 s window starts predicting, so these numbers differ from the sections above, which score each setting from 1 s (or its own first prediction).`,
+    ...sweepHeadline(),
+  ];
+}
+
+/** the window sweep (after the main study): which length is best, every history length on one chart with the selected
+ * setting ringed, its decisions; diverged runs, the learning-rate check and the reused runs collapsed */
 export function SweepSection({ id }: { id: string }) {
   const { tokens } = useView();
   const arm = armOf(id);
   return (
     <SectionCard testId="study-sweep" title="History length: the window sweep (session 2, exploratory)"
-      description={`Run after the main study's results were seen. Two fixed networks (the 0.5 s window's and A0's) trained with 0.5–10 s of history, seeds 10–14. ${arm ? `Ringed: ${armLabel(arm)}.` : ''}`}>
+      description={`Run after the main study's results were seen. Two fixed networks (the 0.5 s window's and the carried model's) trained with 0.5–10 s of history, seeds 10–14. ${arm ? `Ringed: ${armLabel(arm)}.` : ''}`}>
       <Stack gap="lg">
+        <Takeaway title="Which window length is best" lines={bestLines()} testId="window-headline" />
         <div>
           <Text size="md" fw={600} mb={4}>Session-2 nMAE by history length</Text>
           <Text size="sm" c="dimmed" mb={4}>
@@ -108,7 +134,7 @@ function Details() {
       <Accordion.Item value="diverged">
         <Accordion.Control><Text fw={600} size="sm">Diverged runs and training time</Text></Accordion.Control>
         <Accordion.Panel>
-          <Text size="sm" mb="sm">A run diverged when its validation loss became NaN during training. As registered on 26 Nov, these runs are kept and scored from the weights Keras restored: the best epoch before the NaN (the epoch shown).</Text>
+          <Text size="sm" mb="sm">A run diverged when its validation loss became NaN during training. As registered before any session-2 score, these runs are kept and scored from the weights Keras restored: the best epoch before the NaN (the epoch shown).</Text>
           <DataTable columns={dcols} rows={arms.map((a) => ({ a }))} rowKey={(r) => r.a} dense minWidth={820} />
         </Accordion.Panel>
       </Accordion.Item>
@@ -118,7 +144,7 @@ function Details() {
           <Accordion.Panel>
             <Stack gap="sm">
               <Text size="sm">
-                Registered on 27 Nov, after the divergences and before any session-2 score: does the 10 s penalty come from unstable training? Descriptive only.
+                Registered after the divergences and before any session-2 score: does the 10 s penalty come from unstable training? Descriptive only.
                 Diverged: <b>{f.diverged.w1000} of {f.seeds.length}</b> runs at the sweep's learning rate, <b>{f.diverged.lr3} of {f.seeds.length}</b> at ÷ 3.
                 Median session-2 nMAE: {f4(f.median_nmae.w1000)} → <b>{f4(f.median_nmae.lr3)}</b>, against {f4(median(Object.values(WS.descriptive.w50[f.person])))} for {f.person}'s
                 0.5 s window on the same start ({secs(f.score_from_s)} s).
@@ -130,16 +156,9 @@ function Details() {
         </Accordion.Item>
       )}
       <Accordion.Item value="about">
-        <Accordion.Control><Text fw={600} size="sm">Protocol and deviations</Text></Accordion.Control>
+        <Accordion.Control><Text fw={600} size="sm">Reused runs</Text></Accordion.Control>
         <Accordion.Panel>
-          <Stack gap="md">
-            <Text size="sm">Protocol: EXPERIMENTS/protocol/window_sweep.json. The 0.5 s window reuses the main study's FE_cell_w50_full runs for seeds 10–12; carried 2 s chunks is A0.</Text>
-            <Stack gap={6}>
-              {WS.deviations.map((d) => (
-                <Text key={d.date + d.what.slice(0, 20)} size="sm"><b>{d.date}</b> · {d.what} <Text span c="dimmed" size="sm">Seen at the time: {d.seen}</Text></Text>
-              ))}
-            </Stack>
-          </Stack>
+          <Text size="sm">The 0.5 s window reuses the main study's runs for seeds 10–12; carried with a 2 s window is the chosen carried model.</Text>
         </Accordion.Panel>
       </Accordion.Item>
     </Accordion>

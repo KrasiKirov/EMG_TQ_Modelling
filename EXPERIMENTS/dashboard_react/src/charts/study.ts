@@ -61,7 +61,7 @@ export function runtimeOption(people: { subj: string; seeds: number[]; seconds: 
 const PERSON_COLOURS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300'];
 const PERSON_SYMBOLS = ['circle', 'rect', 'triangle', 'diamond', 'emptyCircle', 'emptyRect'];
 
-interface PersonLine { subj: string; positions: number[]; values: number[][]; mae?: number[][] }
+export interface PersonLine { subj: string; positions: number[]; values: number[][]; mae?: number[][] }
 
 /** median over seeds per position, one line per person, x = the actual ankle angle (rad); R² below R2_FLOOR is drawn at the floor */
 export function allPeopleOption(people: PersonLine[], order: string[], m: 'r2' | 'nmae', t: ChartTokens): EOption {
@@ -97,7 +97,7 @@ export function allPeopleOption(people: PersonLine[], order: string[], m: 'r2' |
   return {
     animation: false,
     grid: { left: 8, right: 20, top: 64, bottom: 34, containLabel: true },
-    legend: { top: 0, right: 0, itemWidth: 22, textStyle: { color: t.text, fontSize: 13 } },
+    legend: { top: 0, right: 0, itemWidth: 22, selectedMode: false, textStyle: { color: t.text, fontSize: 13 } },
     tooltip: { trigger: 'item', confine: true, backgroundColor: t.tooltipBg, borderColor: t.tooltipBorder, textStyle: { color: t.text, fontSize: 13 },
                formatter: (p: { data: { tip?: string } }) => p.data.tip ?? '' },
     xAxis: { type: 'value', min: xlo, max: xhi, ...axisCommon(t), splitLine: { show: false },

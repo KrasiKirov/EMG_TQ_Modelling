@@ -1,4 +1,4 @@
-// Study v2 (pre-registered 18 Nov 2026): the page's only data. Everything comes from study_v2.json, written by
+// The main study: the page's only data. Everything comes from study_v2.json, written by
 // EXPERIMENTS/analysis/study_v2_export.py: the final settings, their session-2 scores on confirm's own samples, the
 // confirmatory decisions (analysis/confirm.py) and the session-1 validation scores that chose each setting.
 import raw from '../data/study_v2.json';
@@ -13,7 +13,8 @@ interface Setting extends Net {
 }
 interface TrainInfo { best_epoch: Num; epochs: Num; n_params: Num }
 interface FinalPerson { positions: number[]; seeds: number[]; mae: Num[][]; nmae: Num[][]; r2: Num[][]; peak: number[]; train_s: Record<string, Num>; train?: Record<string, TrainInfo> }
-interface TuningConfig { id: string; seeds: number[]; val_nmae?: Record<string, number>; incomplete?: boolean; params: Net | null }
+interface TuningConfig { id: string; seeds: number[]; val_nmae?: Record<string, number>; val_r2?: Record<string, { positions: number[]; r2: (number | null)[][] }>;
+  incomplete?: boolean; params: Net | null }
 interface Compared { arm: string; comparator: string; effects: Record<string, number>; effect: number; decision: string }
 interface Pooled { lengths?: string[]; per_length?: Record<string, Record<string, number>>; effects?: Record<string, number>; effect?: number; decision: string }
 interface Choice { A0: string; cell_winners: Record<string, string>; common_nmae: Record<string, Record<string, number>> }
@@ -54,7 +55,7 @@ const ORDER: Record<string, string[]> = {
 
 function paramsOf(s: Setting): Record<string, string> {
   return {
-    // window length: the reset window, or the chunk a carried-state run trains on
+    // window length: the reset window, or the window a carried-state run trains on
     window: `${s.state === 'carry' ? s.chunk_s : Math.round(s.window_s * 10) / 10} s`,
     state: s.state === 'carry' ? 'carried' : 'reset',
   };
@@ -157,29 +158,32 @@ export function choiceOf(id: string): ChoiceInfo {
   const s = D.settings[id];
   if (s.kind === 'A1') return { fixed: 'Lagged ridge regression: the EMG envelopes at 11 lags (0 to 0.5 s, every 50 ms); its α is picked in each run from 0.001 to 1000 on the session-1 validation block. Nothing else was tuned.' };
   if (s.kind === 'A2') return { fixed: "Last semester's network, fixed: 8 units × 2 layers, dropout 0.3, learning rate 0.003, batch 64, 0.2 s window at full overlap, trained with the main study's pipeline (the coarse round's anchor configuration). Not tuned." };
-  if (s.kind === 'A3') return { fixed: "A0's configuration trained on total torque instead of active torque. Not tuned separately." };
+  if (s.kind === 'A3') return { fixed: "The carried model's configuration trained on total torque instead of active torque. Not tuned separately." };
   if (s.kind === 'sweep') return { fixed: s.state === 'carry'
-    ? `Window sweep: A0's network unchanged, with the memory carried in ${s.chunk_s} s chunks instead of 2 s. Not tuned at this chunk length.`
+    ? `Window sweep: the carried model's network unchanged, trained in ${s.chunk_s} s windows instead of 2 s, with the memory carried. Not tuned at this length.`
     : `Window sweep: the 0.5 s window's tuned network unchanged, with a ${s.window_s} s window. Not tuned at this length.` };
   const info: ChoiceInfo = { rounds: s.cell ? roundsOf(s.cell) : [] };
   if (s.kind === 'A0') {
     const cn = CONFIRM.choice.common_nmae;
     info.cellWinners = Object.entries(CONFIRM.choice.cell_winners).filter(([, w]) => cn[w]).map(([cell, w]) => {
       const pid = has(`FE_cell_${cell}`) ? `FE_cell_${cell}` : pageId(`FE_cell_${cell}`);
-      return { cell, id: w, title: has(pid) ? entry(pid).title.replace(/^A0 \(chosen\): /, '') : cell, score: geo(cn[w]), chosen: w === CONFIRM.choice.A0 };
+      return { cell, id: w, title: has(pid) ? entry(pid).title.replace(/ \(chosen\)$/, '') : cell, score: geo(cn[w]), chosen: w === CONFIRM.choice.A0 };
     }).sort((a, b) => a.score - b.score);
   }
   return info;
 }
 
 // ── the tuning experiment and the overfitting check (session-1 validation vs session 2) ──
-export interface TuningRun { cell: string; round: string; config: string; id: string; units: number; layers: number; dropout: number; lr: number; batch: number | null; score: number; val: Record<string, number> }
+export interface TuningRun { cell: string; round: string; config: string; id: string; units: number; layers: number; dropout: number; lr: number; batch: number | null; score: number; val: Record<string, number>;
+  /** person → validation R² per position (ascending angle) × seed */
+  r2: Record<string, { positions: number[]; r2: number[][] }> }
 /** every tuning run with a complete validation score: 172 configurations over the 16 tuned window cells */
 export function tuningRuns(): TuningRun[] {
   return Object.entries(D.tuning).flatMap(([cell, rounds]) => Object.entries(rounds).flatMap(([r, cfgs]) => Object.entries(cfgs)
     .filter(([, c]) => c.val_nmae && c.params && c.params.units !== null)
     .map(([config, c]) => ({ cell, round: ROUND[r] ?? r, config, id: c.id, units: c.params!.units as number, layers: c.params!.layers as number,
-      dropout: c.params!.dropout as number, lr: c.params!.lr as number, batch: c.params!.batch, score: geo(c.val_nmae!), val: c.val_nmae! }))));
+      dropout: c.params!.dropout as number, lr: c.params!.lr as number, batch: c.params!.batch, score: geo(c.val_nmae!), val: c.val_nmae!,
+      r2: Object.fromEntries(Object.entries(c.val_r2 ?? {}).map(([p, v]) => [p, { positions: v.positions, r2: v.r2.map((xs) => xs.map((x) => x ?? NaN)) }])) }))));
 }
 /** the tuning config a setting uses: its cell's winner (A0 and A3 use A0's cell winner); null for A1 and A2, which were not tuned */
 export function chosenConfig(id: string): string | null {
@@ -187,8 +191,6 @@ export function chosenConfig(id: string): string | null {
   return s.kind === 'A1' || s.kind === 'A2' || !s.cell ? null : CONFIRM.choice.cell_winners[s.cell] ?? null;   // sweep: the network it reuses
 }
 export const isWinner = (configId: string) => Object.values(CONFIRM.choice.cell_winners).includes(configId);
-/** the sorted unique 8-character commits the page-data runs of a setting were made on; A0 also lists the FE_cell runs it shares (seeds up to 12) */
-export const commitsOf = (id: string): string[] => D.commits[id] ?? [];
 export const kindOf = (id: string) => D.settings[id].kind;
 export const cellOf = (id: string) => D.settings[id].cell;
 

@@ -67,12 +67,12 @@ export function outcomeText(): string {
   const n = REP.people.length;
   const lower = REP.people.filter((p) => c.effects[p] < 0).length;
   const small = Math.abs(c.effect) < REP.min_effect ? `, under the ${Math.round(REP.min_effect * 100)} % the study requires` : '';
-  return `Result: ${c.decision}. The median change is ${pct(c.effect)}${small}, and A0 had the lower error for ${lower} of ${n} people.`;
+  return `Result: ${c.decision}. The median change is ${pct(c.effect)}${small}, and the carried model had the lower error for ${lower} of ${n} people.`;
 }
 
 /** the two replication settings, as the Runs tab's filters name them (state, window) and the setting's name */
 export const REP_SETTINGS = [
-  { spec: 'RP_A0', state: 'carried', window: '2 s', title: 'A0: carried, 2 s chunks' },
+  { spec: 'RP_A0', state: 'carried', window: '2 s', title: 'carried, 2 s window' },
   { spec: 'RP_w50', state: 'reset', window: '0.5 s', title: 'reset, 0.5 s window' },
 ];
 

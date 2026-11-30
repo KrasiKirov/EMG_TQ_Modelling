@@ -1,4 +1,4 @@
-// The computer study v2 trained on (written by EXPERIMENTS/analysis/study_v2_export.py into study_v2.json).
+// The computer the main study trained on (written by EXPERIMENTS/analysis/study_v2_export.py into study_v2.json).
 // The run files record software versions and threads; the hardware is read on the same Mac when the data is exported.
 export interface Machine {
   computer: string | null; processor: string | null; cores: number; performance_cores: number; efficiency_cores: number;

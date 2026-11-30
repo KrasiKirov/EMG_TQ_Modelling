@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Accordion, Button, Code, CopyButton, Group, Select, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { EChart } from '../components/EChart';
 import { DataTable, Note, SectionCard, type Column } from '../components/common';
-import { allPeopleOption, runtimeOption } from '../charts/study';
-import { changedParams, choiceOf, commitsOf, CONFIRM, DEFAULT, entry, PARAMS, pickable, personScore, pickFor, runsOf, scoreFrom, scoreCI,
+import { runtimeOption } from '../charts/study';
+import { PeopleLines } from '../components/PeopleLines';
+import { SweepSection } from './Sweep';
+import { changedParams, choiceOf, DEFAULT, entry, PARAMS, pickable, personScore, pickFor, runsOf, scoreFrom, scoreCI,
   settingOf, timesOf, optionsOf, worstR2, type PersonRuns } from '../lib/results';
 import { ciLevelText, type MedianCI } from '../lib/boxstats';
 import { MachineInfo } from '../components/MachineInfo';
@@ -15,6 +17,7 @@ import { fmt, posLabel, secs } from '../lib/format';
 import { HELP_SECTIONS } from '../content/help';
 import { armOf, WS } from '../lib/windowSweep';
 import { SINE } from '../lib/sine';
+import { CODE_REPO, RUNS_REPO } from '../content/repos';
 
 const f1 = (v: number) => (Number.isFinite(v) ? v.toFixed(1) : '–');
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -22,13 +25,13 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const withCI = (v: number, c: MedianCI | null, d: number) => (Number.isFinite(v) ? v.toFixed(d) : '–') + (c && Number.isFinite(c.lo) ? ` [${c.lo.toFixed(d)}, ${c.hi.toFixed(d)}]` : '');
 const seedRange = (s: number[]) => (s.length === 1 ? `seed ${s[0]}` : `seeds ${Math.min(...s)}–${Math.max(...s)}`);
 
-/** the setting in the address bar (#setting=<id>); anything else (an old link, a typo) opens A0 */
+/** the setting in the address bar (#setting=<id>); anything else (an old link, a typo) opens the carried model */
 function settingFromHash(): string {
   const id = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('setting');
   return id && pickable(id) ? id : DEFAULT;
 }
 
-/** One template: the filters choose a study v2 setting; every section below shows that setting. */
+/** One template: the filters choose a main-study setting; every section below shows that setting. */
 export function StudyTab() {
   const [pick, setPickRaw] = useState<string>(settingFromHash);
   const [moved, setMoved] = useState<string[]>([]);
@@ -63,14 +66,14 @@ export function StudyTab() {
   if (from.some((v) => v > 1.0)) notes.push(`Scored from ${from.map(secs).join(', ')} s into each trial, where this window makes its first prediction (other settings from 1 s), so its numbers cover fewer samples per trial.`);
   if (st.kind === 'sweep') notes.push(`${choiceOf(pick).fixed ?? ''} Seeds 10–14 (window sweep, run after the main study).`);
   const arm = armOf(pick), div = arm ? WS.diverged[arm] : null;
-  if (div && div.n) notes.push(`${div.n} of ${div.of} runs of this setting diverged (validation loss became NaN); they are kept, scored from the weights restored before the NaN (Window length tab).`);
+  if (div && div.n) notes.push(`${div.n} of ${div.of} runs of this setting diverged (validation loss became NaN); they are kept, scored from the weights restored before the NaN (window sweep section below).`);
   return (
     <Stack gap="lg" data-testid="study-page">
       <div className="page-heading">
         <Title order={2}>Runs</Title>
         <Text size="sm" c="dimmed">
           Pick a setting by its memory and window length. Every model learns from session 1 and is tested on session 2. The sections below show
-          that setting's session-2 results and how to re-run it.
+          that setting's session-2 results, how it compares with the other window lengths, and how to re-run it.
         </Text>
       </div>
       <Help />
@@ -104,6 +107,7 @@ export function StudyTab() {
       <AllPeople people={people} m="nmae" from={from} />
       <AllPeople people={people} m="r2" />
       <WorstPositions id={pick} people={people} />
+      <SweepSection id={pick} />
       <Reproduce id={pick} people={people} />
       <Details id={pick} />
     </Stack>
@@ -161,7 +165,6 @@ interface Row { subj: string; nmae: number; mae: number; r2: number; worst: numb
 
 /** every person on one chart against ankle position (median over seeds); the nMAE card also holds the table */
 export function AllPeople({ people, m, from = [], order: given }: { people: PersonRuns[]; m: 'nmae' | 'r2'; from?: number[]; order?: string[] }) {
-  const { tokens } = useView();
   // colours follow the person's place in the study, so a filter never repaints anyone
   const studyOrder = useMemo(() => runsOf(DEFAULT).map((p) => p.subj), []);
   const order = given ?? studyOrder;
@@ -169,9 +172,26 @@ export function AllPeople({ people, m, from = [], order: given }: { people: Pers
   const nmae = m === 'nmae';
   return (
     <SectionCard testId={`study-all-${m}`} title={nmae ? 'nMAE by position, all people (session 2)' : 'R² by position, all people (session 2)'}>
-      <EChart label={`${nmae ? 'nMAE' : 'R²'} against ankle position for every person`} height={400} option={allPeopleOption(lines, order, m, tokens)} />
+      {nmae && <NmaeSteps />}
+      <PeopleLines lines={lines} order={order} m={m} label={`${nmae ? 'nMAE' : 'R²'} against ankle position for every person`} />
       {nmae && <Summary people={people} from={from} />}
     </SectionCard>
+  );
+}
+
+/** how a person's nMAE is computed, step by step */
+function NmaeSteps() {
+  const steps = [
+    ['Scale', "the 99th percentile of the person's measured active torque (absolute value) on session 2."],
+    ['Each position', 'the mean absolute error of one run on that trial, from the scoring start, divided by the scale. The chart shows this, median over seeds.'],
+    ['Each run', 'the mean over the person\'s positions.'],
+    ['The person', 'the median over seeds. The headline above is the median over people.'],
+  ];
+  return (
+    <Stack gap={2} mb="sm" data-testid="nmae-steps">
+      <Text size="sm" fw={600}>How a person's nMAE is computed</Text>
+      {steps.map(([k, v], i) => <Text key={k} size="sm">{i + 1}. <b>{k}</b>: {v}</Text>)}
+    </Stack>
   );
 }
 
@@ -223,10 +243,7 @@ export function Cmd({ label, cmd }: { label: string; cmd: string }) {
   );
 }
 
-/** commits whose run.py still required --direction (it became fixed to S1toS2 on 23 Nov) */
-const NEEDS_DIRECTION = new Set<string>();
-
-/** the commands that re-run this setting at the commit its runs were made on, with what they need */
+/** the commands that re-run this setting, with what they need */
 function Reproduce({ id, people }: { id: string; people: PersonRuns[] }) {
   const seeds = [...new Set(people.flatMap((p) => p.seeds))].sort((a, b) => a - b);
   const subjects = people.map((p) => p.subj);
@@ -234,23 +251,19 @@ function Reproduce({ id, people }: { id: string; people: PersonRuns[] }) {
   const shared = id === DEFAULT && cell ? seeds.filter((s) => s <= 12) : [];
   const own = seeds.filter((s) => !shared.includes(s));
   const queue = (exp: string, sd: number[]) => `.venv/bin/python -m EXPERIMENTS.pipeline.run_queue --exps ${exp} --subjects ${subjects.join(' ')} --seeds ${sd.join(' ')} --workers 6`;
-  const commits = commitsOf(id);
-  const direction = commits.some((c) => NEEDS_DIRECTION.has(c)) ? ' --direction S1toS2' : '';
-  const one = `.venv/bin/python -m EXPERIMENTS.pipeline.run --exp ${id} --subject ${subjects[0] ?? 'JM'} --seed ${own[0] ?? 10}${direction}`;
+  const one = `.venv/bin/python -m EXPERIMENTS.pipeline.run --exp ${id} --subject ${subjects[0] ?? 'JM'} --seed ${own[0] ?? 10}`;
   const update = 'git checkout main && .venv/bin/python -m EXPERIMENTS.analysis.build_dashboard';
   const reproduced = SINE
     ? `${Object.keys(SINE.reproduction.max_abs_diff_nm).length} replication runs were trained again for the sine follow-up and matched their first predictions within ${SINE.tolerance_nm} Nm (${SINE.reproduction.not_reproduced.length} did not).`
     : 'Runs use 1 thread and a fixed seed, so a re-run should give the same predictions; this has not been checked run by run.';
-  const protocol = id.startsWith('FE_win_') ? 'pre-registered in EXPERIMENTS/protocol/window_sweep.json'
-    : `with protocol ${CONFIRM.provenance_check.protocol_hash.slice(0, 8)} (EXPERIMENTS/protocol/study_v2.json)`;
   return (
     <SectionCard testId="study-reproduce" title="How to reproduce this setting"
-      description={`Runs of this setting were made on commit(s) ${commits.join(', ')} (spec EXPERIMENTS/configs/${id}.json), ${protocol}. The commands below are for those commits, run from the repository root; today's code may not give the same predictions.`}>
+      description="The commands below re-run this setting from the repository root, on the code its runs were made with; today's code may not give the same predictions.">
       <Stack gap="md">
         <Stack gap={4}>
-          <Text size="sm"><b>1. Code and software</b> · the repository (fork KrasiKirov/EMG_TQ_Modelling) at the commit of the runs you re-run (<Code>git checkout {commits[0]}</Code>; each run's JSON records its commit) and a .venv with the versions these runs used (shown under Processing capabilities).</Text>
-          <Text size="sm"><b>2. Recordings</b> · the .flb files are participant data and are not in git. Point EMG_DATA_DIR at the folder holding them (<Code>export EMG_DATA_DIR=/path/to/recordings</Code>); it works at every commit (the default folder moved from ML/subjects/ to data/subjects/).</Text>
-          <Text size="sm"><b>3. Run</b> · main-study runs write to EXPERIMENTS/results_v2/{id}. The queue skips runs whose results already exist and has no --force option at these commits: move the existing results away first to train them again. A run made on uncommitted code is recorded as such, and the analyses leave it out. {reproduced}</Text>
+          <Text size="sm"><b>1. Code and software</b> · the code the runs were made with, which is in the fork {RUNS_REPO} (each run's JSON records which version; check it out in a clone of the fork), and a .venv with the versions these runs used (shown under Processing capabilities). {CODE_REPO} holds today's code only.</Text>
+          <Text size="sm"><b>2. Recordings</b> · the .flb files are participant data and are not in git. Point EMG_DATA_DIR at the folder holding them (<Code>export EMG_DATA_DIR=/path/to/recordings</Code>).</Text>
+          <Text size="sm"><b>3. Run</b> · the queue skips runs whose results already exist: move the existing results away first to train them again. A run made on uncommitted code is recorded as such, and the analyses leave it out. {reproduced}</Text>
         </Stack>
         {shared.length > 0 && cell && <Cmd label={`Seeds ${shared.join(', ')} (the runs of FE_cell_${cell}, the same configuration)`} cmd={queue(`FE_cell_${cell}`, shared)} />}
         <Cmd label={shared.length ? `Seeds ${own.join(', ')}` : 'Every run of this setting'} cmd={queue(id, own)} />
