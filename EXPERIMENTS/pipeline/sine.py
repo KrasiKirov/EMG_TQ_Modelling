@@ -30,6 +30,9 @@ def load_trials(subject: str, numbers: dict[str, int]) -> list[dict]:
     from ML.preprocessing.flb_reader import read_flb
     path, sid = recording(subject)
     trials = read_flb(path, subject_id=sid)
+    for sess, n in numbers.items():
+        if not 1 <= n <= len(trials):
+            raise ValueError(f'{subject} {sess}: sine trial number {n} outside 1-{len(trials)}')
     dfs = {sess: trials[n - 1] for sess, n in numbers.items()}
     emg_cols = detect_emg_columns(next(iter(dfs.values())))
     flat = flat_emg_channels(list(dfs.values()), emg_cols)
