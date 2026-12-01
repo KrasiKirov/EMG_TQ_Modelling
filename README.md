@@ -367,8 +367,42 @@ your computer and are not in git.
 
 ### `ML/`: from recording to predictions
 
-Data moves through the subpackages in order: `preprocessing` → `dataset` → `training`, which builds the network
-from `models`. [Section 8](#8-processing-reference) gives the values used at each step.
+One run's data passes through these files in order. `EXPERIMENTS/pipeline/run.py` calls `prepare()` and then the
+trainer; every file reads its constants from `config.py`. [Section 8](#8-processing-reference) gives the values used
+at each step.
+
+```mermaid
+flowchart TD
+    REC[(".flb recording, 1 kHz")]
+
+    subgraph PRE["ML/preprocessing"]
+        FLB["flb_reader.py<br/>read every trial"]
+        TRI["trials.py<br/>sort trials: MVC, passive, active;<br/>session 1 or 2"]
+        ENV["emg_envelope.py<br/>EMG envelope"]
+        PAS["passive_map.py<br/>angle → passive torque map"]
+    end
+
+    subgraph DS["ML/dataset"]
+        BUN["bundle.py: load_subject()<br/>100 Hz trial records"]
+        NRM["emg_norm.py<br/>EMG ÷ session-1 training maximum"]
+        TGT["prepare.py: prepare()<br/>target = measured − passive torque"]
+        SPL["splits.py<br/>train, validation and test data"]
+    end
+
+    subgraph TR["ML/training"]
+        WIN["windowed.py + models/lstm.py<br/>state: reset"]
+        CAR["carried.py<br/>state: carry"]
+    end
+
+    OUT(["Predicted ankle torque (Nm), session 2"])
+
+    REC --> FLB --> TRI
+    TRI -->|active trials| ENV --> BUN
+    TRI -->|passive trials| PAS --> BUN
+    BUN --> NRM --> TGT --> SPL
+    SPL --> WIN --> OUT
+    SPL --> CAR --> OUT
+```
 
 ```text
 ML/
