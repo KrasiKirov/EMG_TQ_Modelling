@@ -1,0 +1,500 @@
+{
+ "id": "study_v2",
+ "status": "pre-registered 18 Nov 2026: D1, D6, D23 and the scoring rule confirmed by the user; later changes go to deviations.json",
+ "primary_direction": "S1toS2",
+ "people": [
+  "CH",
+  "EG",
+  "HM",
+  "IES",
+  "JM",
+  "YES"
+ ],
+ "results_dir": "EXPERIMENTS/results_v2",
+ "purge": "window_span",
+ "d24_min_s_per_trial": 5.0,
+ "d24_max_window_steps": 1000,
+ "metric": "nmae",
+ "score_from_s": 1.0,
+ "score_from_rule": "per person and direction, each pre-registered comparison is scored on the samples both of its arms predict: from max(score_from_s, the later first prediction of the two arms after the trial start); the descriptive scores and the val-test agreement (D2b) score every final arm on one shared start: max(score_from_s, the latest first prediction of any final arm)",
+ "selection": "s1_val",
+ "one_se": "paired",
+ "fixed": {
+  "model": "lstm",
+  "passive": "static",
+  "metadata_passive": true,
+  "emg": "trainmax",
+  "scale_part": "train",
+  "balance": "none",
+  "envelope": "causal",
+  "lp_order": 2,
+  "trim_end_s": 1.0,
+  "val_gap": true,
+  "input_step": 1,
+  "shuffle": false,
+  "clipnorm": 1.0
+ },
+ "anchor": {
+  "units": 8,
+  "layers": 2,
+  "dropout": 0.3,
+  "lr": 0.003,
+  "batch": 64
+ },
+ "space": {
+  "lr": {
+   "log_uniform": [
+    0.0003,
+    0.03
+   ]
+  },
+  "units": {
+   "choice": [
+    8,
+    16,
+    32,
+    64
+   ]
+  },
+  "layers": {
+   "choice": [
+    1,
+    2
+   ]
+  },
+  "dropout": {
+   "uniform": [
+    0.0,
+    0.3
+   ]
+  },
+  "batch": {
+   "choice": [
+    32,
+    64,
+    128
+   ],
+   "windows_only": true
+  }
+ },
+ "draw_seed": 20261118,
+ "n_draws": 6,
+ "fine": {
+  "n": 4,
+  "seed": 20261119,
+  "lr_factor": 3.0,
+  "dropout_pm": 0.1,
+  "units": "same or one step either side",
+  "layers": "same",
+  "batch": "same or one step either side (windows only)",
+  "bounds": "every value stays inside the coarse space"
+ },
+ "cells": {
+  "w20_full": {
+   "window": 20,
+   "train_stride": 1,
+   "epoch_windows": "full",
+   "overlap": "full",
+   "gated": false,
+   "length_s": 0.2
+  },
+  "w20_o75": {
+   "window": 20,
+   "train_stride": 5,
+   "epoch_windows": "full",
+   "overlap": 0.75,
+   "gated": false,
+   "length_s": 0.2
+  },
+  "w20_o50": {
+   "window": 20,
+   "train_stride": 10,
+   "epoch_windows": "full",
+   "overlap": 0.5,
+   "gated": false,
+   "length_s": 0.2
+  },
+  "w20_o0": {
+   "window": 20,
+   "train_stride": 20,
+   "epoch_windows": "full",
+   "overlap": 0.0,
+   "gated": false,
+   "length_s": 0.2
+  },
+  "w50_full": {
+   "window": 50,
+   "train_stride": 1,
+   "epoch_windows": "full",
+   "overlap": "full",
+   "gated": false,
+   "length_s": 0.5
+  },
+  "w50_o75": {
+   "window": 50,
+   "train_stride": 13,
+   "epoch_windows": "full",
+   "overlap": 0.74,
+   "gated": false,
+   "length_s": 0.5
+  },
+  "w50_o50": {
+   "window": 50,
+   "train_stride": 25,
+   "epoch_windows": "full",
+   "overlap": 0.5,
+   "gated": false,
+   "length_s": 0.5
+  },
+  "w50_o0": {
+   "window": 50,
+   "train_stride": 50,
+   "epoch_windows": "full",
+   "overlap": 0.0,
+   "gated": false,
+   "length_s": 0.5
+  },
+  "w100_full": {
+   "window": 100,
+   "train_stride": 1,
+   "epoch_windows": "full",
+   "overlap": "full",
+   "gated": false,
+   "length_s": 1.0
+  },
+  "w100_o75": {
+   "window": 100,
+   "train_stride": 25,
+   "epoch_windows": "full",
+   "overlap": 0.75,
+   "gated": false,
+   "length_s": 1.0
+  },
+  "w100_o50": {
+   "window": 100,
+   "train_stride": 50,
+   "epoch_windows": "full",
+   "overlap": 0.5,
+   "gated": false,
+   "length_s": 1.0
+  },
+  "w100_o0": {
+   "window": 100,
+   "train_stride": 100,
+   "epoch_windows": "full",
+   "overlap": 0.0,
+   "gated": false,
+   "length_s": 1.0
+  },
+  "w200_full": {
+   "window": 200,
+   "train_stride": 1,
+   "epoch_windows": "full",
+   "overlap": "full",
+   "gated": true,
+   "length_s": 2.0
+  },
+  "w200_o75": {
+   "window": 200,
+   "train_stride": 50,
+   "epoch_windows": "full",
+   "overlap": 0.75,
+   "gated": true,
+   "length_s": 2.0
+  },
+  "w200_o50": {
+   "window": 200,
+   "train_stride": 100,
+   "epoch_windows": "full",
+   "overlap": 0.5,
+   "gated": true,
+   "length_s": 2.0
+  },
+  "w200_o0": {
+   "window": 200,
+   "train_stride": 200,
+   "epoch_windows": "full",
+   "overlap": 0.0,
+   "gated": true,
+   "length_s": 2.0
+  },
+  "w500_full": {
+   "window": 500,
+   "train_stride": 1,
+   "epoch_windows": "full",
+   "overlap": "full",
+   "gated": true,
+   "length_s": 5.0
+  },
+  "w500_o75": {
+   "window": 500,
+   "train_stride": 125,
+   "epoch_windows": "full",
+   "overlap": 0.75,
+   "gated": true,
+   "length_s": 5.0
+  },
+  "w500_o50": {
+   "window": 500,
+   "train_stride": 250,
+   "epoch_windows": "full",
+   "overlap": 0.5,
+   "gated": true,
+   "length_s": 5.0
+  },
+  "w500_o0": {
+   "window": 500,
+   "train_stride": 500,
+   "epoch_windows": "full",
+   "overlap": 0.0,
+   "gated": true,
+   "length_s": 5.0
+  },
+  "w1000_full": {
+   "window": 1000,
+   "train_stride": 1,
+   "epoch_windows": "full",
+   "overlap": "full",
+   "gated": true,
+   "length_s": 10.0
+  },
+  "w1000_o75": {
+   "window": 1000,
+   "train_stride": 250,
+   "epoch_windows": "full",
+   "overlap": 0.75,
+   "gated": true,
+   "length_s": 10.0
+  },
+  "w1000_o50": {
+   "window": 1000,
+   "train_stride": 500,
+   "epoch_windows": "full",
+   "overlap": 0.5,
+   "gated": true,
+   "length_s": 10.0
+  },
+  "w1000_o0": {
+   "window": 1000,
+   "train_stride": 1000,
+   "epoch_windows": "full",
+   "overlap": 0.0,
+   "gated": true,
+   "length_s": 10.0
+  },
+  "carry_2s": {
+   "state": "carry",
+   "chunk": 200,
+   "window": 20,
+   "gated": false,
+   "length_s": 2.0
+  },
+  "carry_5s": {
+   "state": "carry",
+   "chunk": 500,
+   "window": 20,
+   "gated": false,
+   "length_s": 5.0
+  },
+  "carry_10s": {
+   "state": "carry",
+   "chunk": 1000,
+   "window": 20,
+   "gated": false,
+   "length_s": 10.0
+  }
+ },
+ "gates": {
+  "order": [
+   "w200_full",
+   "w500_full",
+   "w1000_full"
+  ],
+  "margin": 0.1,
+  "min_people": 4,
+  "stopped_stops_longer": true,
+  "reference": "one comparison: against the shorter full-overlap length whose best R1 config has the best score (mean over people of log validation nMAE on D24 common targets)"
+ },
+ "rounds": {
+  "R1": {
+   "name": "coarse",
+   "configs": "the 6 shared random draws + the anchor",
+   "seeds": [
+    0
+   ],
+   "protocol": "study400"
+  },
+  "R2": {
+   "name": "fine",
+   "configs": "fine draws around the best R1 config of the cell",
+   "seeds": [
+    0
+   ],
+   "protocol": "study400"
+  },
+  "R3": {
+   "name": "seed check",
+   "candidates": "R1 + R2",
+   "keep": 2,
+   "seeds": [
+    0,
+    1
+   ],
+   "new_seeds": [
+    1
+   ],
+   "protocol": "study400",
+   "winner": "one_se"
+  }
+ },
+ "final_seeds": {
+  "cell": [
+   10,
+   11,
+   12
+  ],
+  "A0": [
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19
+  ],
+  "A2": [
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19
+  ],
+  "A3": [
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19
+  ]
+ },
+ "ridge": {
+  "A1": "lagged",
+  "lags_steps": [
+   0,
+   5,
+   10,
+   15,
+   20,
+   25,
+   30,
+   35,
+   40,
+   45,
+   50
+  ],
+  "alphas": [
+   0.001,
+   0.01,
+   0.1,
+   1.0,
+   10.0,
+   100.0,
+   1000.0
+  ]
+ },
+ "families": {
+  "F1": {
+   "comparator": "w20_full",
+   "arms": [
+    "w50_full",
+    "w100_full",
+    "w200_full",
+    "w500_full",
+    "w1000_full",
+    "carry_2s",
+    "carry_5s",
+    "carry_10s"
+   ]
+  },
+  "F2": {
+   "comparator": "full",
+   "arms": [
+    "o75",
+    "o50",
+    "o0"
+   ],
+   "averaged_over": "window lengths that ran all rounds"
+  },
+  "F3": {
+   "pairs": [
+    [
+     "A0",
+     "A1"
+    ],
+    [
+     "A0",
+     "A2"
+    ],
+    [
+     "A3",
+     "A0"
+    ]
+   ]
+  }
+ },
+ "min_agree": 6,
+ "min_effect": 0.05,
+ "val_test_agreement": "descriptive (D2b): per person, Spearman rho between session-1 validation nMAE and session-2 nMAE over the cell winners; changes no choice",
+ "one_se_scope": "cell winners only (R3); A0 is the cell winner with the best score on the D24 common targets",
+ "a0_rule": "best score (mean over people of log validation nMAE on D24 common targets) among the cell winners; no 1-SE rule",
+ "limitations": [
+  "No shuffling (D27): with stride-1 windows in time order a batch of 64 is 0.64 s of one trial, while at 0 % overlap a batch spans 64 distinct windows; the overlap family (F2) therefore also measures batch diversity, and an overlap effect may partly be a shuffling effect.",
+  "Fixed, untuned training settings: ReduceLROnPlateau 0.5/6, early-stopping patience 15, clipnorm 1.0, dropout at most 0.3, no weight decay.",
+  "The lagged ridge baseline (A1) sees 0.5 s of lags, while the networks get up to 10 s of history: a reference, not an equal competitor.",
+  "The decision rule (all 6 people agree in sign and median effect >= 5 %) is conservative, so 'no clear difference' is the expected outcome for small effects."
+ ],
+ "budget": {
+  "days": 6,
+  "workers": 6,
+  "tune_gated": false,
+  "screens": [
+   "w200_full"
+  ],
+  "gated_rule": "only the 2 s window is screened (R1 at full overlap, D23 gate); a length that passes is reported as 'not tuned (budget)': its other cells are not run within this study, and 5 s and 10 s are not screened",
+  "multipliers": {
+   "w20": 1,
+   "w50": 2,
+   "w100": 4,
+   "w200": 8,
+   "w500": 20,
+   "w1000": 40,
+   "carry": 3
+  },
+  "checks": "when the R1 runs of every cell but 75 % overlap end (before any 75 % run), and when R1 ends (before R2 specs are written)",
+  "fallback": [
+   "drop_o75",
+   "skip_2s_check",
+   "fine_2"
+  ],
+  "fine_reduced_n": 2,
+  "fallback_text": {
+   "drop_o75": "drop the 3 cells at 75 % overlap (their R1 runs come after the first check, so none have run)",
+   "skip_2s_check": "skip the 2 s check",
+   "fine_2": "fine round 4 -> 2 draws per cell (the first 2 of the same 4)"
+  },
+  "rule": "EXPERIMENTS/tuning/budget.py projects the total wall time from measured run times only (seedN.json prep_s + train_s; never a score), with the plan's run multipliers for cells not yet measured, the worst measured cell for A0 and A3, and 6 workers; it adds the fallback steps in order until the projection is within 'days'; steps are only added, never removed; if every step is applied and it is still over, the study stops for the user's decision. The result is results_v2/budget.json, committed by scripts/run_study_v2.sh budget."
+ }
+}

@@ -1,2 +1,1 @@
-# models package — LSTM architecture for ankle torque regression
-from .lstm import build_model
+"""Model definition: the study's LSTM (lstm.py)."""

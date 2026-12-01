@@ -1,0 +1,62 @@
+{
+ "id": "replication_sine",
+ "status": "pre-registered 29 Nov 2026 (14:40), while the replication runs were in progress and before any model predicted any sine-movement trial; asked for by the user. Later changes go to the 'deviations' list in this file with what had been seen.",
+ "kind": "exploratory, descriptive follow-up of the replication on the same people; no hypothesis and no decision rule. It does not change the replication (replication.json is left as its runs read it).",
+ "parent": {
+  "protocol": "replication",
+  "protocol_hash": "73856cecc577716241f56c1892d682952fe8f346a2eeb2b23a9d3f6611c4ca32"
+ },
+ "question": "How accurate are the replication's models (A0 and w50), trained only on fixed-angle (isometric) session-1 trials, on each person's 0.1 Hz sine-movement trial, where the ankle moves through the fixed angles while the person produces time-varying torque?",
+ "seen_at_registration": "Of the replication: 2 of its 40 runs had finished (RP_w50 KLL seed 10, MDR seed 11); their results were not looked at for this file. Of the sine trials: each trial's number, comment, length, position range, mean and SD, and for KDN its torque mean, SD, minimum and maximum. No model was trained for this follow-up and no sine trial was predicted.",
+ "people": "the replication's people (KDN, KLL, MDR, MM; OH only if the replication includes OH)",
+ "trials": {
+  "note": "1-based trial numbers in each person's .flb; one sine trial per session; each sweeps about the person's own fixed-angle range once every 10 s for 90 s (peak speed about 0.2-0.3 rad/s)",
+  "KDN": {
+   "S1": 19,
+   "S2": 28
+  },
+  "KLL": {
+   "S1": 20,
+   "S2": 29
+  },
+  "MDR": {
+   "S1": 18,
+   "S2": 27
+  },
+  "MM": {
+   "S1": 24,
+   "S2": 33
+  },
+  "OH": {
+   "S1": 19,
+   "S2": 28
+  }
+ },
+ "processing": "the same as the replication's trials (envelope, down-sampling, start and end trims). The EMG scale is the replication's: session-1 fixed-angle training part only. The sine trials are prediction inputs only: they never enter training, validation, early stopping, the learning-rate schedule or the EMG scale.",
+ "runs": "each replication run (arms A0 and w50, its people, seeds 10-14, session 1 -> 2, study400) is trained again with the same code, spec and seed, and then also predicts both sine trials. Runs start only after the replication's runs have finished, never at the same time. Results go to their own folder, not EXPERIMENTS/results_rep.",
+ "reproduction_check": "each retrained run's session-2 fixed-angle predictions are compared with its stored replication run (maximum absolute difference and session-2 nMAE of both). A run that does not reproduce is flagged and its sine scores are reported separately.",
+ "targets": {
+  "active": "measured torque minus the passive torque of METADATA_PASSIVE at each sample's measured position (the replication's target; the table has no speed-dependent part)",
+  "total": "the model's prediction plus that passive torque, against the measured torque"
+ },
+ "metric": "per sine trial, MAE divided by the person's replication scale (99th percentile of |A0's session-2 fixed-angle target|), median over the 5 seeds; scored from the replication's start rule (1 s after the trimmed trial start, or later if an arm first predicts later). Main score: the session-2 sine trial. Secondary: the session-1 sine trial (not trained on, but from the training session).",
+ "descriptive": [
+  "each arm's sine nMAE (active and total) per person, next to its session-2 fixed-angle nMAE (mean over positions)",
+  "error by angle (binned at the person's fixed angles) and by movement direction (angle rising or falling)",
+  "A0 against w50 on the sine trials, described per person; no decision rule"
+ ],
+ "limitations": [
+  "No relaxed movement trials: the passive torque during movement comes from the fixed-angle table, without its speed-dependent part, so part of the active-target error may be the table's, not the model's.",
+  "The models saw only the 8 fixed angles (KDN: 8 angles in 9 trials); between them the angle input is new to them.",
+  "One sine trial per person and session.",
+  "Exploratory: chosen after the replication was registered and while its runs were going; not a test of the replication's questions."
+ ],
+ "deviations": [
+  {"date": "2026-11-29", "what": "The 'total' target is dropped. Its error is the same number as the active target's: measured - (prediction + passive) = (measured - passive) - prediction, on the same scale. In its place each sine score is also given in Nm (MAE without the division).", "seen": "No sine trial predicted, no replication result looked at."},
+  {"date": "2026-11-29", "what": "Reproduction check tolerance, fixed before any rerun: a retrained run reproduces its stored replication run when the maximum absolute difference of their session-2 fixed-angle predictions is at most 1e-4 Nm. 'Same code' in 'runs' means the same training code: the replication's runs record five commits that differ only in this file and the dashboard.", "seen": "No rerun made."},
+  {"date": "2026-11-29", "what": "Correction to 'seen_at_registration': when this file was committed (15:07), 9 replication runs had finished, not 2 (2 had finished when the text was written, 14:40). None was looked at.", "seen": "The queue log only."},
+  {"date": "2026-11-29", "what": "Definitions the file left open, fixed before any sine prediction. A0 against w50 on a sine trial is scored on the samples both arms predict (the replication's rule). Movement direction: the measured position is smoothed with a centred 0.5 s moving average; a sample is 'rising' or 'falling' by the sign of the smoothed position's slope, and samples slower than 0.02 rad/s (the turning points) are in neither. Angle bins: one per fixed angle of the person's session-1 training trials, with edges halfway between neighbouring angles and the outer bins open-ended.", "seen": "No sine trial predicted."},
+  {"date": "2026-11-29", "what": "Added limitation: MDR's and MM's passive tables (ML.config.METADATA_PASSIVE) are not monotonic in angle, so between and beyond the table's angles their passive torque during movement is less certain than for the other people.", "seen": "The passive tables only."},
+  {"date": "2026-11-29", "what": "MDR and MM are excluded, as in the replication (no EMG recorded in any of their trials). The follow-up covers KDN and KLL (OH only if the replication includes OH). Their sine trial numbers stay in 'trials' but are not used.", "seen": "The replication's scores, MDR's and MM's included; no sine trial predicted."}
+ ]
+}

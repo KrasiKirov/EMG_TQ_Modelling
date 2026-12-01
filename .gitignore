@@ -3,6 +3,7 @@
 *.mat
 *.mldatx
 __pycache__/
+.cache/
 .DS_Store
 *.keras
 *.h5
@@ -15,7 +16,6 @@ ML/*_output/
 .venv311/
 debug/
 
-# Local working material that stays out of the repository
 ML/data/
 ML/runs/
 ML/reports/
@@ -26,19 +26,22 @@ docs/superpowers/
 /*.docx
 /Capstone LSTM Comparison Implementation Plan.md
 
-# Participant recordings and their metadata are never committed (the repository is public); share them privately.
+/data/
 /ML/subjects/
 
-# Deliberately included saved models for the teammate handoff.
-!/EXPERIMENTS/results/V0_saved_weights/EG/S1toS2/seed0.weights.h5
-!/EXPERIMENTS/run_collections/**/*.keras
-ML/research/_cache/
-EXPERIMENTS/run_collections/local/
+/EXPERIMENTS/results/
+/EXPERIMENTS/runs/
 
-# Markdown (docs, reports, notes) stays local; only the one-line README is in the repository
+/EXPERIMENTS/results_*/
+
+/EXPERIMENTS/dashboard_react/dist/
+
+/notes/
+/EXPERIMENTS/literature/
+
+/EXPERIMENTS/logs/
+/ML/archive/
+/ML/research/
+
 *.md
 !/README.md
-
-# Saved predictions and run collections are archived with the lab, not in git
-*.npz
-EXPERIMENTS/run_collections/

@@ -1,0 +1,6 @@
+[tool.ruff]
+line-length = 120
+extend-exclude = ["notes", "exp_gui", "exp_model", "functions", "ES_sandbox"]
+
+[tool.ruff.lint]
+select = ["F"]

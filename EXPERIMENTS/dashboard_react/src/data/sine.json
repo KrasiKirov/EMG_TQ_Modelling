@@ -1,0 +1,296 @@
+{
+ "people": [
+  "KDN",
+  "KLL"
+ ],
+ "arms": [
+  "w50",
+  "A0"
+ ],
+ "seeds": [
+  10,
+  11,
+  12,
+  13,
+  14
+ ],
+ "scale": {
+  "KDN": 24.140805835723874,
+  "KLL": 20.55219013214111
+ },
+ "score_from_s": 1.0,
+ "tolerance_nm": 0.0001,
+ "angle_bin_edges": {
+  "KDN": [
+   -0.445,
+   -0.35,
+   -0.25,
+   -0.15000000000000002,
+   -0.05,
+   0.045,
+   0.14
+  ],
+  "KLL": [
+   -0.6299999999999999,
+   -0.51,
+   -0.39,
+   -0.27,
+   -0.15,
+   -0.034999999999999996,
+   0.08
+  ]
+ },
+ "reproduction": {
+  "max_abs_diff_nm": {
+   "A0 KDN 10": 0.0,
+   "A0 KDN 11": 0.0,
+   "A0 KDN 12": 0.0,
+   "A0 KDN 13": 0.0,
+   "A0 KDN 14": 0.0,
+   "A0 KLL 10": 0.0,
+   "A0 KLL 11": 0.0,
+   "A0 KLL 12": 0.0,
+   "A0 KLL 13": 0.0,
+   "A0 KLL 14": 0.0,
+   "w50 KDN 10": 0.0,
+   "w50 KDN 11": 0.0,
+   "w50 KDN 12": 0.0,
+   "w50 KDN 13": 0.0,
+   "w50 KDN 14": 0.0,
+   "w50 KLL 10": 0.0,
+   "w50 KLL 11": 0.0,
+   "w50 KLL 12": 0.0,
+   "w50 KLL 13": 0.0,
+   "w50 KLL 14": 0.0
+  },
+  "not_reproduced": []
+ },
+ "sine": {
+  "w50": {
+   "KDN": {
+    "S2": {
+     "mae_nm": {
+      "10": 2.9789921691817307,
+      "11": 2.4312075234237183,
+      "12": 2.5415792487623254,
+      "13": 2.613025486876963,
+      "14": 2.670493092981231
+     },
+     "median_mae_nm": 2.613025486876963,
+     "median_nmae": 0.10824102164022108,
+     "from_s": 1.0
+    },
+    "S1": {
+     "mae_nm": {
+      "10": 2.8011745090629563,
+      "11": 2.039344388849648,
+      "12": 2.3755512281924744,
+      "13": 2.478145544084442,
+      "14": 2.462624215748236
+     },
+     "median_mae_nm": 2.462624215748236,
+     "median_nmae": 0.10201085384250153,
+     "from_s": 1.0
+    }
+   },
+   "KLL": {
+    "S2": {
+     "mae_nm": {
+      "10": 2.0531729257529143,
+      "11": 1.6394207063699517,
+      "12": 1.8712253507000352,
+      "13": 1.8105089658944675,
+      "14": 1.7642163794475458
+     },
+     "median_mae_nm": 1.8105089658944675,
+     "median_nmae": 0.08809323747268438,
+     "from_s": 1.0
+    },
+    "S1": {
+     "mae_nm": {
+      "10": 2.1688144364481494,
+      "11": 1.8284763870814549,
+      "12": 2.044690602237729,
+      "13": 1.9558201178576724,
+      "14": 1.9197317022133586
+     },
+     "median_mae_nm": 1.9558201178576724,
+     "median_nmae": 0.09516358623011224,
+     "from_s": 1.0
+    }
+   }
+  },
+  "A0": {
+   "KDN": {
+    "S2": {
+     "mae_nm": {
+      "10": 2.7446780017150525,
+      "11": 2.8982410473599707,
+      "12": 2.7449217893241573,
+      "13": 2.889545813748431,
+      "14": 2.7429993131249906
+     },
+     "median_mae_nm": 2.7449217893241573,
+     "median_nmae": 0.1137046463155835,
+     "from_s": 1.0
+    },
+    "S1": {
+     "mae_nm": {
+      "10": 2.593308682749797,
+      "11": 2.805408350554049,
+      "12": 2.4860975452012584,
+      "13": 2.6957129023179154,
+      "14": 2.6433665132062276
+     },
+     "median_mae_nm": 2.6433665132062276,
+     "median_nmae": 0.1094978573289604,
+     "from_s": 1.0
+    }
+   },
+   "KLL": {
+    "S2": {
+     "mae_nm": {
+      "10": 1.5184750691675581,
+      "11": 1.7660584470321983,
+      "12": 1.4645374338955661,
+      "13": 1.7232850075802746,
+      "14": 1.472617875638252
+     },
+     "median_mae_nm": 1.5184750691675581,
+     "median_nmae": 0.07388385663058114,
+     "from_s": 1.0
+    },
+    "S1": {
+     "mae_nm": {
+      "10": 1.6052689067394612,
+      "11": 1.8907959971033348,
+      "12": 1.710429393446588,
+      "13": 1.8621286201223572,
+      "14": 1.567791454771706
+     },
+     "median_mae_nm": 1.710429393446588,
+     "median_nmae": 0.08322370425970738,
+     "from_s": 1.0
+    }
+   }
+  }
+ },
+ "fixed_angle_s2": {
+  "A0": {
+   "KDN": 0.03623335854237999,
+   "KLL": 0.031333918769939684
+  },
+  "w50": {
+   "KDN": 0.040965032430358594,
+   "KLL": 0.029949231426386683
+  }
+ },
+ "by_angle": {
+  "w50": {
+   "KDN": {
+    "0": 0.1417139496967667,
+    "1": 0.11561528064504932,
+    "2": 0.0830942311907195,
+    "3": 0.10649024043160661,
+    "4": 0.10762327865359651,
+    "5": 0.14116527701537926,
+    "6": 0.10247855755370533,
+    "7": 0.08013622819344345
+   },
+   "KLL": {
+    "0": 0.05912821646730272,
+    "1": 0.07088079531871785,
+    "2": 0.07321302073663122,
+    "3": 0.09526291048790177,
+    "4": 0.1121901595601682,
+    "5": 0.10795333764056561,
+    "6": 0.13228626433243665,
+    "7": 0.08888276605976358
+   }
+  },
+  "A0": {
+   "KDN": {
+    "0": 0.15805563391340055,
+    "1": 0.1276420069516165,
+    "2": 0.07544210838980406,
+    "3": 0.11093698174670119,
+    "4": 0.1057378332903193,
+    "5": 0.14434042420425736,
+    "6": 0.13041448261969535,
+    "7": 0.0699791795519304
+   },
+   "KLL": {
+    "0": 0.06611144268121287,
+    "1": 0.06546186073026994,
+    "2": 0.05230974927357778,
+    "3": 0.06553259388272098,
+    "4": 0.09250606956153272,
+    "5": 0.09072437046902847,
+    "6": 0.10038737630433632,
+    "7": 0.0756650183309435
+   }
+  }
+ },
+ "by_direction": {
+  "w50": {
+   "KDN": {
+    "rising": 0.07966091725646207,
+    "falling": 0.12631331402003138
+   },
+   "KLL": {
+    "rising": 0.08539657908502832,
+    "falling": 0.09712648488900912
+   }
+  },
+  "A0": {
+   "KDN": {
+    "rising": 0.07720034160940989,
+    "falling": 0.14658023159515982
+   },
+   "KLL": {
+    "rising": 0.06816870704890224,
+    "falling": 0.08056641312839573
+   }
+  }
+ },
+ "provenance_check": {
+  "n_runs": 20,
+  "protocol_hash": "8ab595439b4bcd5fb69bff123b2459df0d77f2885f39f763668c862455479718",
+  "config_checks": {
+   "RP_A0": "spec",
+   "RP_w50": "spec"
+  }
+ },
+ "deviations": [
+  {
+   "date": "2026-11-29",
+   "what": "The 'total' target is dropped. Its error is the same number as the active target's: measured - (prediction + passive) = (measured - passive) - prediction, on the same scale. In its place each sine score is also given in Nm (MAE without the division).",
+   "seen": "No sine trial predicted, no replication result looked at."
+  },
+  {
+   "date": "2026-11-29",
+   "what": "Reproduction check tolerance, fixed before any rerun: a retrained run reproduces its stored replication run when the maximum absolute difference of their session-2 fixed-angle predictions is at most 1e-4 Nm. 'Same code' in 'runs' means the same training code: the replication's runs record five commits that differ only in this file and the dashboard.",
+   "seen": "No rerun made."
+  },
+  {
+   "date": "2026-11-29",
+   "what": "Correction to 'seen_at_registration': when this file was committed (15:07), 9 replication runs had finished, not 2 (2 had finished when the text was written, 14:40). None was looked at.",
+   "seen": "The queue log only."
+  },
+  {
+   "date": "2026-11-29",
+   "what": "Definitions the file left open, fixed before any sine prediction. A0 against w50 on a sine trial is scored on the samples both arms predict (the replication's rule). Movement direction: the measured position is smoothed with a centred 0.5 s moving average; a sample is 'rising' or 'falling' by the sign of the smoothed position's slope, and samples slower than 0.02 rad/s (the turning points) are in neither. Angle bins: one per fixed angle of the person's session-1 training trials, with edges halfway between neighbouring angles and the outer bins open-ended.",
+   "seen": "No sine trial predicted."
+  },
+  {
+   "date": "2026-11-29",
+   "what": "Added limitation: MDR's and MM's passive tables (ML.config.METADATA_PASSIVE) are not monotonic in angle, so between and beyond the table's angles their passive torque during movement is less certain than for the other people.",
+   "seen": "The passive tables only."
+  },
+  {
+   "date": "2026-11-29",
+   "what": "MDR and MM are excluded, as in the replication (no EMG recorded in any of their trials). The follow-up covers KDN and KLL (OH only if the replication includes OH). Their sine trial numbers stay in 'trials' but are not used.",
+   "seen": "The replication's scores, MDR's and MM's included; no sine trial predicted."
+  }
+ ]
+}
