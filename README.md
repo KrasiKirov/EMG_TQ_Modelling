@@ -192,7 +192,7 @@ seed. Windows of 5 s and longer need several GB of memory per run, so use fewer 
 | `passive` | `"static"`, `"none"` | Predict active torque (measured − passive) or total measured torque |
 | `window` | integer, 10 ms steps | Input window; `20` = 0.2 s. With `carry`, the first `window − 1` samples of each trial are not scored |
 | `state` | `"reset"`, `"carry"` | LSTM state reset at every window, or carried through each trial |
-| `chunk` | integer or `null` | `carry` only: training chunk length (`200` = 2 s; `null` = `window`); at least `window` |
+| `chunk` | integer or `null` | `carry` only: training window length (`200` = 2 s; `null` = `window`); |
 | `units`, `layers` | integers | LSTM units per layer, number of layers |
 | `dropout` | 0 to 1 | Dropout after each LSTM layer |
 | `lr` | number or `null` | Learning rate (default 0.003) |
