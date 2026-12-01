@@ -108,8 +108,7 @@ To check that a recording is read correctly (channels, trial types, sessions, pa
 python -m ML.dataset.check_subject JM
 ```
 
-The output ends with `load_subject: OK, 16 active trials`. IES prints one expected `WARNING`: its session-1 trials
-have no session label and are assigned to session 1.
+The output ends with `load_subject: OK, 16 active trials`.
 
 ### Adding a participant
 
@@ -121,12 +120,9 @@ have no session label and are assigned to session 1.
 
 2. Register it in `SUBJECTS` in `ML/config.py` as `'ID': ('ID_ddmmyy.flb', 'default')`.
 3. **Channels.** Channels are read by the names in the file header (`Position, Torque, TA EMG, MG EMG, Sol EMG,
-   LG EMG`). Confirm that the check lists `EMG channels: gm, gl, sol, ta`. To accept other header names, add them to
-   `_CANONICAL_NAMES` in `ML/preprocessing/flb_reader.py`. For a file without channel names, use `'IES01'`, which
-   maps the channels by position in that order.
+   LG EMG`). Confirm that the check lists `EMG channels: gm, gl, sol, ta`.
 4. **Trials and sessions** are taken from the trial comments: `mvc…` is MVC, `…passive…` is passive and anything
-   else is active; `retest` is session 2, `test` or `repeat` is session 1. If the comments are unreliable, list each
-   session's trial numbers (1-based) in `TRIAL_OVERRIDES`.
+   else is active; `retest` is session 2, `test` or `repeat` is session 1.
 5. **Passive torque** is measured from relaxed static holds. Without usable holds, enter the per-angle values from
    the experiment sheet in `METADATA_PASSIVE`, as for IES, KDN and KLL.
 6. Re-run `check_subject ID` until it prints no `WARNING`, then make a test run.
