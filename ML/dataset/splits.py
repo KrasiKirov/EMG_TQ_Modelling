@@ -1,8 +1,8 @@
 """
 Session split and sliding windows.
 
-Train on session 1 (first 80 % of each trial's windows train, then validation after a one-window gap), test on all
-of session 2.
+Train on session 1 (first 80 % of each trial's windows train, then validation after a one-window gap, without the
+trial's last window), test on all of session 2.
 
 A window is WINDOW steps x [GM, GL, SOL, TA, angle]; the target is the active torque at its last step. Each window
 carries metadata (trial, session, angle, time, index of its last sample).
@@ -38,8 +38,8 @@ def streams(recs, feats, targets, window=WINDOW):
     """Whole trials for the carried-state model (ML.training.carried), aligned with ``build``.
 
     train : one stream per training-session trial with masks that select exactly the target samples of the
-            windowed model's training and validation windows (the last validation window excluded, as
-            ``drop_last_val_window`` does), so both models learn and are checked on the same samples.
+            windowed model's training and validation windows in ``build`` (the trial's last sample, T - 1, is not
+            a validation target), so both models learn and are checked on the same samples.
     test  : one stream per test-session trial; ``first`` = index of the first sample the windowed model scores,
             so the carried-state predictions are scored on the same samples.
     """
@@ -64,7 +64,7 @@ def streams(recs, feats, targets, window=WINDOW):
 def build(recs, feats, targets, window=WINDOW):
     """Train / val / test arrays: every window of every trial (a new window starts at every
     sample). Validation starts one window span after the training cut, so no validation window reuses a training
-    sample.
+    sample, and stops before the trial's last window (the original split).
 
     feats, targets: {trial idx: (T, 4) EMG}, {trial idx: (T,) torque}
     """
@@ -76,8 +76,8 @@ def build(recs, feats, targets, window=WINDOW):
             n_tr = int(n * TRAIN_FRAC)
             tr = slice(0, n_tr)
             parts['train'].append((X[tr], y[tr], _meta(r, last[tr])))
-            v0 = n_tr + window - 1
-            parts['val'].append((X[v0:], y[v0:], _meta(r, last[v0:])))
+            va = slice(n_tr + window - 1, n - 1)
+            parts['val'].append((X[va], y[va], _meta(r, last[va])))
         elif r['session'] in TEST_SESSIONS:
             parts['test'].append((X, y, _meta(r, last)))
 

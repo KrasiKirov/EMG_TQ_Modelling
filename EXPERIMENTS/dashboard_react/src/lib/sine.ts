@@ -28,11 +28,3 @@ export const SINE = (Object.values(files)[0] ?? null) as SineData | null;
 const waveFiles = import.meta.glob('../data/sine-waves.json', { eager: true, import: 'default' });
 /** measured torque against the best and worst seed on each person's session-2 sine trial, keyed by replication spec */
 export const SINE_WAVES: Waves | null = Object.values(waveFiles)[0] ? makeWaves(Object.values(waveFiles)[0] as WaveData) : null;
-
-/** "−0.39 to −0.25 rad" for bin k of a person's edges (outer bins open-ended) */
-export function binLabel(edges: number[], k: number): string {
-  const f = (x: number) => `${x < 0 ? '−' : ''}${Math.abs(x).toFixed(2)}`;
-  if (k === 0) return `below ${f(edges[0])}`;
-  if (k >= edges.length) return `above ${f(edges[edges.length - 1])}`;
-  return `${f(edges[k - 1])} to ${f(edges[k])}`;
-}

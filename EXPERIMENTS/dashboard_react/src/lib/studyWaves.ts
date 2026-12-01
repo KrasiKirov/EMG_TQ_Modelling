@@ -8,13 +8,15 @@ interface RunScore { seed: number; mae: number; r2: number }
 export interface WorstPosition { k: number; pos: number; median_r2: number; best: RunScore; worst: RunScore }
 type Curve = 'measured' | 'best' | 'worst';
 type PersonWaves = Record<Curve | `${Curve}_t`, string> & { seeds: number; positions: WorstPosition[] };
-export interface WaveData { slots: [number, number, number]; step: number; scale: number; missing: number; runs: Record<string, Record<string, PersonWaves>> }
+export interface WaveData { slots: [number, number, number]; step: number; scale: number; missing: number; angle_unit?: number; runs: Record<string, Record<string, PersonWaves & { angle?: string; angle_t?: string }>> }
 
 /** the worst-position curves of one data file (the study's or the replication's) */
 export interface Waves {
   positions: (exp: string, subj: string) => WorstPosition[];
   seeds: (exp: string, subj: string) => number;
   curves: (exp: string, subj: string, i: number) => Record<Curve, { t: Float64Array; v: Float32Array }> | null;
+  /** the measured ankle angle (rad) over the whole trial, where the file has it (the sine trials) */
+  angle: (exp: string, subj: string) => { t: Float64Array; v: Float32Array } | null;
 }
 
 export function makeWaves(W: WaveData): Waves {
@@ -50,6 +52,12 @@ export function makeWaves(W: WaveData): Waves {
       };
       const measured = part('measured'), best = part('best'), worst = part('worst');
       return measured && best && worst ? { measured, best, worst } : null;
+    },
+    angle: (exp, subj) => {
+      const r = W.runs[exp]?.[subj];
+      if (!r?.angle || !r.angle_t || !W.angle_unit) return null;
+      const c = decode(`angle:${exp}|${subj}`, r.angle, r.angle_t);
+      return { t: c.t, v: c.v.map((x) => x * W.angle_unit!) };
     },
   };
 }

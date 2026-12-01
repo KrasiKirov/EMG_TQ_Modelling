@@ -1,18 +1,5 @@
-"""Training for one prepared run: the two fitters (windowed LSTM, carried-state LSTM) and the validation trim made
-before fitting. Called by run.py."""
+"""Training for one prepared run: the two fitters (windowed LSTM, carried-state LSTM). Called by run.py."""
 import numpy as np
-
-
-def drop_last_val_window(data):
-    """Remove the last validation window of every trial (original split)."""
-    tr = data['meta_val']['trial']
-    keep = np.ones(len(tr), bool)
-    for i in np.unique(tr):
-        keep[np.where(tr == i)[0][-1]] = False
-    data = dict(data)
-    data['X_val'], data['y_val'] = data['X_val'][keep], data['y_val'][keep]
-    data['meta_val'] = {k: v[keep] for k, v in data['meta_val'].items()}
-    return data
 
 
 def fit_carry(data, cfg, seed, save_weights=None):
@@ -39,7 +26,7 @@ def fit_carry(data, cfg, seed, save_weights=None):
 
 
 def fit(data, cfg, seed, *, save_weights=None):
-    """Fit the model ``cfg`` asks for on ``data`` (already through drop_last_val_window): returns (test predictions,
+    """Fit the model ``cfg`` asks for on ``data`` (from ML.dataset.prepare): returns (test predictions,
     info). info['val_pred'] holds the validation predictions."""
     from ML.training import windowed as RT
     if cfg['state'] == 'carry':

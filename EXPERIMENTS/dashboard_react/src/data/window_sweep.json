@@ -4736,6 +4736,7 @@
   }
  },
  "lengths_s": {
+  "w20": 0.2,
   "w50": 0.5,
   "w100": 1.0,
   "w200": 2.0,
@@ -4756,6 +4757,28 @@
   "YES": 9.99
  },
  "sources": {
+  "w20": [
+   [
+    "FE_win_w20",
+    10
+   ],
+   [
+    "FE_win_w20",
+    11
+   ],
+   [
+    "FE_win_w20",
+    12
+   ],
+   [
+    "FE_win_w20",
+    13
+   ],
+   [
+    "FE_win_w20",
+    14
+   ]
+  ],
   "w50": [
    [
     "FE_cell_w50_full",
@@ -4978,6 +5001,50 @@
   ]
  },
  "descriptive": {
+  "w20": {
+   "CH": {
+    "10": 0.02509772095031866,
+    "11": 0.02312109532877849,
+    "12": 0.026019461922263967,
+    "13": 0.024898742935685777,
+    "14": 0.02369978460584527
+   },
+   "EG": {
+    "10": 0.042752954992021475,
+    "11": 0.040944492521312964,
+    "12": 0.04207559734140785,
+    "13": 0.04048728137015489,
+    "14": 0.03416733802755651
+   },
+   "HM": {
+    "10": 0.05226696757008402,
+    "11": 0.0567399751190701,
+    "12": 0.05899061946628362,
+    "13": 0.05571140677684168,
+    "14": 0.06065181662711751
+   },
+   "IES": {
+    "10": 0.047217704917724646,
+    "11": 0.04603612547173012,
+    "12": 0.05426452117108955,
+    "13": 0.0499804272211515,
+    "14": 0.04578573637108582
+   },
+   "JM": {
+    "10": 0.06446946939891077,
+    "11": 0.05767989414578554,
+    "12": 0.056396130532899234,
+    "13": 0.06766154017946596,
+    "14": 0.07478351242817503
+   },
+   "YES": {
+    "10": 0.03600459286736876,
+    "11": 0.033098042306156455,
+    "12": 0.03213305553088735,
+    "13": 0.036398974448449625,
+    "14": 0.032994443418487486
+   }
+  },
   "w50": {
    "CH": {
     "10": 0.027269391902608006,
@@ -5420,6 +5487,11 @@
   }
  },
  "diverged": {
+  "w20": {
+   "n": 0,
+   "of": 30,
+   "runs": []
+  },
   "w50": {
    "n": 0,
    "of": 30,
@@ -5549,6 +5621,10 @@
   }
  },
  "runtime": {
+  "w20": {
+   "median_min": 14.156647040446598,
+   "median_updates": 114270.0
+  },
   "w50": {
    "median_min": 30.162248307466506,
    "median_updates": 113004.0
@@ -5620,7 +5696,7 @@
   }
  },
  "provenance_check": {
-  "n_runs": 303,
+  "n_runs": 333,
   "protocol_hash": "3fbb2cea01ad691ce3693dc9573c8dfbbbc8d5a355d853a886d354ea1082e030",
   "config_checks": {
    "FE_A0": "spec",
@@ -5633,6 +5709,7 @@
    "FE_win_w100": "spec",
    "FE_win_w1000": "spec",
    "FE_win_w1000_lr3": "spec",
+   "FE_win_w20": "spec",
    "FE_win_w200": "spec",
    "FE_win_w50": "spec",
    "FE_win_w500": "spec"
@@ -5656,6 +5733,12 @@
    "date": "2026-11-27",
    "what": "Replaces the 26 Nov re-run plan (diverged w1000 runs again with new seeds), which does not fit before the deadline. Instead, a learning-rate check after the 252 runs: spec FE_win_w1000_lr3 = FE_win_w1000 with lr 0.00185 (0.00556 / 3), nothing else changed; CH only, seeds 10, 11, 12 (the same seeds that diverged at lr 0.00556). Read-out: how many of the 3 runs reach a NaN validation loss, and their session-2 nMAE next to FE_win_w1000 CH seeds 10-12 (median over the 3 seeds, scored as WS1). Descriptive only: n = 1 person, so no decision-rule claim; it tests whether the divergence is a learning-rate effect, not which learning rate is best at 10 s. Same code commit as the sweep (no NaN-reporting fix).",
    "seen": "196 of 252 runs finished, none scored on session 2 (validation MAE seen in train_info). 7 runs diverged: w1000 CH 10/11/12, YES 11, EG 12, HM 12 (NaN at epochs 31-79, after many finite epochs); w500 HM 11. None at w200 or shorter.",
+   "decided_by": "the user"
+  },
+  {
+   "date": "2026-12-01",
+   "what": "Extra reset arm w20 (0.2 s window): spec FE_win_w20 = FE_win_w50 with window 20, nothing else changed (FE_cell_w50_full's tuned values: 64 units, 1 layer, dropout 0.004, lr 0.00556, batch 64); seeds 10-14, the 6 study people, S1toS2: 30 runs. Descriptive only: it adds a 0.2 s point to the session-2 nMAE-by-length chart; the registered families WS1-WS3 and their comparisons are unchanged. On the results page it replaces the study's separately tuned 0.2 s window (FE_cell_w20_full), so every reset window length shown uses the 0.5 s window's hyperparameters.",
+   "seen": "all study v2, window-sweep, replication and sine results, session 2 included; FE_cell_w20_full (the 0.2 s window with its own tuned values: dropout 0.005, lr 0.00386, batch 128) already scored on session 2.",
    "decided_by": "the user"
   }
  ],

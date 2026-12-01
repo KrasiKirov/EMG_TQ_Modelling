@@ -8,8 +8,6 @@ declare module '*/window_sweep.json' { const value: unknown; export default valu
 declare module '*/replication.json' { const value: unknown; export default value; }
 declare module '*/replication-waves.json' { const value: unknown; export default value; }
 
-declare module '*/seed_weights.json' { const value: unknown; export default value; }
 
 declare module '*/raw-waves.json' { const value: unknown; export default value; }
 
-declare module '*/final_model.json' { const value: unknown; export default value; }

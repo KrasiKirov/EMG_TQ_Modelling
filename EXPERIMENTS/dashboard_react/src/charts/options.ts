@@ -53,11 +53,31 @@ export interface WaveLine {
   time?: ArrayLike<number>;
 }
 
-export function waveOption(time: number[], lines: WaveLine[], t: ChartTokens, demeaned = false, yName?: string): EOption {
+/** index of the sample in ts (ascending) closest to x */
+function nearest(ts: ArrayLike<number>, x: number): number {
+  let lo = 0, hi = ts.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ts[m] <= x) lo = m; else hi = m; }
+  return Math.abs(ts[hi] - x) < Math.abs(ts[lo] - x) ? hi : lo;
+}
+
+/** angle: the ankle angle (rad) in its own short panel under the torque, on the same time axis (the sine trials) */
+export function waveOption(time: number[], lines: WaveLine[], t: ChartTokens, demeaned = false, yName?: string,
+  angle?: { name: string; color: string; t: ArrayLike<number>; v: ArrayLike<number> }): EOption {
+  const xBase = {
+    type: 'value', min: time[0], max: time[time.length - 1],
+    axisLine: { lineStyle: { color: t.axis } }, axisTick: { show: false }, splitLine: { show: false },
+    axisLabel: { color: t.text, fontSize: 13, formatter: (v: number) => `${+v.toFixed(1)} s` },
+  };
+  const torqueAxis = valueAxis(t, { name: yName ?? (demeaned ? 'demeaned torque (Nm)' : 'voluntary torque (Nm)'), nameLocation: 'end', nameGap: 12, nameTextStyle: { color: t.textMuted, fontSize: 13, align: 'left' }, scale: true });
+  // with the angle panel both grids get the same fixed left edge, so the two time axes line up
+  const grids = angle
+    ? [{ left: 56, right: 28, top: 62, bottom: 128 }, { left: 56, right: 28, height: 64, bottom: 28 }]
+    : [{ left: 8, right: 28, top: 62, bottom: 16, containLabel: true }];
   return {
     ...base(t),
     animation: false,
-    grid: { left: 8, right: 16, top: 62, bottom: 16, containLabel: true },
+    grid: grids,
+    axisPointer: { link: [{ xAxisIndex: 'all' }] },
     legend: {
       top: 0,
       left: 0,
@@ -76,23 +96,22 @@ export function waveOption(time: number[], lines: WaveLine[], t: ChartTokens, de
         const ps: EParams[] = Array.isArray(params) ? params : [params];
         if (!ps.length) return '';
         const x = Number(ps[0].value?.[0] ?? ps[0].axisValue);
-        const rows = ps
-          .map((p) => `<tr><td>${sw(p.color, true)}</td><td>${esc(p.seriesName)}</td><td class="r"><b>${fmt(Number(p.value[1]))}</b> Nm</td></tr>`)
-          .join('');
+        // every line at its own sample nearest the cursor (the curves are sampled at different times)
+        const row = (color: string, name: string, v: number | undefined, unit: string, digits?: number) =>
+          v === undefined || !Number.isFinite(v) ? '' : `<tr><td>${sw(color, true)}</td><td>${esc(name)}</td><td class="r"><b>${fmt(v, digits)}</b> ${unit}</td></tr>`;
+        const rows = lines.map((l) => row(l.color, l.name, l.data[nearest(l.time ?? time, x)], 'Nm')).join('')
+          + (angle ? row(angle.color, angle.name, angle.v[nearest(angle.t, x)], 'rad', 3) : '');
         return `<div class="tt"><b>${fmt(x, 1)} s</b><table style="margin-top:4px">${rows}</table></div>`;
       },
     },
-    xAxis: {
-      type: 'value',
-      min: time[0],
-      max: time[time.length - 1],
-      axisLine: { lineStyle: { color: t.axis } },
-      axisTick: { show: false },
-      splitLine: { show: false },
-      axisLabel: { color: t.text, fontSize: 13, formatter: (v: number) => `${+v.toFixed(1)} s` },
-    },
-    yAxis: valueAxis(t, { name: yName ?? (demeaned ? 'demeaned torque (Nm)' : 'voluntary torque (Nm)'), nameLocation: 'end', nameGap: 12, nameTextStyle: { color: t.textMuted, fontSize: 13, align: 'left' }, scale: true }),
-    series: lines.map((l, i) => ({
+    xAxis: angle
+      ? [{ ...xBase, gridIndex: 0, axisLabel: { show: false } }, { ...xBase, gridIndex: 1 }]
+      : xBase,
+    yAxis: angle
+      ? [{ ...torqueAxis, gridIndex: 0 },
+         { ...valueAxis(t, { name: 'ankle angle (rad)', nameLocation: 'end', nameGap: 8, nameTextStyle: { color: t.textMuted, fontSize: 13, align: 'left' }, scale: true, splitNumber: 2 }), gridIndex: 1 }]
+      : torqueAxis,
+    series: [...lines.map((l, i) => ({
       type: 'line',
       name: l.name,
       showSymbol: false,
@@ -104,5 +123,10 @@ export function waveOption(time: number[], lines: WaveLine[], t: ChartTokens, de
       emphasis: { focus: 'none', lineStyle: { width: l.width } },
       data: Array.from(l.data, (v, j) => [l.time ? l.time[j] : time[j], Number.isFinite(v) ? Math.round(v * 100) / 100 : null]),
     })),
+    ...(angle ? [{
+      type: 'line', name: angle.name, xAxisIndex: 1, yAxisIndex: 1, showSymbol: false,
+      lineStyle: { color: angle.color, width: 1.6 }, itemStyle: { color: angle.color }, emphasis: { focus: 'none' },
+      data: Array.from(angle.v, (v, j) => [angle.t[j], Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null]),
+    }] : [])],
   };
 }

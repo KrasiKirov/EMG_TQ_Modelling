@@ -102,5 +102,13 @@
   "why": "The user chose to present both. On session 2 the 0.5 s window has the lowest median nMAE of the ten window settings (0.040, 0.98 Nm) and is the most consistently lowest; it needs only the last 0.5 s of EMG and carries no state through the trial. A0, the session-1 pick, is within 0.01 Nm (0.99 Nm); head to head on all 8 people the two are within the study's 5 % (A0 -1.7 % at the median, 0.5 s window lower for 3 of 8 people; sign-flip p 0.57), and A0 trains in about half the time. The 0.5 s window was picked after session 2 was seen, so its session-2 score is not a clean test score; the page says so.",
   "runs_affected": "none run, re-run or re-scored",
   "results_seen": "all study v2, window-sweep, replication and sine results, including session 2"
+ },
+ {
+  "date": "2026-11-30",
+  "commit": "the commit that adds this entry",
+  "what": "Withdraws the previous entry (two final models): no model is named final. The carried 2 s model A0 (FE_A0; RP_A0 for the new subjects) and the 0.5 s reset window (FE_cell_w50_full; RP_w50) are both kept, with no '(final)' label on either, and are evaluated on the new subjects and the raw torque predictions. The Final models tab is removed from the page, with its head to head on all 8 people, R² by position comparison and window-sweep ranking; a note at the bottom of the Window length tab says why both are kept. EXPERIMENTS/analysis/final_model.py is unchanged; the page no longer reads its output.",
+  "why": "The user chose to keep both without naming one final. A0 had the lowest session-1 validation error of every window length (0.0196 nMAE; 0.5 s window 0.0208); on session 2 the 0.5 s window had the lowest median nMAE in the window sweep (0.040 against 0.042 for A0; the mean over the 6 people is 0.0417 against 0.0410). Neither is clearly better, so both go on to the new subjects and the raw predictions.",
+  "runs_affected": "none run, re-run or re-scored",
+  "results_seen": "all study v2, window-sweep, replication and sine results, including session 2"
  }
 ]

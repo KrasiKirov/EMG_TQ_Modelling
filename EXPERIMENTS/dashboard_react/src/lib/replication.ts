@@ -1,6 +1,5 @@
 // The replication with the new people (src/data/replication.json, written by EXPERIMENTS/analysis/replication.py).
 import raw from '../data/replication.json';
-import { pct } from './windowSweep';
 import { settingOf } from './v2';
 import { median } from './stats';
 
@@ -36,59 +35,25 @@ export interface Replication {
 type Num = number | null;
 export const REP = raw as unknown as Replication;
 
-const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-
-/** the note under the per-person table: n people, and how often an all-agree rule is met by chance (2^(1-n)) */
-export function chanceNote(n: number): string {
-  const d = 2 ** (n - 1);
-  const often = d === 1 ? 'every time' : d === 2 ? 'half the time' : `1 time in ${d}`;
-  return `With ${n} people this is ${WORDS[n] ?? n} cases, not a test: the study's all-agree rule would be met by chance ${often}.`;
-}
-
 export interface ReplicationRow {
   person: string;
-  /** the final model (carried, 2 s window): median session-2 nMAE, in Nm, and its range over seeds */
-  fin: number; finNm: number; finSeeds: [number, number];
-  /** the runner-up's (0.5 s window) median session-2 nMAE */
-  other: number;
-  /** the final model against the runner-up (%), and the lowest and highest change seed by seed (log of the carried run
-   * over the 0.5 s window's run with the same seed) */
-  effect: number; seedRange: [number, number];
+  /** median over seeds of session-2 nMAE on the samples both models predict, and the same in Nm */
+  carried: number; reset: number; carriedNm: number; resetNm: number;
 }
 
-/** one row per new person: the final model's median session-2 nMAE and its seed range, the runner-up's, and the change */
+/** one row per new subject: each model's median session-2 nMAE and MAE */
 export function replicationRows(): ReplicationRow[] {
-  return REP.people.map((person) => {
-    const bySeed = REP.comparison.per_person[person];
-    const seeds = Object.values(bySeed);
-    const fin = REP.a0.median_nmae[person];
-    // each seed against the same seed of the 0.5 s window (comparison.seed_range holds each carried seed against the
-    // 0.5 s window's median instead, which shows only the carried model's spread)
-    const otherBySeed = REP.comparison.comparator_per_person[person];
-    const paired = Object.entries(bySeed).filter(([s]) => otherBySeed[s] !== undefined).map(([s, v]) => Math.log(v / otherBySeed[s]));
-    return {
-      person, fin, finNm: fin * REP.scale[person], finSeeds: [Math.min(...seeds), Math.max(...seeds)],
-      other: median(Object.values(otherBySeed)),
-      effect: (Math.exp(REP.comparison.effects[person]) - 1) * 100,
-      seedRange: [Math.min(...paired), Math.max(...paired)],
-    };
-  });
-}
-
-/** one line under the table: the decision, the median change of the carried model against the 0.5 s window, and how many people had it lower */
-export function outcomeText(): string {
   const c = REP.comparison;
-  const n = REP.people.length;
-  const lower = REP.people.filter((p) => c.effects[p] < 0).length;
-  const small = Math.abs(c.effect) < REP.min_effect
-    ? `, smaller than the ${Math.round(REP.min_effect * 100)} % the study counts as a real difference` : '';
-  return `Result: ${c.decision}. The median change is ${pct(c.effect)}${small}, and the carried model had the lower error for ${lower} of ${n} people.`;
+  return REP.people.map((person) => {
+    const carried = median(Object.values(c.per_person[person])), reset = median(Object.values(c.comparator_per_person[person]));
+    return { person, carried, reset, carriedNm: carried * REP.scale[person], resetNm: reset * REP.scale[person] };
+  });
 }
 
 /** the two replication settings, as the Runs tab's filters name them (state, window) and the setting's name */
 export const REP_SETTINGS = [
-  { spec: 'RP_w50', state: 'reset', window: '0.5 s', title: 'reset, 0.5 s window (final)' },
-  { spec: 'RP_A0', state: 'carried', window: '2 s', title: 'carried, 2 s window (final)' },
+  { spec: 'RP_w50', state: 'reset', window: '0.5 s', title: 'reset, 0.5 s window' },
+  { spec: 'RP_A0', state: 'carried', window: '2 s', title: 'carried, 2 s window' },
 ];
 
 /** "64 units × 1 layer": the network of a replication spec, read from the main-study spec it copies unchanged */

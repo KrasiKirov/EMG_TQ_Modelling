@@ -1,9 +1,7 @@
 """
 Run many jobs in parallel on the CPU (one process per job, 1 thread each).
-A job whose result JSON already exists is skipped only if the stored config equals the spec's current config;
-if the spec changed since, the queue stops with ConfigMismatch instead of silently keeping old results.
---force trains every job again, overwriting existing results (whatever config they were made with).
-The queue can be stopped and relaunched safely. Each job's console output goes to EXPERIMENTS/logs/.
+Every listed job is trained, overwriting any existing result; a relaunched queue starts again from the first job.
+Each job's console output goes to EXPERIMENTS/logs/.
 
     python -m EXPERIMENTS.pipeline.run_queue --exps FE_A0 FE_A2 \
         --subjects YES JM --seeds 0 1 --workers 13
@@ -17,30 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from EXPERIMENTS.paths import LOGS, ROOT
 from EXPERIMENTS.pipeline.run import results_root
-from EXPERIMENTS.pipeline.settings import BASE, DIRECTION as D, load_config, strip_retired
-
-
-class ConfigMismatch(RuntimeError):
-    """A saved result was produced with a different config than the spec now asks for."""
-
-
-def is_done(json_path, cfg):
-    """True if json_path exists and was produced with `cfg`; raise ConfigMismatch if it exists with another config.
-    Keys missing from the stored config are taken from BASE (results saved before a default was added); retired
-    settings are ignored."""
-    json_path = str(json_path)
-    if not os.path.exists(json_path):
-        return False
-    with open(json_path, encoding='utf-8') as f:
-        stored = dict(BASE, **(json.load(f).get('config') or {}))
-    stored = strip_retired(stored)
-    want = json.loads(json.dumps(cfg))
-    stored = json.loads(json.dumps(stored))
-    if stored != want:
-        diff = sorted(k for k in set(stored) | set(want) if stored.get(k) != want.get(k))
-        raise ConfigMismatch(f'{json_path}: stored config differs from the spec in {diff}; '
-                             'use --force to train it again, or give the changed spec a new id')
-    return True
+from EXPERIMENTS.pipeline.settings import DIRECTION as D
 
 
 def main(argv=None):
@@ -53,8 +28,6 @@ def main(argv=None):
                     help='JSON list of [exp, subject, direction, seed] in priority order (added before --exps jobs); direction must be S1toS2')
     ap.add_argument('--skip-file', default=None,
                     help='JSON list of [exp, subject, direction, seed] currently running elsewhere (not launched again)')
-    ap.add_argument('--force', action='store_true',
-                    help='train every job again, overwriting existing results')
     a = ap.parse_args(argv)
     py = sys.executable
     jobs = []
@@ -78,13 +51,9 @@ def main(argv=None):
         with open(a.skip_file, encoding='utf-8') as f:
             skip = {f'{e}__{s_}__{d}__s{seed}' for e, s_, d, seed in json.load(f)}
     seen, todo = set(), []
-    cfgs = {}
     for j in jobs:
-        res, _, name, exp = j
-        if exp not in cfgs:
-            cfgs[exp] = load_config(exp)[1]
-        done = False if a.force else is_done(res, cfgs[exp])
-        if not done and name not in skip and name not in seen:
+        name = j[2]
+        if name not in skip and name not in seen:
             seen.add(name)
             todo.append(j)
     print(f'{len(jobs)} jobs, {len(todo)} to run, {a.workers} workers', flush=True)

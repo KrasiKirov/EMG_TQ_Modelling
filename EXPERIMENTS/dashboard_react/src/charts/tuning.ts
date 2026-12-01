@@ -8,7 +8,7 @@ const axis = (t: ChartTokens) => ({
   nameTextStyle: { color: t.textMuted, fontSize: 13 },
 });
 const tooltip = (t: ChartTokens) => ({ trigger: 'item', confine: true, backgroundColor: t.tooltipBg, borderColor: t.tooltipBorder, textStyle: { color: t.text, fontSize: 13 } });
-/** one tuning run's session-1 validation nMAE per person, next to the 0.5 s window's configuration */
+/** one tuning run's session-1 validation nMAE per person, next to the chosen configuration */
 export function personValOption(people: string[], run: Record<string, number>, ref: Record<string, number> | null, names: [string, string], t: ChartTokens): EOption {
   const bar = (name: string, v: Record<string, number>, color: string) => ({ type: 'bar', name, barMaxWidth: 22, itemStyle: { color }, data: people.map((p) => v[p] ?? null) });
   return {

@@ -103,13 +103,6 @@ export function pickFor(current: string, key: string, value: string): string {
   return matching(fixed)[0].id;
 }
 
-/** the filters that differ between two settings, as "label: old → new" */
-export function changedParams(from: string, to: string, except: string): string[] {
-  const a = entry(from), b = entry(to);
-  return PARAMS.filter((p) => p.key !== except && a.params[p.key] !== b.params[p.key])
-    .map((p) => `${p.label}: ${a.params[p.key]} → ${b.params[p.key]}`);
-}
-
 /** every number of seeds per person that any setting's runs have */
 export const allSeedCounts = (): number[] => Object.entries(D.final).filter(([id]) => pickable(id)).flatMap(([, f]) => Object.values(f).map((x) => x.seeds.length));
 
@@ -133,7 +126,7 @@ export function timesOf(id: string): { people: PersonTimes[]; definition: string
       .map(([sd, v]) => [Number(sd), v] as const).sort((a, b) => a[0] - b[0]);
     return { subj: p.subj, seeds: t.map((x) => x[0]), seconds: t.map((x) => x[1]) };
   }).filter((p) => p.seeds.length);
-  return { people, definition: 'model training only, for one person and one seed' };
+  return { people, definition: 'model training only, for one subject and one seed' };
 }
 
 // ── A0's cell winner is shown as A0 ──────────────────────────────────────────

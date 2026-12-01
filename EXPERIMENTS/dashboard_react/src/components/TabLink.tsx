@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 
 /** the page's tabs, by the #page=… value App reads ('sweep' is not a tab: it opens the Window length tab, at its top) */
-export type TabId = 'tuning' | 'runs' | 'sweep' | 'people' | 'final' | 'raw';
+export type TabId = 'tuning' | 'runs' | 'sweep' | 'people' | 'raw';
 
 const NAME: Record<TabId, string> = {
   tuning: 'Hyperparameter tuning', runs: 'Window length', sweep: 'window sweep',
-  people: 'New subjects', final: 'Final models', raw: 'Raw torque prediction results',
+  people: 'New subjects', raw: 'Torque prediction results',
 };
 
 /** a link that opens another tab of the page (App switches on the hash change); `setting` opens the Window length

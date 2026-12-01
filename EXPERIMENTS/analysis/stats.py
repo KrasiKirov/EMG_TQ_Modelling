@@ -1,4 +1,5 @@
-"""Statistics of study v2 (decision D9): the nMAE scale, per-person effects, a descriptive t-interval and the decision rule.
+"""Statistics of study v2 (decision D9): the nMAE scale, per-position scores of a run, per-person effects, a
+descriptive t-interval and the decision rule.
 
 Effect of an arm for one person = log(median nMAE of the arm over its seeds / median nMAE of the comparator).
 "Differs" only when all people agree in sign and the absolute median effect is at least log(1 + min_effect);
@@ -16,6 +17,29 @@ def person_scale(y_measured) -> float:
     """Normalising scale of one person and target: 99th percentile of |measured target| (never a prediction)."""
     return float(np.percentile(np.abs(np.asarray(y_measured, float)), 99))
 
+
+
+def trial_order(z) -> list[tuple[float, int]]:
+    """A run's positions as (angle rounded to 3 decimals, trial), in the page's order: ascending angle, then trial
+    (two trials at one angle stay apart)."""
+    tr = np.asarray(z['trial'])
+    ang = np.asarray(z['angle'], float) if 'angle' in z else tr.astype(float)
+    return sorted((round(float(ang[tr == i][0]), 3), int(i)) for i in np.unique(tr))
+
+
+def position_scores(z, scored, scale: float) -> list[tuple[float, int, float, float, float | None, float]]:
+    """One run's scores per position on the ``scored`` samples, in ``trial_order``: (angle, trial, MAE (Nm),
+    MAE / scale, R² or None when the target is constant, peak |measured target|)."""
+    y, yp, tr = (np.asarray(z[k], float) for k in ('y_own_target', 'y_pred', 'trial'))
+    rows = []
+    for a, i in trial_order(z):
+        m = scored & (tr == i)
+        err, ym = yp[m] - y[m], y[m]
+        sst = float(np.sum((ym - ym.mean()) ** 2))
+        mae = float(np.mean(np.abs(err)))
+        rows.append((a, i, mae, mae / scale, 1 - float(np.sum(err ** 2)) / sst if sst > 0 else None,
+                     float(np.max(np.abs(ym)))))
+    return rows
 
 def person_effects(arm: dict[str, dict[int, float]], ref: dict[str, dict[int, float]]) -> dict[str, float]:
     """{person: log(median_seeds(arm) / median_seeds(ref))} for the people both have."""

@@ -1,13 +1,13 @@
 // The hyperparameter tuning tab: each candidate's tuning runs (session-1 validation), the filters that pick one,
 // and its final values. Everything comes from the page data through lib/v2.ts.
-import { chosenConfig, CONFIRM, settingOf, tuningRuns, type TuningRun } from './results';
+import { chosenConfig, CONFIRM, settingOf, tuningRuns, type TuningRun } from './v2';
 
 export { settingOf };
 
-/** the two final models the tab can show: their tuning cell and their final setting */
+/** the two models the tab can show, the reset window first (the tab opens on it): their tuning cell and their final setting */
 export const MODELS = {
-  reset: { cell: 'w50_full', setting: 'FE_cell_w50_full', label: 'Reset 0.5 s window', kind: 'Reset window', name: '0.5 s window' },
-  carried: { cell: 'carry_2s', setting: 'FE_A0', label: 'Carried state, 2 s window', kind: 'Carried state', name: 'carried model' },
+  reset: { cell: 'w50_full', setting: 'FE_cell_w50_full', label: '0.5 s reset window', name: '0.5 s reset window' },
+  carried: { cell: 'carry_2s', setting: 'FE_A0', label: 'Carried 2 s model', name: 'carried 2 s model' },
 } as const;
 export type ModelKey = keyof typeof MODELS;
 

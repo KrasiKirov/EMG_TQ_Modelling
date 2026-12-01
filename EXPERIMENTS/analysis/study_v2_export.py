@@ -34,10 +34,11 @@ from EXPERIMENTS.analysis import common as CM, confirm as CF
 from EXPERIMENTS.pipeline import spec as SPEC
 from EXPERIMENTS.paths import DASH_DATA, RESULTS_V2
 from EXPERIMENTS.protocol import protocol as PT
-from EXPERIMENTS.tuning import select as SEL, window_sweep as WS
+from EXPERIMENTS.tuning import select as SEL
+from EXPERIMENTS.analysis import window_sweep as WSA
+from EXPERIMENTS.analysis.stats import position_scores, trial_order
 
 OUT = DASH_DATA / 'study_v2.json'
-RUNNER_UP_CELL = 'w50_full'      # the 0.5 s window's tuning cell: a final model, with A0 (analysis/final_model.py)
 SIZE_BUDGET = 12_000_000
 SEED_RE = re.compile(r'^seed(\d+)\.json$')
 NET = ('units', 'layers', 'dropout', 'lr', 'batch')
@@ -128,10 +129,7 @@ def _title(kind: str, st: dict, cell: str | None = None) -> str:
         what = f"carried state, {st['chunk_s']:g} s window"
     else:
         what = f"{st['window_s']:g} s window"
-    if kind == 'A0':
-        return f'{what} (final)'
-    # the 0.5 s window: the other final model (analysis/final_model.py)
-    return f'{what} (final)' if kind == 'cell' and cell == RUNNER_UP_CELL else what
+    return what
 
 
 def _setting(e: str, ch: dict, kind: str, cell: str | None) -> dict:
@@ -150,7 +148,7 @@ def sweep_arms(rd: Path, people) -> dict[str, list[tuple[str, int]]]:
     """The window sweep's arms whose runs all exist, by page id: the 0.5 s window is FE_cell_w50_full (its own seeds
     plus FE_win_w50's), each other arm its FE_win_ spec. The 2 s chunk arm is A0, already a setting."""
     out = {}
-    for arm, lst in WS.sources().items():
+    for arm, lst in WSA.sources().items():          # the registered arms and the extra 0.2 s window
         if arm == 'carry200':
             continue
         if all((rd / e / p / SEL.DIRECTION / f'seed{s}.npz').exists() for e, s in lst for p in people):
@@ -185,25 +183,9 @@ def settings(rd: Path, protocol: dict, choice: dict) -> dict:
     return out
 
 
-def trial_order(z) -> list[tuple[float, int]]:
-    """A run's positions as (angle rounded to 3 decimals, trial), in the page's order: ascending angle, then trial
-    (two trials at one angle stay apart)."""
-    tr = np.asarray(z['trial'])
-    ang = np.asarray(z['angle'], float) if 'angle' in z else tr.astype(float)
-    return sorted((round(float(ang[tr == i][0]), 3), int(i)) for i in np.unique(tr))
-
-
 def _add(out: dict, pid: str, p: str, s: int, js: dict, z, scored, scale: float):
     """One run's per-position scores on the ``scored`` samples, appended to ``out[pid][p]``."""
-    y, yp, tr = (np.asarray(z[k], float) for k in ('y_own_target', 'y_pred', 'trial'))
-    rows = []
-    for a, i in trial_order(z):
-        m = scored & (tr == i)
-        err, ym = yp[m] - y[m], y[m]
-        sst = float(np.sum((ym - ym.mean()) ** 2))
-        mae = float(np.mean(np.abs(err)))
-        rows.append((a, i, mae, mae / scale, 1 - float(np.sum(err ** 2)) / sst if sst > 0 else None,
-                     float(np.max(np.abs(ym)))))
+    rows = position_scores(z, scored, scale)
     f = out.setdefault(pid, {}).setdefault(p, {'positions': [r[0] for r in rows], '_trials': [r[1] for r in rows],
                                                'seeds': [], 'mae': [[] for _ in rows], 'nmae': [[] for _ in rows],
                                                'r2': [[] for _ in rows], 'peak': [r[5] for r in rows],

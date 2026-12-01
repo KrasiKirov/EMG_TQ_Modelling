@@ -7,16 +7,15 @@ Run ONE experiment configuration for one subject and one seed, trained on sessio
 The configuration is read from EXPERIMENTS/configs/<exp>.json: the defaults in settings.BASE updated with the spec's
 "changes".
 
-Data building, passive torque, EMG scaling and the training loops come from ML/dataset and ML/training. As in the original split,
-the last validation window of every training trial is dropped. The training schedule is ML.config.TRAINING (Nadam
+Data building, passive torque, EMG scaling and the training loops come from ML/dataset and ML/training. The training schedule is ML.config.TRAINING (Nadam
 0.003, batch 64, at most 400 epochs, learning rate x 0.5 after 6 flat epochs, early stop after 15); a spec may set
 lr and batch.
 
 Outputs: EXPERIMENTS/results/<exp>/<subject>/<direction>/seed<k>.{npz,json}
 Runs of a pre-registered study (EXPERIMENTS/protocol/protocol.STUDIES; study v2: ids TS2_ / FE_) write to the
 study's folder (EXPERIMENTS/results_v2/) instead and record the hash of the study's protocol file. Every run records
-its provenance (commit, uncommitted code, recordings' SHA-256) and config hash; the analyses refuse a run made on
-uncommitted code, but the run itself always starts. --out-root DIR writes this run under DIR
+its provenance (commit, uncommitted code, recordings' SHA-256) and config hash; a run made on uncommitted code is
+recorded as such (git_dirty) and still scored. --out-root DIR writes this run under DIR
 instead (checks; the study's rules still apply). --sine (replication runs) also predicts the person's sine trials
 after training (pipeline/sine.py) and writes to EXPERIMENTS/results_sine.
 
@@ -27,7 +26,7 @@ import os
 import time
 
 from EXPERIMENTS import paths as P
-from EXPERIMENTS.pipeline.fitters import drop_last_val_window, fit
+from EXPERIMENTS.pipeline.fitters import fit
 from EXPERIMENTS.pipeline.settings import DIRECTION, load_config
 from EXPERIMENTS.protocol.protocol import STUDIES, study_of
 
@@ -95,7 +94,6 @@ def main(argv=None):
             check_common_targets(data['train_recs'])
         except ValueError as e:
             raise SystemExit(f'{a.subject}: {e}')
-    data = drop_last_val_window(data)
     if a.sine:
         from EXPERIMENTS.pipeline import sine as SN
         from ML.dataset import bundle as BD

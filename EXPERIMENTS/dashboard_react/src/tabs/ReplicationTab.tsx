@@ -1,22 +1,16 @@
 import { useState } from 'react';
-import { Accordion, Select, Stack, Text, Title } from '@mantine/core';
+import { Accordion, Code, Select, Stack, Text, Title } from '@mantine/core';
 import { TabLink } from '../components/TabLink';
-import { DataTable, Note, SectionCard, type Column } from '../components/common';
-import { EChart } from '../components/EChart';
-import { seedsOption } from '../charts/replication';
-import { REP, REP_SETTINGS, chanceNote, outcomeText, repNetText, repRunsOf, repTimesOf, replicationRows, type ReplicationRow } from '../lib/replication';
+import { DataTable, SectionCard, type Column } from '../components/common';
+import { REP, REP_SETTINGS, repNetText, repRunsOf, repTimesOf, replicationRows, type ReplicationRow } from '../lib/replication';
 import { personScore } from '../lib/score';
 import { median } from '../lib/stats';
 import { fmt } from '../lib/format';
-import { pct } from '../lib/windowSweep';
-import { useView } from '../state';
 import { AllPeople, Cmd, RunTimeCard } from './StudyTab';
-import { CODE_REPO, RUNS_REPO } from '../content/repos';
 import { SineSection } from './Sine';
 import { SINE } from '../lib/sine';
 
 const f4 = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(4) : '–');
-const range = (r: [number, number]) => `${f4(r[0])} to ${f4(r[1])}`;
 const seedText = (s: number[]) => `${s.length} seeds (${Math.min(...s)}–${Math.max(...s)})`;
 
 /** the new people (KDN, KLL), laid out like the Runs tab: one filter picks the carried model or the 0.5 s window; every section shows
@@ -31,24 +25,23 @@ export function ReplicationTab() {
       <div className="page-heading">
         <Title order={2}>New subjects</Title>
         <Text size="sm" c="dimmed" data-testid="people-heading">
-          {REP.people.length} new subjects ({REP.people.join(', ')}) ran both final models, each trained on the person's session 1 and tested on session 2:
-          the 0.5 s reset window, which had the lowest session-2 error in the window sweep, and the carried 2 s model, the
-          session-1 pick. First the isometric trials (the ankle held at fixed angles, as in training), then the dynamic
-          trials (the ankle moving in a slow sine). The Setting filter picks the model for both. MDR and MM had no EMG, and OH had no passive values.
-          Their measured and predicted torque at every fixed position is on the <TabLink to="raw" /> tab.
+          The carried 2 s model and the 0.5 s reset window on {REP.people.length} new subjects ({REP.people.join(', ')}), each trained
+          on the subject's session 1 and tested on session 2: first on isometric trials, then on dynamic
+          trials. Pick the model with the Setting filter. MDR and MM (no EMG) and OH (no
+          passive values) were left out. Measured and predicted torque at every position is on the <TabLink to="raw" /> tab.
         </Text>
       </div>
+      <Comparison />
       <div className="filters" data-testid="people-filters">
         <Select label="Setting" aria-label="Setting" w={300} value={spec} allowDeselect={false}
           data={REP_SETTINGS.map((x) => ({ value: x.spec, label: x.title }))} onChange={(v) => v && setSpec(v)} />
         <Text size="sm" mt={6} data-testid="people-setting">
-          Showing: <b>{cur.title}</b>{repNetText(spec) && ` · ${repNetText(spec)}`} · {people.length} people · {seedText(REP.seeds)} per person
+          Showing: <b>{cur.title}</b>{repNetText(spec) && ` · ${repNetText(spec)}`} · {people.length} subjects · {seedText(REP.seeds)} per subject
           {' '}· median session-2 error <b>{fmt(median(people.map((p) => personScore(p, 'nmae'))), 3)} nMAE</b> ({fmt(median(people.map((p) => personScore(p, 'mae'))), 2)} Nm)
         </Text>
       </div>
       <AllPeople people={people} m="nmae" from={from} order={REP.people} />
       <AllPeople people={people} m="r2" order={REP.people} />
-      <Comparison />
       {SINE ? <SineSection sine={SINE} spec={spec} title={cur.title} /> : <Text size="sm" c="dimmed">No sine results yet.</Text>}
       <Reproduce spec={spec} />
       <Accordion variant="contained" data-testid="people-details">
@@ -61,31 +54,19 @@ export function ReplicationTab() {
   );
 }
 
-/** the final (carried) model against the 0.5 s window per person: the decision, each seed's score and the change */
+/** the carried model and the 0.5 s reset window side by side, subject by subject: the medians over seeds */
 function Comparison() {
-  const { tokens } = useView();
   const rows = replicationRows();
+  const both = (v: number, nm: number) => `${f4(v)} (${nm.toFixed(2)} Nm)`;
   const cols: Column<ReplicationRow>[] = [
-    { key: 'person', label: 'Person', render: (r) => r.person },
-    { key: 'fin', label: 'Carried: median nMAE', align: 'right', render: (r) => f4(r.fin), sort: (r) => r.fin },
-    { key: 'nm', label: 'Carried: median MAE (Nm)', align: 'right', render: (r) => r.finNm.toFixed(2), sort: (r) => r.finNm },
-    { key: 'seeds', label: `Carried: over ${REP.seeds.length} seeds`, align: 'right', render: (r) => range(r.finSeeds) },
-    { key: 'other', label: '0.5 s: median nMAE', align: 'right', render: (r) => f4(r.other), sort: (r) => r.other },
-    { key: 'effect', label: 'Carried vs 0.5 s', align: 'right', render: (r) => pct(Math.log1p(r.effect / 100)), sort: (r) => r.effect },
-    { key: 'range', label: 'Change seed by seed (lowest to highest)', align: 'right', render: (r) => `${pct(r.seedRange[0])} to ${pct(r.seedRange[1])}` },
+    { key: 'person', label: 'Subject', render: (r) => r.person },
+    { key: 'carried', label: 'Carried 2 s model, nMAE', align: 'right', render: (r) => both(r.carried, r.carriedNm), sort: (r) => r.carried },
+    { key: 'reset', label: '0.5 s reset window, nMAE', align: 'right', render: (r) => both(r.reset, r.resetNm), sort: (r) => r.reset },
   ];
   return (
-    <SectionCard testId="people-replication" title="The carried model against the 0.5 s window"
-      description={<>{REP.seeds.length} seeds ({Math.min(...REP.seeds)}–{Math.max(...REP.seeds)}), scored on the samples both predict. Change = the carried model against the 0.5 s window: the median over seeds of each, and each seed against the same seed of the other model. The <TabLink to="final" /> tab tests the two on all 8 people.</>}>
+    <SectionCard testId="people-replication" title="The carried model against the 0.5 s reset window">
       <Stack gap="sm">
-        <Text size="sm" fw={600} data-testid="people-outcome">{outcomeText()}</Text>
-        <div>
-          <Text size="md" fw={600} mb={4}>Session-2 nMAE per seed</Text>
-          <Text size="sm" c="dimmed" mb={4}>Dots: each seed; bar: the median of the {REP.seeds.length} seeds.</Text>
-          <EChart label="Session-2 nMAE per seed, the carried model and the 0.5 s window, per new person" height={300} option={seedsOption(tokens)} />
-        </div>
-        <DataTable columns={cols} rows={rows} rowKey={(r) => r.person} rowTestId={(r) => `people-row-${r.person}`} dense minWidth={820} />
-        <Note>{chanceNote(REP.people.length)}</Note>
+        <DataTable columns={cols} rows={rows} rowKey={(r) => r.person} rowTestId={(r) => `people-row-${r.person}`} dense minWidth={620} />
       </Stack>
     </SectionCard>
   );
@@ -97,12 +78,12 @@ function Reproduce({ spec }: { spec: string }) {
   const seeds = REP.seeds.join(' ');
   return (
     <SectionCard testId="people-reproduce" title="How to reproduce this setting"
-      description={`The commands below re-run this setting from the repository root, on the code its runs were made with: each run's JSON records which version, and that code is in the fork ${RUNS_REPO} (${CODE_REPO} holds today's code only).`}>
+      description="Run the commands below from the repository root.">
       <Stack gap="md">
-        <Text size="sm">The recordings are not in git: point EMG_DATA_DIR at the folder holding them. The queue skips runs whose results already exist, so move the existing results away first.</Text>
+        <Text size="sm">The .flb recordings go in <Code>data/subjects/</Code> at the repository root.</Text>
         <Cmd label="Every run of this setting" cmd={`.venv/bin/python -m EXPERIMENTS.pipeline.run_queue --exps ${spec} --subjects ${subjects} --seeds ${seeds} --workers 6`} />
-        <Cmd label="One run (one person, one seed)" cmd={`.venv/bin/python -m EXPERIMENTS.pipeline.run --exp ${spec} --subject ${REP.people[0]} --seed ${REP.seeds[0]}`} />
-        <Cmd label="Then update this page (back on main)" cmd="git checkout main && .venv/bin/python -m EXPERIMENTS.analysis.build_dashboard" />
+        <Cmd label="One run (one subject, one seed)" cmd={`.venv/bin/python -m EXPERIMENTS.pipeline.run --exp ${spec} --subject ${REP.people[0]} --seed ${REP.seeds[0]}`} />
+        <Cmd label="Then update this page" cmd=".venv/bin/python -m EXPERIMENTS.analysis.build_dashboard" />
       </Stack>
     </SectionCard>
   );

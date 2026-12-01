@@ -1,10 +1,11 @@
-// Chart of the raw results tab: one score against ankle position, both final models.
+// Chart of the raw results tab: one score against ankle position, the carried 2 s model and the 0.5 s window.
 import type { EOption } from '../components/EChart';
 import type { ChartTokens } from '../theme';
 import { median } from '../lib/stats';
 import { posLabel } from '../lib/format';
 
-export interface PositionSeries { name: string; color: string; positions: number[]; values: number[][] }
+/** values: per position, one score per seed; nm: the same seeds' MAE in Nm, shown in the tooltip */
+export interface PositionSeries { name: string; color: string; positions: number[]; values: number[][]; nm?: number[][] }
 
 const axis = (t: ChartTokens) => ({
   axisLine: { lineStyle: { color: t.axis } }, axisTick: { lineStyle: { color: t.axis } },
@@ -22,7 +23,9 @@ export function positionOption(series: PositionSeries[], yName: string, digits: 
       itemStyle: { color: s.color, borderColor: t.surface, borderWidth: 1.5 },
       data: s.values.map((v, k) => {
         const xs = finite(v);
-        return { value: [k + dx(i), xs.length ? median(xs) : NaN], lo: Math.min(...xs), hi: Math.max(...xs), n: xs.length };
+        const nm = finite(s.nm?.[k] ?? []);
+        return { value: [k + dx(i), xs.length ? median(xs) : NaN], lo: Math.min(...xs), hi: Math.max(...xs), n: xs.length,
+          nm: nm.length ? median(nm) : undefined };
       }) },
     { type: 'custom', name: s.name, z: 3, silent: true, encode: { x: 0, y: [1, 2] },
       data: s.values.map((v, k) => { const xs = finite(v); return xs.length > 1 ? [k + dx(i), Math.min(...xs), Math.max(...xs)] : null; })
@@ -39,20 +42,21 @@ export function positionOption(series: PositionSeries[], yName: string, digits: 
   ]);
   return {
     animation: false,
-    grid: { left: 8, right: 12, top: 84, bottom: 40, containLabel: true },
-    legend: { top: 0, left: 0, data: series.map((s) => s.name), textStyle: { color: t.text, fontSize: 12 }, itemGap: 12 },
+    grid: { left: 8, right: 12, top: 56, bottom: 40, containLabel: true },
+    legend: { top: 0, left: 0, data: series.map((s) => s.name), textStyle: { color: t.text, fontSize: 13 }, itemGap: 18 },
     tooltip: {
       trigger: 'item', backgroundColor: t.tooltipBg, borderColor: t.tooltipBorder, textStyle: { color: t.text, fontSize: 13 },
-      formatter: (p: { seriesName: string; data: { value: number[]; lo: number; hi: number; n: number } }) => {
+      formatter: (p: { seriesName: string; data: { value: number[]; lo: number; hi: number; n: number; nm?: number } }) => {
         const k = Math.round(p.data.value[0]);
         return `${p.seriesName} · ${posLabel(positions[k], 3)} rad<br/>median over ${p.data.n} seeds: <b>${p.data.value[1].toFixed(digits)}</b>`
+          + (p.data.nm !== undefined ? ` (${p.data.nm.toFixed(2)} Nm)` : '')
           + (p.data.n > 1 ? `<br/>seeds: ${p.data.lo.toFixed(digits)} to ${p.data.hi.toFixed(digits)}` : '');
       },
     },
     xAxis: { type: 'value', min: -0.5, max: positions.length - 0.5, name: 'ankle position (rad)', nameLocation: 'middle', nameGap: 28, ...axis(t),
       splitLine: { show: false },
       axisTick: { lineStyle: { color: t.axis }, customValues: positions.map((_, k) => k) },
-      axisLabel: { color: t.text, fontSize: 11, customValues: positions.map((_, k) => k), formatter: (v: number) => (positions[v] === undefined ? '' : posLabel(positions[v], 2)) } },
+      axisLabel: { color: t.text, fontSize: 12, customValues: positions.map((_, k) => k), formatter: (v: number) => (positions[v] === undefined ? '' : posLabel(positions[v], 2)) } },
     yAxis: { type: 'value', name: yName, nameLocation: 'end', nameGap: 12, scale: true, ...axis(t),
       nameTextStyle: { color: t.textMuted, fontSize: 13, align: 'left' } },
     series: out,

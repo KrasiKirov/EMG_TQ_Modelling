@@ -1,14 +1,14 @@
-// The raw results tab: both final models' scores and torque curves at every position, for all 8 people
+// The raw results tab: the carried 2 s model's and the 0.5 s window's scores and torque curves at every position, for all 8 people
 // (curves written by EXPERIMENTS/analysis/raw_waves.py, scores from the study's and the replication's page data).
 import raw from '../data/raw-waves.json';
 import { makeWaves, type WaveData } from './studyWaves';
-import { runsOf, type PersonRuns } from './results';
+import { runsOf, type PersonRuns } from './v2';
 import { repRunsOf, REP } from './replication';
 
-/** the two final models, the 0.5 s window first: their key in raw-waves.json and their setting in the study and in the replication */
+/** the 0.5 s reset window first, then the carried 2 s model: their key in raw-waves.json and their setting in the study and in the replication */
 export const RAW_MODELS = [
-  { key: 'reset', name: 'reset, 0.5 s window (final)', study: 'FE_cell_w50_full', rep: 'RP_w50' },
-  { key: 'carried', name: 'carried, 2 s window (final)', study: 'FE_A0', rep: 'RP_A0' },
+  { key: 'reset', name: 'reset, 0.5 s window', study: 'FE_cell_w50_full', rep: 'RP_w50' },
+  { key: 'carried', name: 'carried, 2 s window', study: 'FE_A0', rep: 'RP_A0' },
 ] as const;
 export type RawModel = (typeof RAW_MODELS)[number];
 

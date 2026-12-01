@@ -132,6 +132,12 @@
    "what": "Replaces the 26 Nov re-run plan (diverged w1000 runs again with new seeds), which does not fit before the deadline. Instead, a learning-rate check after the 252 runs: spec FE_win_w1000_lr3 = FE_win_w1000 with lr 0.00185 (0.00556 / 3), nothing else changed; CH only, seeds 10, 11, 12 (the same seeds that diverged at lr 0.00556). Read-out: how many of the 3 runs reach a NaN validation loss, and their session-2 nMAE next to FE_win_w1000 CH seeds 10-12 (median over the 3 seeds, scored as WS1). Descriptive only: n = 1 person, so no decision-rule claim; it tests whether the divergence is a learning-rate effect, not which learning rate is best at 10 s. Same code commit as the sweep (no NaN-reporting fix).",
    "seen": "196 of 252 runs finished, none scored on session 2 (validation MAE seen in train_info). 7 runs diverged: w1000 CH 10/11/12, YES 11, EG 12, HM 12 (NaN at epochs 31-79, after many finite epochs); w500 HM 11. None at w200 or shorter.",
    "decided_by": "the user"
+  },
+  {
+   "date": "2026-12-01",
+   "what": "Extra reset arm w20 (0.2 s window): spec FE_win_w20 = FE_win_w50 with window 20, nothing else changed (FE_cell_w50_full's tuned values: 64 units, 1 layer, dropout 0.004, lr 0.00556, batch 64); seeds 10-14, the 6 study people, S1toS2: 30 runs. Descriptive only: it adds a 0.2 s point to the session-2 nMAE-by-length chart; the registered families WS1-WS3 and their comparisons are unchanged. On the results page it replaces the study's separately tuned 0.2 s window (FE_cell_w20_full), so every reset window length shown uses the 0.5 s window's hyperparameters.",
+   "seen": "all study v2, window-sweep, replication and sine results, session 2 included; FE_cell_w20_full (the 0.2 s window with its own tuned values: dropout 0.005, lr 0.00386, batch 128) already scored on session 2.",
+   "decided_by": "the user"
   }
  ]
 }

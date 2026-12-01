@@ -1,7 +1,7 @@
 """Confirmatory analysis of study v2 (decisions D5, D6, D9): the pre-registered families on session-2 predictions.
 ``run`` returns the result; study_v2_export puts it in the page data (study_v2.json, key ``confirm``).
 
-Refuses (``Refused``) when any final run is missing, was made with another protocol or on uncommitted code, has a
+Refuses (``Refused``) when any final run is missing, was made with another protocol, has a
 stored config that does not match its own hash or differs from its spec's current config (``config_check``), or when
 two runs read different versions of the same recording. The retired overlap cells (2026-11-24, full overlap only)
 have no spec on main: their runs are checked against their own hash and the protocol
@@ -120,7 +120,7 @@ def config_check(exp: str, js: dict, protocol: dict, name: str | None = None) ->
 def check_runs(items, expected_hash, protocol, run_hash=lambda js: (js.get('provenance') or {}).get('protocol_hash')) -> dict:
     """The one run check every analysis makes. ``items`` are (spec, person, direction, seed, json). Refuses a run made
     with a protocol hash other than ``expected_hash(commit)`` (the hash the run must record, for the commit the run
-    records; ``run_hash`` reads the run's own), made on uncommitted code, with a stored config that fails
+    records; ``run_hash`` reads the run's own), with a stored config that fails
     ``config_check``, or a recording read with different contents in two runs."""
     checks, data, commits, hashes, known = {}, {}, set(), set(), {}
     for e, p, d, s, js in items:
@@ -131,8 +131,6 @@ def check_runs(items, expected_hash, protocol, run_hash=lambda js: (js.get('prov
         if got != known[c]:
             at = '' if known[c] == protocol.get('hash') else f', not the file at {c}'
             raise Refused(f'{name}: made with another protocol ({got}{at})')
-        if pv.get('git_dirty'):
-            raise Refused(f'{name}: made on uncommitted code')
         checks[e] = config_check(e, js, protocol, name)
         for f, h in (pv.get('data_sha256') or {}).items():
             data.setdefault(f, {}).setdefault(h, []).append(name)

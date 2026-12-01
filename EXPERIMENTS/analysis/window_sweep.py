@@ -7,10 +7,11 @@ over positions, each comparison on the samples both its arms predict. The descri
 shared start (the latest first prediction of any arm, about 10 s). Runs whose validation loss went NaN are kept
 (deviation of 26 Nov) and counted per arm; they were trained before the NaN fix, so the epoch Keras restored is
 epochs - early-stopping patience, not the stored best_epoch. The 10 s learning rate / 3 follow-up (CH, seeds 10-12)
-is reported once its runs exist, descriptive only.
+is reported once its runs exist, descriptive only. The 0.2 s reset window (FE_win_w20, seeds 10-14; deviation of
+1 Dec) is an extra arm on the descriptive curve only; the registered families WS1-WS3 do not use it.
 
 Refuses (``Refused``) when a run is missing, was made with a protocol other than study_v2.json (the sweep reused the
-study's pipeline), made on uncommitted code, or has a config other than its spec's or recordings read with different
+study's pipeline), or has a config other than its spec's or recordings read with different
 contents (``confirm.check_runs``), or when a registered field of window_sweep.json changed since it was registered.
 """
 from __future__ import annotations
@@ -31,6 +32,13 @@ from ML import config as MC
 OUT = DASH_DATA / 'window_sweep.json'
 LR3 = ('lr3', 'FE_win_w1000_lr3', 'CH', [10, 11, 12])     # follow-up: arm key, spec, person, seeds
 PATIENCE = MC.TRAINING['early']
+# extra arm added after registration (window_sweep.json deviations, 1 Dec): arm -> its runs and window length (samples)
+EXTRA = {'w20': ([('FE_win_w20', s) for s in (10, 11, 12, 13, 14)], 20)}
+
+
+def sources() -> dict[str, list[tuple[str, int]]]:
+    """the registered arms' runs (tuning.window_sweep.sources) and the extra arms'."""
+    return {**{a: runs for a, (runs, _) in EXTRA.items()}, **WS.sources()}
 
 
 class Refused(RuntimeError):
@@ -44,7 +52,7 @@ def _read(stem: Path, rd: Path):
 def _load(rd: Path, people):
     """{(arm, person, direction, seed): (json, npz)}, plus FE_A0's runs under 'FE_A0' for the person's scale."""
     runs, missing = {}, []
-    for arm, lst in WS.sources().items():
+    for arm, lst in sources().items():
         for e, s in lst:
             for p in people:
                 stem = rd / e / p / D / f'seed{s}'
@@ -71,12 +79,13 @@ def _diverged(js) -> bool:
 
 def _lengths_s() -> dict[str, float]:
     a = WS.P['arms']
-    return {**{k: v / MC.FS for k, v in a['reset'].items()}, **{k: v / MC.FS for k, v in a['carry'].items()}}
+    return {**{k: n / MC.FS for k, (_, n) in EXTRA.items()},
+            **{k: v / MC.FS for k, v in a['reset'].items()}, **{k: v / MC.FS for k, v in a['carry'].items()}}
 
 
 def _check(runs, protocol) -> dict:
     """confirm.check_runs over every run the sweep scores (each stored once, under the arm that reads it)."""
-    items = [(e, p, D, s, runs[arm, p, D, s][0]) for arm, lst in WS.sources().items() for e, s in lst
+    items = [(e, p, D, s, runs[arm, p, D, s][0]) for arm, lst in sources().items() for e, s in lst
              for p in protocol['people']]
     arm, e, p, seeds = LR3
     items += [(e, p, D, s, runs[arm, p, D, s][0]) for s in seeds if (arm, p, D, s) in runs]
@@ -93,10 +102,10 @@ def run(results_dir=None) -> dict:
     runs = _load(rd, people)
     prov = _check(runs, protocol)
     timing = CF._timing(runs)
-    arms = list(WS.sources())
+    arms = list(sources())
     nm, _, sfrom = CF._scores(runs, protocol, set(arms), timing)
     out = {'families': {}, 'lengths_s': _lengths_s(), 'score_from_s': {p: sfrom[p][D] for p in people},
-           'sources': {a: [list(x) for x in v] for a, v in WS.sources().items()}}
+           'sources': {a: [list(x) for x in v] for a, v in sources().items()}}
 
     def compare(arm, ref):
         c = CF._compare(runs, timing, arm, ref, people, D, protocol)

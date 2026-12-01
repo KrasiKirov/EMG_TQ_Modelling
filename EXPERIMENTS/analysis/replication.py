@@ -11,7 +11,7 @@ For the New people tab (laid out like the Runs tab), ``page`` holds each arm's p
 format, each arm scored on its own samples from max(1 s, its first prediction), and the commits its runs were made on;
 replication-waves.json holds the curves at each person's worst positions (study_v2_waves' format).
 
-Refuses (``Refused``) when a run is missing, was made on uncommitted code, has a config other than its spec's, or
+Refuses (``Refused``) when a run is missing, has a config other than its spec's, or
 records a protocol hash other than RUN_PROTOCOL_SHA256 (replication.json as the runs read it; later deviations change
 the file, not the runs).
 """

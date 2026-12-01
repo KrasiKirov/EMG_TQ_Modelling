@@ -12,7 +12,7 @@ direction (sign of the slope of the position smoothed with a centred 0.5 s movin
 counts as neither).
 
 Refuses (``Refused``; ``Missing`` when runs are missing) when a run is missing, a sine run records a protocol hash other than RUN_PROTOCOL_SHA256 (replication_sine.json as
-the runs read it), was made on uncommitted code, has a config other than its spec's or recordings read with
+the runs read it), has a config other than its spec's or recordings read with
 different contents (``confirm.check_runs``), or when a registered field of replication_sine.json changed since it was
 registered (its status and deviations are kept by hand).
 """
@@ -183,9 +183,10 @@ def run(sine_dir=None, rep_dir=None, hash_at=lambda c: RUN_PROTOCOL_SHA256) -> d
 def waves(res: dict, sine_dir=None) -> dict:
     """Measured torque against the best and the worst seed (lowest and highest session-2 sine MAE, the seeds ``res``
     scored) on each person's session-2 sine trial, per arm; study_v2_waves' format with the sine trial as the one
-    position. Curves cover the whole trial; MAE and R² are on the scored samples (from ``from_s``)."""
+    position, plus the measured ankle angle (``angle``, in units of ``angle_unit`` rad once decoded like torque).
+    Curves cover the whole trial; MAE and R² are on the scored samples (from ``from_s``)."""
     sine_dir = Path(sine_dir or RESULTS_SINE)
-    out = dict(slots=list(SLOTS), step=STEP, scale=0.01, missing=MISSING, direction=D,
+    out = dict(slots=list(SLOTS), step=STEP, scale=0.01, missing=MISSING, direction=D, angle_unit=0.01,
                rule='best and worst = lowest and highest session-2 sine MAE over seeds', runs={})
     for arm in res['arms']:
         for p in res['people']:
@@ -197,7 +198,7 @@ def waves(res: dict, sine_dir=None) -> dict:
                 t, y, yp = z['t'][m].astype(float), z['y'][m].astype(float), z['y_pred'][m].astype(float)
                 keep = z['last'][m] / MC.FS >= r['from_s'] - 1e-6
                 r2 = 1 - np.sum((yp[keep] - y[keep]) ** 2) / np.sum((y[keep] - y[keep].mean()) ** 2)
-                cur[s] = dict(t=t, y=y, yp=yp, mae=r['mae_nm'][str(s)] if str(s) in r['mae_nm'] else r['mae_nm'][s],
+                cur[s] = dict(t=t, y=y, yp=yp, ang=z['pos'][m].astype(float), mae=r['mae_nm'][str(s)] if str(s) in r['mae_nm'] else r['mae_nm'][s],
                               r2=float(r2), pos=float(z['pos'][m].mean()))
             order = sorted(cur, key=lambda s: (cur[s]['mae'], s))
             best, worst = order[0], order[-1]
@@ -209,6 +210,9 @@ def waves(res: dict, sine_dir=None) -> dict:
                 v, o = envelope(cur[s]['t'], cur[s][key])
                 person[name] = packed(v)
                 person[name + '_t'] = base64.b64encode(o.tobytes()).decode()
+            v, o = envelope(cur[best]['t'], cur[best]['ang'] * 100)     # angle in 0.01 rad, decoded like torque
+            person['angle'] = packed(v)
+            person['angle_t'] = base64.b64encode(o.tobytes()).decode()
             out['runs'].setdefault(_spec(arm), {})[p] = person
     return out
 
