@@ -407,8 +407,7 @@ EXPERIMENTS/
 │   ├── TEMPLATE_reference.json Starting point for a new experiment
 │   ├── FE_A*, FE_cell_*        The study's final runs
 │   ├── FE_win_*                The window-length sweep
-│   ├── RP_*                    The replication on KDN and KLL
-│   └── TS2_*                   The hyperparameter-search rounds, written by tuning/make_specs.py
+│   └── RP_*                    The replication on KDN and KLL
 ├── pipeline/                   Running one experiment
 │   ├── run.py                  Entry point: one spec, one participant, one seed
 │   ├── run_queue.py            Many runs in parallel, one process per job
@@ -430,7 +429,7 @@ EXPERIMENTS/
 │   └── followup_carry_chunks.json   Closed, not run
 ├── tuning/                     The study's hyperparameter search
 │   ├── space.py                Search space: cells, random draws, anchor configuration
-│   ├── make_specs.py           Writes the TS2_ specs
+│   ├── make_specs.py           Writes the search-round specs (TS2_*, not stored here)
 │   ├── halving.py              Cuts within a cell and the long-window gates
 │   ├── budget.py               Compute-time budget check
 │   ├── select.py               Picks each cell's winner and the final model; writes choice.json
