@@ -1,8 +1,8 @@
 # EMG to Ankle Torque
 
-This repository models the relation between lower-leg muscle activity and ankle torque. The Python code trains an
-LSTM that predicts ankle torque from four surface EMG channels (gastrocnemius medialis GM, gastrocnemius lateralis GL,
-soleus SOL, tibialis anterior TA) and the ankle angle. Each model is trained on a participant's first recording
+This repository models the relation between muscle activity and ankle torque. The Python code trains an
+LSTM that predicts ankle torque from four surface EMG channels (GM, GL, SOL, 
+TA) and the ankle angle. Each model is trained on a participant's first recording
 session and tested on their second. The MATLAB code ran the experiments and holds an earlier system-identification
 model.
 
