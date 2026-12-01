@@ -36,7 +36,7 @@ export function HyperparameterTab() {
   const select = (r: TuningRun) => setRun(r);
   const rank = rankOf(run);
   return (
-    <Stack gap="lg" data-testid="final-page">
+    <Stack gap="lg">
       <div className="page-heading">
         <Title order={2}>Hyperparameter tuning</Title>
         <Roadmap />
@@ -46,17 +46,17 @@ export function HyperparameterTab() {
         </Text>
       </div>
       <SegmentedControl value={model} onChange={(m) => select(defaultRun(m as ModelKey))} aria-label="Model"
-        data-testid="tuning-model" style={{ alignSelf: 'flex-start' }}
+ style={{ alignSelf: 'flex-start' }}
         data={(Object.keys(MODELS) as ModelKey[]).map((m) => ({ value: m, label: MODELS[m].label }))} />
       <Process model={model} />
-      <div className="filters" data-testid="final-filters">
+      <div className="filters">
         <Group gap="md" wrap="wrap" align="end">
           {filtersOf(model).map((x) => (
             <Select key={x.key} label={x.label} aria-label={x.label} w={130} value={valueOf(run, x.key)} allowDeselect={false}
               data={runOptions(run, x.key)} onChange={(v) => v && choose(x.key, v)} />
           ))}
         </Group>
-        <Text size="sm" mt={6} data-testid="run-name">
+        <Text size="sm" mt={6}>
           Showing: validation nMAE <b>{f4(run.score)}</b> (seed 0) · rank {rank.rank} of {rank.of}
         </Text>
       </div>
@@ -90,7 +90,7 @@ function Process({ model }: { model: ModelKey }) {
       seeds 0 and 1 was kept.</>],
   ];
   return (
-    <SectionCard testId="final-process" title="How the tuning worked">
+    <SectionCard title="How the tuning worked">
       <Stack gap={4}>
         {steps.map(([t, body]) => <Text key={t} size="sm"><b>{t}:</b> {body}</Text>)}
       </Stack>
@@ -120,7 +120,7 @@ function PerPerson({ run }: { run: TuningRun }) {
   const people = Object.keys(ref.val);
   const worse = people.filter((p) => run.val[p] > ref.val[p]).length;
   return (
-    <SectionCard testId="final-per-person" title="Validation nMAE by subject (session 1)"
+    <SectionCard title="Validation nMAE by subject (session 1)"
       description={`${cap(seedText(run))}.${isRef ? '' : ` Higher than the chosen configuration for ${worse} of ${people.length} subjects.`}`}>
       <EChart label="Validation nMAE per subject for the shown run and the chosen configuration" height={260}
         option={personValOption(people, run.val, isRef ? null : ref.val, ['This run', 'Chosen configuration'], tokens)} />
@@ -134,7 +134,7 @@ function R2ByPosition({ run }: { run: TuningRun }) {
   const lines = Object.entries(run.r2).map(([subj, v]) => ({ subj, positions: v.positions, values: v.r2 }));
   const over = seedText(run);
   return (
-    <SectionCard testId="final-r2" title="R² by position, all subjects (session 1)"
+    <SectionCard title="R² by position, all subjects (session 1)"
       description={`On the validation part of each trial (one angle). ${cap(over)}.`}>
       <PeopleLines lines={lines} order={order} m="r2" label="Validation R² against ankle position for every subject" over={over} />
     </SectionCard>
@@ -153,7 +153,7 @@ function AllRuns({ run, onPick }: { run: TuningRun; onPick: (r: TuningRun) => vo
     { key: 'score', label: 'Validation nMAE, seed 0', align: 'right', render: (r) => f4(r.score), sort: (r) => r.score },
   ];
   return (
-    <SectionCard testId="final-cell" title="Every tuning run" description="Click a row to show it.">
+    <SectionCard title="Every tuning run" description="Click a row to show it.">
       <DataTable columns={cols} rows={runsOfModel(model)} rowKey={(r) => r.id} onRowClick={onPick}
         rowClass={(r) => (r.id === run.id ? 'selected-row' : undefined)} dense minWidth={620} />
     </SectionCard>
@@ -184,7 +184,7 @@ function Values({ model }: { model: ModelKey }) {
     { key: 'why', label: 'Why', render: (r) => r.why },
   ];
   return (
-    <SectionCard testId="final-values" title={`The ${MODELS[model].name}'s hyperparameters`}
+    <SectionCard title={`The ${MODELS[model].name}'s hyperparameters`}
       description={model === 'reset'
         ? 'All reset window lengths use these hyperparameters; only the window length changes.'
         : 'All carried window lengths use these hyperparameters; only the training window changes.'}>

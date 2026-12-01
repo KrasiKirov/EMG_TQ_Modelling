@@ -1,6 +1,6 @@
 """Replication on the Nov 2026 people (EXPERIMENTS/protocol/replication.json): specs and run list.
 
-    python -m EXPERIMENTS.tuning.replication --jobs EXPERIMENTS/results_rep/replication_jobs.json
+    python -m EXPERIMENTS.tuning.replication --jobs EXPERIMENTS/runs/replication_jobs.json
 
 Each arm's RP_ spec takes its source spec's changes unchanged. A person without passive-torque values
 (ML.config.METADATA_PASSIVE) gets no runs (protocol 'people_rule'). Only the arms named by the latest deviation
@@ -14,8 +14,8 @@ from pathlib import Path
 
 from EXPERIMENTS.paths import PROTOCOL_DIR
 from EXPERIMENTS.pipeline import spec as SPEC
-from EXPERIMENTS.pipeline.settings import strip_retired
-from EXPERIMENTS.tuning import make_specs as MS, select as SEL
+from EXPERIMENTS.pipeline.settings import DIRECTION, strip_retired
+from EXPERIMENTS.tuning import make_specs as MS
 from ML import config as C
 
 P = json.loads((PROTOCOL_DIR / 'replication.json').read_text())
@@ -44,7 +44,7 @@ def arms() -> list[str]:
 
 def jobs(who, run=None) -> list[list]:
     """[exp, person, direction, seed] for the arms ``run`` (default arms()), longest arms first."""
-    return [[P['arms'][arm]['spec'], p, SEL.DIRECTION, s] for arm in (run or arms()) for s in P['seeds'] for p in who]
+    return [[P['arms'][arm]['spec'], p, DIRECTION, s] for arm in (run or arms()) for s in P['seeds'] for p in who]
 
 
 def main(argv=None):

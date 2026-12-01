@@ -1,6 +1,6 @@
 """Window sweep (EXPERIMENTS/protocol/window_sweep.json): one fixed, tuned config per sweep, only the length changes.
 
-    python -m EXPERIMENTS.tuning.window_sweep --jobs EXPERIMENTS/results_v2/window_sweep_jobs.json
+    python -m EXPERIMENTS.tuning.window_sweep --jobs EXPERIMENTS/runs/window_sweep_jobs.json
 
 Reset windows take FE_cell_w50_full's changes with 'window' set; carried state takes FE_A0's with 'chunk' set.
 Seeds 10-14. w50 and carry200 reuse finished runs (sources()), so only their missing seeds are run.
@@ -13,9 +13,9 @@ from pathlib import Path
 
 from EXPERIMENTS.paths import PROTOCOL_DIR
 from EXPERIMENTS.pipeline import spec as SPEC
-from EXPERIMENTS.pipeline.settings import strip_retired
+from EXPERIMENTS.pipeline.settings import DIRECTION, strip_retired
 from EXPERIMENTS.protocol import protocol as PT
-from EXPERIMENTS.tuning import make_specs as MS, select as SEL
+from EXPERIMENTS.tuning import make_specs as MS
 
 # registered fields of window_sweep.json at registration (protocol.registered_sha256); they must not change
 REGISTERED_SHA256 = '015e527e7ced29cf4f7c8549e25539474931a7a90d96ebed2fc6757651668c36'
@@ -60,7 +60,7 @@ def jobs(ids, people) -> list[list]:
         arm = i[len('FE_win_'):]
         return (0, -P['arms']['reset'][arm]) if arm in P['arms']['reset'] and arm != 'w50' else \
                (1, -P['arms']['carry'][arm]) if arm in P['arms']['carry'] else (2, 0)
-    return [[i, p, SEL.DIRECTION, s] for i in sorted(ids, key=rank) for s in _seeds(i[len('FE_win_'):]) for p in people]
+    return [[i, p, DIRECTION, s] for i in sorted(ids, key=rank) for s in _seeds(i[len('FE_win_'):]) for p in people]
 
 
 def main(argv=None):

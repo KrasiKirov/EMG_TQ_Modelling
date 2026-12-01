@@ -39,8 +39,8 @@ SCORE_FROM_S = 1.0
 TOL_NM = 1e-4
 SMOOTH_S = 0.5
 MIN_SPEED = 0.02          # rad/s
-# registered fields of replication_sine.json (protocol.registered_sha256)
-REGISTERED_SHA256 = 'f13f64bc215aee19538cc8d14eb864972187948917b69d746b47a60e4aabbfd4'
+# registered fields of replication_sine.json (protocol.registered_sha256), without the registration commit reference
+REGISTERED_SHA256 = '1b73cf206b7cfc6a2f93fbf4c0353766a97a53f6086944812da1bd71ce235821'
 # SHA-256 of replication_sine.json as the sine runs read it
 RUN_PROTOCOL_SHA256 = '8ab595439b4bcd5fb69bff123b2459df0d77f2885f39f763668c862455479718'
 PROTOCOL_REL = 'EXPERIMENTS/protocol/replication_sine.json'
@@ -59,7 +59,7 @@ def _spec(arm):
 
 
 def _stem(root, arm, p, s):
-    return Path(root) / _spec(arm) / p / D / f'seed{s}'
+    return Path(root) / _spec(arm) / p / f'seed{s}'
 
 
 def direction(pos, fs=MC.FS) -> np.ndarray:
@@ -107,7 +107,7 @@ def _check(runs, hash_at) -> dict:
         raise Refused(str(err)) from err
 
 
-def run(sine_dir=None, rep_dir=None, hash_at=lambda c: RUN_PROTOCOL_SHA256) -> dict:
+def run(sine_dir=None, rep_dir=None, hash_at=RUN_PROTOCOL_SHA256) -> dict:
     sine_dir, rep_dir = Path(sine_dir or RESULTS_SINE), Path(rep_dir or RESULTS_REP)
     people, arms, seeds = REP.people(), REP.arms(), REP.P['seeds']
     PT.registered_unchanged(PROTOCOL_REL, REGISTERED_SHA256, ignore=('deviations', 'status'))

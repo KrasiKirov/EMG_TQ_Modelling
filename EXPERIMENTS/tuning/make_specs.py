@@ -65,8 +65,8 @@ def write(rnd: str, cell: str, configs: dict[str, dict], configs_dir: Path | str
 def active_cells(results_dir=None) -> list[str]:
     """Live cells that run R1-R3: the always-run ones, plus a gated length whose gate passed when the budget tunes
     gated lengths (protocol budget.tune_gated)."""
-    from EXPERIMENTS.paths import RESULTS_V2
-    rd = Path(results_dir or RESULTS_V2)
+    from EXPERIMENTS.paths import RUNS
+    rd = Path(results_dir or RUNS)
     live = PT.live_cells(_P)
     out = [c for c, v in live.items() if not v['gated']]
     for g in _P['gates']['order'] if _P['budget']['tune_gated'] else []:

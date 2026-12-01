@@ -5,7 +5,7 @@ import { TabLink } from './TabLink';
 export function Roadmap() {
   return (
     <>
-      <List type="ordered" size="sm" c="dimmed" spacing={2} data-testid="roadmap">
+      <List type="ordered" size="sm" c="dimmed" spacing={2}>
         <List.Item><b>Hyperparameter tuning</b>: the reset window's and the carried model's hyperparameters, tuned on session 1.</List.Item>
         <List.Item><b><TabLink to="runs" /></b>: which window length is best, on session-1 validation and then on session 2.</List.Item>
         <List.Item><b><TabLink to="people" /></b>: the 0.5 s reset window and the carried 2 s model on the 2 new subjects.</List.Item>

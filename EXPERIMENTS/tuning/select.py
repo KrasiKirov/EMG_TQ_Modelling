@@ -1,5 +1,6 @@
 """Selection on session-1 validation nMAE (decision D4): the paired 1-SE rule picks each cell's winner, the best
-score picks A0 among the cell winners; writes results_v2/choice.json.
+score picks A0 among the cell winners; writes choice.json in the results folder
+(default EXPERIMENTS/runs; the stored study's pick is results_v2/choice.json).
 
 Reads only ``seedN.json`` and ``seedN_val.npz``; session-2 predictions (``seedN.npz``) are never opened here.
 
@@ -23,17 +24,16 @@ from pathlib import Path
 import numpy as np
 
 from EXPERIMENTS.analysis.stats import person_scale
-from EXPERIMENTS.paths import RESULTS_V2
-from EXPERIMENTS.pipeline.settings import DIRECTION
+from EXPERIMENTS.paths import RUNS
 from EXPERIMENTS.protocol import protocol as PT
 from EXPERIMENTS.tuning import halving as HV
 
 
-def _run_dir(results_dir, exp, person, direction=DIRECTION):
-    return Path(results_dir or RESULTS_V2) / exp / person / direction
+def _run_dir(results_dir, exp, person):
+    return Path(results_dir or RUNS) / exp / person
 
 
-def load_val(ids, seeds, people, results_dir=None, direction=DIRECTION):
+def load_val(ids, seeds, people, results_dir=None):
     """({'full': table, 'common': table}, coverage {config: {person: n common rows}}). Missing runs raise."""
     full, common, cov = {}, {}, {}
     for e in ids:
@@ -41,7 +41,7 @@ def load_val(ids, seeds, people, results_dir=None, direction=DIRECTION):
         for p in people:
             f, c = [], []
             for s in seeds:
-                path = _run_dir(results_dir, e, p, direction) / f'seed{s}_val.npz'
+                path = _run_dir(results_dir, e, p) / f'seed{s}_val.npz'
                 if not path.exists():
                     raise FileNotFoundError(f'missing validation predictions {path}')
                 v = np.load(path)
@@ -54,11 +54,11 @@ def load_val(ids, seeds, people, results_dir=None, direction=DIRECTION):
     return {'full': full, 'common': common}, cov
 
 
-def n_params(ids, people, results_dir=None, direction=DIRECTION, seed=0):
+def n_params(ids, people, results_dir=None, seed=0):
     """config → number of trainable parameters (read from the first person's seedN.json)."""
     out = {}
     for e in ids:
-        info = json.loads((_run_dir(results_dir, e, people[0], direction) / f'seed{seed}.json').read_text())
+        info = json.loads((_run_dir(results_dir, e, people[0]) / f'seed{seed}.json').read_text())
         out[e] = int(info['train_info']['n_params'])
     return out
 
@@ -91,7 +91,7 @@ def choose_a0(tables, out=None, cell_winners=None) -> str:
     depend on window length, so it says nothing about the setting being chosen). Writes choice.json, which opens
     session 2."""
     a0 = HV.keep(tables['common'], 1)[0]
-    out = Path(out or Path(RESULTS_V2) / 'choice.json')
+    out = Path(out or Path(RUNS) / 'choice.json')
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({'A0': a0, 'cell_winners': cell_winners or {},
                                'protocol_hash': PT.load()['hash'],

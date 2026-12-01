@@ -23,12 +23,11 @@ interface Pooled extends Why { lengths?: string[]; per_length?: Record<string, R
 interface Choice { A0: string; cell_winners: Record<string, string>; common_nmae: Record<string, Record<string, number>> }
 interface Confirm {
   families: { F1: Record<string, Compared | { decision: string }>; F2: Record<string, Pooled>; F3: Record<string, Compared> };
-  limitations: string[]; choice: Choice; provenance_check: { commits: string[]; protocol_hash: string };
+  limitations: string[]; choice: Choice; provenance_check: { protocol_hash: string };
   /** D2b: per person, Spearman rho between session-1 validation and session-2 nMAE over the cell winners */
   val_test_agreement: Record<string, number | null>; descriptive: Record<string, Record<string, Record<string, number>>>;
 }
 interface V2Data {
-  commits: Record<string, string[]>;
   tuning: Record<string, Record<string, Record<string, TuningConfig>>>; confirm: Confirm;
   settings: Record<string, Setting>; final: Record<string, Record<string, FinalPerson>>;
   score_from_s: Record<string, Record<string, number>>; score_from: Record<string, Record<string, number>>; versions: Versions[]; machine: Machine | null;

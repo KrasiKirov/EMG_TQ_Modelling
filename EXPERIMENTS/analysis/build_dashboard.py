@@ -1,6 +1,6 @@
 """Rebuild the study v2 dashboard in one command: the page data, the waveforms, the page.
 
-    python -m EXPERIMENTS.analysis.build_dashboard [--no-npm]
+    python -m EXPERIMENTS.analysis.build_dashboard [--no-npm] [--only STEP ...]
 
 1. study_v2_export  EXPERIMENTS/dashboard_react/src/data/study_v2.json (with the confirmatory analysis; needs every final run)
 2. study_v2_waves   .../src/data/study-v2-waves.json
@@ -11,6 +11,8 @@
 7. npm run build    EXPERIMENTS/dashboard_react/dist/index.html           (one self-contained file)
 
 Stops at the first step that fails and names it (except missing sine runs, which skip that step).
+Each step writes only its own data files, so --only rebuilds the named steps and leaves the other files as they are;
+those steps need only their own results folders.
 """
 from __future__ import annotations
 
@@ -30,8 +32,11 @@ DASHBOARD = P.EXP / 'dashboard_react'
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--no-npm', action='store_true', help='update the data files only')
+    ap.add_argument('--only', nargs='+', choices=list(STEPS), metavar='STEP',
+                    help=f'run only these steps (default: all): {", ".join(STEPS)}')
     a = ap.parse_args(argv)
-    for name, module in STEPS.items():
+    for name in a.only or STEPS:
+        module = STEPS[name]
         print(f'== {name}', flush=True)
         try:
             module.main([])

@@ -46,8 +46,8 @@ def build(rd=None, rep_dir=None) -> dict:
         out['runs'][m].update({p: WV._person(_only(f, final[MODELS['reset'][0]][p]['seeds']), runs, e, p, d, every=True)
                                for p, f in final[e].items()})
     # the new subjects
-    rruns, _, timing, people = RP._checked(rep_dir, lambda c: RP.RUN_PROTOCOL_SHA256)
-    rfinal, _, _, by_spec = RP.page(rruns, timing, people, protocol['score_from_s'])
+    rruns, _, timing, people = RP._checked(rep_dir, RP.RUN_PROTOCOL_SHA256)
+    rfinal, _, by_spec = RP.page(rruns, timing, people, protocol['score_from_s'])
     for m, (_, e) in MODELS.items():
         out['runs'][m].update({p: WV._person(_only(f, rfinal[MODELS['reset'][1]][p]['seeds']), by_spec, e, p, RP.D, every=True)
                                for p, f in rfinal[e].items()})

@@ -1,6 +1,6 @@
-"""Final runs of study v2 (decisions D5, D26) from results_v2/choice.json: fresh seeds, no new configs.
+"""Final runs of study v2 (decisions D5, D26) from EXPERIMENTS/runs/choice.json: fresh seeds, no new configs.
 
-    python -m EXPERIMENTS.tuning.finalize --jobs EXPERIMENTS/results_v2/final_jobs.json
+    python -m EXPERIMENTS.tuning.finalize --jobs EXPERIMENTS/runs/final_jobs.json
 
 Writes the FE_ specs and a run_queue jobs file ([exp, subject, direction, seed] per run):
   FE_cell_<cell>  each cell winner, seeds 10-12, S1->S2
@@ -17,7 +17,7 @@ import json
 from pathlib import Path
 
 from EXPERIMENTS.pipeline import spec as SPEC
-from EXPERIMENTS.paths import RESULTS_V2
+from EXPERIMENTS.paths import RUNS
 from EXPERIMENTS.pipeline.settings import strip_retired
 from EXPERIMENTS.protocol import protocol as PT
 from EXPERIMENTS.tuning import make_specs as MS, space as SPC
@@ -59,7 +59,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--jobs', required=True)
     a = ap.parse_args(argv)
-    choice = json.loads((Path(RESULTS_V2) / 'choice.json').read_text())
+    choice = json.loads((Path(RUNS) / 'choice.json').read_text())
     j = jobs(write(choice))
     Path(a.jobs).write_text(json.dumps(j) + '\n')
     print(f'{len(j)} runs -> {a.jobs}')

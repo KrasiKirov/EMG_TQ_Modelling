@@ -4,8 +4,8 @@
 
 When R1 ends, ``check`` projects the total wall time from measured run times only
 (seedN.json prep_s + train_s, never a score or a prediction) and adds the protocol's fallback steps, in order, until
-the projection fits. Steps are only added, never removed. Writes results_v2/budget.json, which make_specs, confirm and
-scripts/run_study_v2.sh read:
+the projection fits. Steps are only added, never removed. Writes budget.json in the results folder (default
+EXPERIMENTS/runs; the stored study's copy is in results_v2), which make_specs, confirm and scripts/run_study_v2.sh read:
   drop_o75       the 75 % overlap cells are dropped (moot since 2026-11-24: every overlap cell is retired)
   skip_2s_check  the 2 s check is not run
   fine_2         the fine round has 2 draws per cell (the first 2 of the same 4)
@@ -31,8 +31,8 @@ _SEED = re.compile(r'^seed(\d+)\.json$')
 
 def _rd(results_dir=None) -> Path:
     if results_dir is None:
-        from EXPERIMENTS.paths import RESULTS_V2
-        results_dir = RESULTS_V2
+        from EXPERIMENTS.paths import RUNS
+        results_dir = RUNS
     return Path(results_dir)
 
 
@@ -53,8 +53,8 @@ def multiplier(cell: str) -> float:
 def measured(results_dir=None) -> tuple[dict, float | None]:
     """({(round, cell, kind): [seconds]} with kind 'first' (seed 0) or 'more' (other seeds), earliest run start)."""
     out, start = {}, None
-    for f in _rd(results_dir).glob('TS2_*/*/*/seed*.json'):
-        m, s = _RUN.match(f.parts[-4]), _SEED.match(f.name)
+    for f in _rd(results_dir).glob('TS2_*/*/seed*.json'):
+        m, s = _RUN.match(f.parts[-3]), _SEED.match(f.name)
         if not (m and s) or m.group(2) not in _P['cells']:
             continue
         js = json.loads(f.read_text())

@@ -40,7 +40,7 @@ export function RawTab() {
   const nSeeds = [...new Set(models.map((x) => x.runs?.seeds.length ?? 0).filter(Boolean))].join(' or ');
   const positions = shown.runs?.positions ?? [];
   return (
-    <Stack gap="lg" data-testid="raw-page">
+    <Stack gap="lg">
       <div className="page-heading">
         <Title order={2}>Torque prediction results</Title>
         <Text size="sm" c="dimmed">
@@ -49,23 +49,23 @@ export function RawTab() {
           is active torque: measured torque minus the passive torque at that angle.
         </Text>
       </div>
-      <div className="filters" data-testid="raw-filters">
+      <div className="filters">
         <Group gap="md" wrap="wrap" align="end">
           <Select label="Subject" aria-label="Subject" w={180} value={person} allowDeselect={false} data={RAW_PEOPLE} maxDropdownHeight={480}
             onChange={(v) => v && setPerson(v)} />
           <Select label="Model" aria-label="Model" w={240} value={modelKey} allowDeselect={false}
             data={RAW_MODELS.map((m) => ({ value: m.key, label: m.name }))} onChange={(v) => v && setModelKey(v as RawModel['key'])} />
         </Group>
-        <Text size="sm" mt={6} data-testid="raw-showing">
+        <Text size="sm" mt={6}>
           Showing: <b>{person}</b>
           {models.map((x) => <span key={x.m.key}> · {x.m.name}: {seedText(x.runs?.seeds ?? [])}</span>)}
         </Text>
       </div>
-      <SectionCard testId="raw-scores" title={`Scores by position: ${person} (session 2)`}
+      <SectionCard title={`Scores by position: ${person} (session 2)`}
         description={`Both models. Point: median over the ${nSeeds} seeds; whiskers: best to worst seed.`}>
         <EChart label={`${person}: nMAE by position, both models`} height={320} option={positionOption(series, 'nMAE', 4, tokens)} />
       </SectionCard>
-      <SectionCard testId="raw-waves" title={`Measured and predicted torque at every position: ${person}, ${shown.m.name}`}
+      <SectionCard title={`Measured and predicted torque at every position: ${person}, ${shown.m.name}`}
         description="The whole session-2 trial at each position, with the model's best and worst seed there (highest and lowest R²). Pick the other model above to see its curves.">
         <Stack gap="xl">
           {positions.map((pos, k) => (
@@ -96,7 +96,7 @@ function PositionWave({ m, person, k, pos }: { m: RawModel; person: string; k: n
     { name: `worst · seed ${b.worst.seed}`, color: tokens.b, width: 1.4, data: w.worst.v, time: w.worst.t },
   ];
   return (
-    <div data-testid={`raw-wave-${m.key}-${k}`}>
+    <div>
       <Text size="sm" fw={600}>Median R² {fmt(b.median_r2)} · median nMAE {fmt(medNmae, 4)}</Text>
       <Text size="xs" c="dimmed" className="num" mb={4}>
         Best: R² {fmt(b.best.r2)}, MAE {fmt(b.best.mae)} Nm · Worst: R² {fmt(b.worst.r2)}, MAE {fmt(b.worst.mae)} Nm

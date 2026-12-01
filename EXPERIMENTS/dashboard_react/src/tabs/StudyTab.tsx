@@ -65,7 +65,7 @@ export function StudyTab() {
   if (from.some((v) => v > 1.0)) notes.push(`Scored from ${from.map(secs).join(', ')} s into each trial, where this window makes its first prediction (other settings from 1 s), so its numbers cover fewer samples per trial.`);
   if (st.kind === 'sweep') notes.push(`${choiceOf(pick).fixed ?? ''} Seeds 10–14 (window sweep, run after the main study).`);
   return (
-    <Stack gap="lg" data-testid="study-page">
+    <Stack gap="lg">
       <div className="page-heading">
         <Title order={2}>Window length</Title>
         <Text size="sm" c="dimmed">
@@ -78,22 +78,22 @@ export function StudyTab() {
       <Help />
       <WindowChoice />
       <SweepSection />
-      <Title order={3} mt="sm" data-testid="one-setting">One setting in detail</Title>
-      <div className="filters" data-testid="filters">
+      <Title order={3} mt="sm">One setting in detail</Title>
+      <div className="filters">
         <Group gap="md" wrap="wrap" align="end">
           {PARAMS.map((x) => (
             <Select key={x.key} label={x.label} aria-label={x.label} w={170} value={e.params[x.key]} allowDeselect={false}
               data={optionsOf(pick, x.key)} onChange={(v) => v && choose(x.key, v)} />
           ))}
         </Group>
-        <Text size="sm" mt={6} data-testid="setting-name">
+        <Text size="sm" mt={6}>
           Showing: <b>{e.title}</b>{st.units ? ` · ${st.units} units × ${plural(st.layers ?? 0, 'layer')}` : ''} · {people.length} subjects · {seedRange(seeds)} per subject
           {' '}· median session-2 error <b>{fmt(median(people.map((p) => personScore(p, 'nmae'))), 3)} nMAE</b> ({fmt(median(people.map((p) => personScore(p, 'mae'))), 2)} Nm)
         </Text>
       </div>
       <Stack gap={4} mt={-8}>
         {notes.length > 0 && (
-          <Stack gap={4} data-testid="setting-notes">
+          <Stack gap={4}>
             {notes.map((n, i) => <Note key={i}>{n}</Note>)}
           </Stack>
         )}
@@ -115,7 +115,7 @@ function BothModels() {
   const s2 = (id: string) => median(runsOf(id).map((p) => personScore(p, 'nmae')));
   const carriedCell = winners.find((r) => r.chosen)?.cell ?? '';
   return (
-    <SectionCard testId="both-models" title="Two models kept" style={{ borderLeft: '4px solid var(--accent)' }}>
+    <SectionCard title="Two models kept" style={{ borderLeft: '4px solid var(--accent)' }}>
       <Text size="md">
         On session-1 validation the carried 2 s model had the lowest error of every window length
         (<b>{fmt(s1(carriedCell), 4)} nMAE</b>; the 0.5 s reset window {fmt(s1(MODELS.reset.cell), 4)}). On session 2 the 0.5 s reset
@@ -130,7 +130,7 @@ function BothModels() {
 function Details({ id }: { id: string }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <Accordion variant="contained" value={open} onChange={setOpen} data-testid="study-details">
+    <Accordion variant="contained" value={open} onChange={setOpen}>
       <Accordion.Item value="details">
         <Accordion.Control><Text fw={600}>Training time</Text></Accordion.Control>
         <Accordion.Panel>
@@ -148,7 +148,7 @@ function Details({ id }: { id: string }) {
 /** how to navigate and read the page */
 function Help() {
   return (
-    <Accordion variant="contained" data-testid="help">
+    <Accordion variant="contained">
       <Accordion.Item value="help">
         <Accordion.Control>Info</Accordion.Control>
         <Accordion.Panel>
@@ -180,7 +180,7 @@ export function AllPeople({ people, m, from = [], order: given }: { people: Pers
   const lines = people.map((p) => ({ subj: p.subj, positions: p.positions, values: m === 'nmae' ? p.nmae : p.r2, ...(m === 'nmae' ? { mae: p.mae } : {}) }));
   const nmae = m === 'nmae';
   return (
-    <SectionCard testId={`study-all-${m}`} title={nmae ? 'nMAE by position, all subjects (session 2)' : 'R² by position, all subjects (session 2)'}>
+    <SectionCard title={nmae ? 'nMAE by position, all subjects (session 2)' : 'R² by position, all subjects (session 2)'}>
       {nmae && <NmaeSteps />}
       <PeopleLines lines={lines} order={order} m={m} label={`${nmae ? 'nMAE' : 'R²'} against ankle position for every subject`} />
       {nmae && <Summary people={people} from={from} />}
@@ -191,7 +191,7 @@ export function AllPeople({ people, m, from = [], order: given }: { people: Pers
 /** how a subject's nMAE is made from the runs (the scale is defined in the Info panel) */
 function NmaeSteps() {
   return (
-    <Text size="sm" c="dimmed" mb="sm" data-testid="nmae-steps">
+    <Text size="sm" c="dimmed" mb="sm">
       A subject's single nMAE: each run (one trained model, one seed) gets one score, the mean of its errors at all positions; the subject's
       nMAE is the median of those scores.
     </Text>
@@ -251,17 +251,19 @@ function Reproduce({ id, people }: { id: string; people: PersonRuns[] }) {
   const cell = settingOf(id).cell;
   const shared = id === DEFAULT && cell ? seeds.filter((s) => s <= 12) : [];
   const own = seeds.filter((s) => !shared.includes(s));
-  const queue = (exp: string, sd: number[]) => `.venv/bin/python -m EXPERIMENTS.pipeline.run_queue --exps ${exp} --subjects ${subjects.join(' ')} --seeds ${sd.join(' ')} --workers 6`;
-  const one = `.venv/bin/python -m EXPERIMENTS.pipeline.run --exp ${id} --subject ${subjects[0] ?? 'JM'} --seed ${own[0] ?? 10}`;
-  const update = '.venv/bin/python -m EXPERIMENTS.analysis.build_dashboard';
+  const queue = (exp: string, sd: number[]) => `python -m EXPERIMENTS.pipeline.run_queue --exps ${exp} --subjects ${subjects.join(' ')} --seeds ${sd.join(' ')} --workers 6`;
+  const one = `python -m EXPERIMENTS.pipeline.run --exp ${id} --subject ${subjects[0] ?? 'JM'} --seed ${own[0] ?? 10}`;
+  const score = (exp: string) => `python -m EXPERIMENTS.analysis.score_spec ${exp}`;
   return (
-    <SectionCard testId="study-reproduce" title="How to reproduce this setting" description="Run the commands below from the repository root.">
+    <SectionCard title="How to reproduce this setting" description="Run the commands below from the repository root.">
       <Stack gap="md">
-        <Text size="sm">You need a .venv with the package versions listed under Processing capabilities. The .flb recordings go in <Code>data/subjects/</Code> at the repository root.</Text>
+        <Text size="sm">Activate a Python environment with the package versions listed under Processing capabilities. The .flb recordings go in <Code>data/subjects/</Code> at the repository root.</Text>
         {shared.length > 0 && cell && <Cmd label={`Seeds ${shared.join(', ')} (the runs of FE_cell_${cell}, the same configuration)`} cmd={queue(`FE_cell_${cell}`, shared)} />}
         <Cmd label={shared.length ? `Seeds ${own.join(', ')}` : 'Every run of this setting'} cmd={queue(id, own)} />
         <Cmd label="One run (one subject, one seed)" cmd={one} />
-        <Cmd label="Then update this page" cmd={update} />
+        <Text size="sm">Each run is written to <Code>EXPERIMENTS/runs/&lt;setting&gt;/&lt;subject&gt;/</Code> on your computer; this page does not change. To compare with the numbers on this page, score the runs:</Text>
+        {shared.length > 0 && cell && <Cmd label={`Score seeds ${shared.join(', ')}`} cmd={score(`FE_cell_${cell}`)} />}
+        <Cmd label={shared.length ? `Score seeds ${own.join(', ')}` : 'Score the runs'} cmd={score(id)} />
       </Stack>
     </SectionCard>
   );
@@ -273,7 +275,7 @@ export function WorstPositions({ id, people, waves = STUDY_WAVES, target = entry
   const { positions: worstPositions, seeds: seedCount, curves: worstWaves } = waves;
   const shown = people.filter((p) => worstPositions(id, p.subj).length);
   return (
-    <SectionCard testId="study-waves" title="Measured and predicted torque at the worst positions"
+    <SectionCard title="Measured and predicted torque at the worst positions"
       description="For each subject, the 2 positions with the lowest median R², with the best and worst seed at each.">
       {shown.length ? (
         <SimpleGrid cols={1} spacing="lg">
@@ -323,7 +325,7 @@ function RunTime({ id }: { id: string }) {
 export function RunTimeCard({ people }: { people: { subj: string; seeds: number[]; seconds: number[] }[] }) {
   const { tokens } = useView();
   return (
-    <SectionCard testId="study-runtime" title="Training time per run (min)">
+    <SectionCard title="Training time per run (min)">
       {people.length
         ? <EChart label="Training time per run, every seed per subject" height={320} option={runtimeOption(people, tokens)} />
         : <Text size="sm" c="dimmed">No training times were saved for this experiment.</Text>}

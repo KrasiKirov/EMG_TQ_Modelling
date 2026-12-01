@@ -3,9 +3,10 @@ Score every person and seed of one spec on session 2, and optionally compare two
 
     python -m EXPERIMENTS.analysis.score_spec FE_A0
     python -m EXPERIMENTS.analysis.score_spec MY_spec --csv my_spec.csv
-    python -m EXPERIMENTS.analysis.score_spec FE_A0 --root runs_test --compare-root EXPERIMENTS/results_v2
+    python -m EXPERIMENTS.analysis.score_spec FE_A0 --root EXPERIMENTS/results_v2      # the stored study runs
+    python -m EXPERIMENTS.analysis.score_spec FE_A0 --compare-root EXPERIMENTS/results_v2
 
-Runs are read from <root>/<SPEC>/<person>/S1toS2/seed<k>.npz; the default root is the spec's results folder.
+Runs are read from <root>/<SPEC>/<person>/seed<k>.npz; the default root is EXPERIMENTS/runs.
 Scored, as on the dashboard, from 1 s after each trial's start (the first prediction minus the window span), or from
 the first prediction when that is later; --from-s changes the 1 s.
 Per position: R², MAE (Nm) and nMAE = MAE / the 99th percentile of the run's |target|. The dashboard divides every
@@ -17,7 +18,8 @@ positions), then the median over seeds; "all" is the median of the person rows
 FE_cell_carry_2s, so the dashboard's carried 2 s model (seeds 10-19) is both folders together.
 
 --compare-root: for each seed file in both roots, whether the predictions are identical (the check that a new setup
-reproduces a run). Targets are compared on their own line: runs made before 23 Nov 2026 store targets from before the torque was down-sampled before trimming, so their last ~0.1 s per trial differs from a re-run's.
+reproduces a run). Targets are compared on their own line: runs made before 23 Nov 2026 store targets from before
+the torque was down-sampled before trimming, so their last ~0.1 s per trial differs from a re-run's.
 """
 from __future__ import annotations
 
@@ -31,8 +33,7 @@ import numpy as np
 
 from EXPERIMENTS.analysis.confirm import _span_s, scored_mask
 from EXPERIMENTS.analysis.stats import person_scale, position_scores
-from EXPERIMENTS.pipeline.run import results_root
-from EXPERIMENTS.pipeline.settings import DIRECTION
+from EXPERIMENTS.paths import RUNS
 from ML.config import SUBJECTS
 
 _SEED = re.compile(r'seed(\d+)\.npz$')
@@ -41,10 +42,10 @@ _SEED = re.compile(r'seed(\d+)\.npz$')
 def _runs(spec: str, root: Path) -> dict[str, dict[int, Path]]:
     """{person: {seed: npz path}} of the spec under ``root`` (the _val files are skipped)."""
     out = {}
-    for d in sorted((root / spec).glob(f'*/{DIRECTION}')):
+    for d in sorted(x for x in (root / spec).glob('*') if x.is_dir()):
         seeds = {int(m.group(1)): f for f in d.iterdir() if (m := _SEED.fullmatch(f.name))}
         if seeds:
-            out[d.parent.name] = dict(sorted(seeds.items()))
+            out[d.name] = dict(sorted(seeds.items()))
     return out
 
 
@@ -154,13 +155,13 @@ def compare(spec: str, root: Path, other: Path) -> tuple[list[str], bool]:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('spec', help='spec name, e.g. FE_A0')
-    ap.add_argument('--root', help='folder holding <SPEC>/ (default: the spec\'s results folder)')
+    ap.add_argument('--root', help='folder holding <SPEC>/ (default: EXPERIMENTS/runs)')
     ap.add_argument('--from-s', type=float, default=1.0,
                     help="score from this many seconds after each trial's start (default 1, the dashboard's)")
     ap.add_argument('--csv', help='write one row per person x seed x position to this file')
     ap.add_argument('--compare-root', help='a second folder holding <SPEC>/ to compare predictions with')
     a = ap.parse_args(argv)
-    root = Path(a.root or results_root(a.spec))
+    root = Path(a.root or RUNS)
     res = score(a.spec, root, a.from_s)
     if not res:
         print(f'no runs of {a.spec} under {root / a.spec}')

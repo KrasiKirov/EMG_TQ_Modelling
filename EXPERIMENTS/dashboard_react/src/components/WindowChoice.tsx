@@ -22,7 +22,7 @@ export function WindowChoice() {
     { key: 'score', label: 'Validation nMAE (session 1)', align: 'right', render: (r) => f4(r.score) },
   ];
   return (
-    <SectionCard testId="window-choice" title="Each length's tuned network (session 1)"
+    <SectionCard title="Each length's tuned network (session 1)"
       description={<>Each length's best network is compared on session-1 validation, on the samples every length predicts, mean of
         the 6 subjects over seeds 0 and 1.</>}>
       <DataTable columns={cols} rows={main} rowKey={(r) => r.cell} dense minWidth={420}

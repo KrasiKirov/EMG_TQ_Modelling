@@ -1,7 +1,6 @@
 [
  {
   "date": "2026-11-18",
-  "commit": "the commit that adds this entry",
   "what": "Search rounds changed from 60-epoch R1 (keep 3) -> R2 400 epochs (keep 2) -> R3 seed check, to coarse (8 shared draws + anchor) -> fine (8 draws around each cell's best coarse config) -> seed check (best 2 of coarse + fine get seed 1), every round trained to early stopping under the 400-epoch cap. Adds the \"fine\" block; removes the study60 protocol.",
   "why": "v1 tuning runs (504 runs, 150-epoch cap) peaked at a median epoch of 145 and 92 % after epoch 60, so a 60-epoch cut ranks learning speed, not final quality; coarse-to-fine random search chosen by the user.",
   "runs_affected": "all study v2 tuning runs (none had run)",
@@ -9,7 +8,6 @@
  },
  {
   "date": "2026-11-18",
-  "commit": "the commit that adds this entry",
   "what": "Three rule changes after the code review: (1) A0 = the cell winner with the best score on common targets, no 1-SE rule (the 1-SE rule still picks each cell's winner); (2) the D23 gate makes one comparison, against the shorter full-overlap length with the best R1 score, instead of against every shorter length; (3) each pre-registered comparison is scored on the samples both of its arms predict, replacing 'every arm from the latest first prediction of any final arm'; that shared start is kept for the descriptive scores and the val-test agreement (D2b). Adds 'limitations' (no shuffling vs overlap, fixed training settings, ridge lags, conservative rule). Considered and not adopted: drawing 1 or 2 layers in the fine round (fine draws keep the centre's layers).",
   "why": "(1) parameter count does not depend on window length, so the fewest-parameters tie-break ignored the setting being chosen and, with 6 people, many cells fall within 1 SE; (2) comparing against every shorter length made stopping more likely by multiplicity; (3) the old rule made F3's scored samples depend on F1's gate results and dropped up to 10 s of every trial from comparisons not involving long windows, while the descriptive curve and D2b need one shared sample set to line up. Layers stay fixed in the fine round because drawing them afresh would move most fine draws off the centre whose learning-rate and dropout ranges were narrowed, and the seed check already pools coarse and fine configs, so the other layer count stays in contention.",
   "runs_affected": "all study v2 runs (none had run)",
@@ -17,7 +15,6 @@
  },
  {
   "date": "2026-11-18",
-  "commit": "the commit that adds this entry",
   "what": "6-day compute budget (user): coarse draws 8 -> 6 (+ anchor), fine draws 8 -> 4, final seeds per cell winner 5 -> 3 (A0, A2, A3 keep 10); 6 workers; only the 2 s window is screened and a pass is reported as 'not tuned (budget)' (5 s and 10 s are not screened); a run-time budget check, when the R1 runs of every cell but 75 % overlap end and again when R1 ends, adds, in order, drop the 75 % overlap cells (their R1 runs come after the first check), skip the 2 s check, fine draws 4 -> 2, until the projection is within 6 days (EXPERIMENTS/tuning/budget.py, results_v2/budget.json).",
   "why": "The full-budget design projected 8.2-8.7 days, and more if runs train past epoch 180; the user set a hard 6-day limit. The cuts keep every cell and every pre-registered comparison and were the shortening path listed in the plan. The fallback depends on run times only, never on scores. A lower epoch cap was considered as a fallback step and not adopted: applied mid-study it would give runs of the same round different training budgets. A 7th worker was not adopted (the M3 has 4 performance + 4 efficiency cores).",
   "runs_affected": "all study v2 runs (none had run)",
@@ -25,7 +22,6 @@
  },
  {
   "date": "2026-11-23",
-  "commit": "the commit that adds this entry",
   "what": "The torque target is now down-sampled (zero-phase FIR, scipy.signal.decimate) over the whole trial and then trimmed, instead of trimmed and then down-sampled (ML/research/data.py _process_active, CACHE_VERSION 1 -> 2). Applies to every non-legacy setting, including all study v2 settings (causal envelope, 1 s end trim); the legacy setting (zero-phase envelope, no end trim) keeps the original order and is unchanged. Inputs, angles, sample times and trial lengths are unchanged.",
   "why": "Found while checking why the last 1 s is trimmed: down-sampling after the trims put the filter's ~0.1 s edge effect at the new edges, so the first and last ~50 ms of every target were wrong (172 active trials: median 1.6 Nm, 95th percentile 9-49 Nm, in the edge 50 ms; zero from 100 ms on). Down-sampling first gives every kept target real torque on both sides, which is the reason the end trim is kept.",
   "runs_affected": "No study v2 run is re-run: all were trained and scored on the old targets. Re-scoring the saved session-2 predictions of every FE_* experiment against the corrected target (EXPERIMENTS/analysis/target_edge_rescore.py) changes 72 of ~70,000 scored samples per person and MAE by -0.022 % to +0.005 % (median -0.006 %), R2 by at most 0.00004, for every experiment and person. Training targets changed on the same ~0.1 % of session-1 samples; that effect was not measured. Runs from this commit on use the corrected target.",
@@ -33,7 +29,6 @@
  },
  {
   "date": "2026-11-23",
-  "commit": "the commit that adds this entry",
   "what": "Adds FE_A0_zerophase: A0 with a zero-phase envelope (forward-backward filters, 2nd-order 2 Hz low-pass as in A0), seeds 10-12, S1->S2 (A0's first 3 of its 10 seeds, user's choice to keep it under an hour). For this, the zero-phase envelope accepts lp_order (ML/preprocessing/emg_envelope.py extract_envelope, ML/research/data.py _envelope_fn); with lp_order 4 it is unchanged.",
   "why": "To measure what the causal (real-time) envelope costs against the offline zero-phase one, asked by the user. Descriptive only: not a pre-registered comparison, and it changes no choice or rule. The zero-phase envelope leads the causal one by 120-130 ms (CH, every active trial); sample times and torque targets are identical.",
   "runs_affected": "none of the existing runs; adds 18 runs",
@@ -41,15 +36,13 @@
  },
  {
   "date": "2026-11-25",
-  "commit": "the commit that adds this entry",
-  "what": "Overlap settings retired: train_stride and epoch_windows are removed from the training path and from the run settings, and the o75 / o50 / o0 cells are no longer tuned or run (scripts/run_study_v2.sh, EXPERIMENTS/tuning). F2 is still reported, from the finished runs. Their specs (FE_cell_*_o* and TS2_*_o*) are deleted from main and stay in the git history; confirm.py checks those runs against the configs stored with them.",
+  "what": "Overlap settings retired: train_stride and epoch_windows are removed from the training path and from the run settings, and the o75 / o50 / o0 cells are no longer tuned or run (scripts/run_study_v2.sh, EXPERIMENTS/tuning). F2 is still reported, from the finished runs. Their specs (FE_cell_*_o* and TS2_*_o*) are deleted; confirm.py checks those runs against the configs stored with them.",
   "why": "The team's decision after the 2026-11-24 presentation: only full overlap is explored from now on. F2 found no clear difference for any of o75, o50 and o0.",
   "runs_affected": "none re-run; the 9 FE_cell_*_o* runs and their TS2 tuning runs stay on disk",
   "results_seen": "all study v2 results, including session 2"
  },
  {
   "date": "2026-11-25",
-  "commit": "the commit that adds this entry",
   "what": "Second fine round (R4) added as a precision check of the tuning: pre-registered in EXPERIMENTS/protocol/fine_round_2.json and run by EXPERIMENTS/tuning/fine2.py. Cells carry_2s, w50_full, w100_full: 4 new fine draws around each cell winner on seeds 0-2, plus seed 2 of the winner (TS2_R4_<cell>_w); 234 session-1 runs. Cell winners by the paired 1-SE rule over seeds 0-2; A0 re-chosen only if a cell winner changes. Results go to results_v2/fine_round_2.json; choice.json is not rewritten.",
   "why": "The user asked for a precision pass: study_v2 ranked configs on one or two seeds with 11 configs per cell, and seed noise (median 6.5 % per person) is about as large as the gaps between the best configs.",
   "runs_affected": "none re-run; adds TS2_R4_* runs only. No session-2 run is part of it.",
@@ -57,7 +50,6 @@
  },
  {
   "date": "2026-11-25",
-  "commit": "the commit that adds this entry",
   "what": "Window sweep added: pre-registered in EXPERIMENTS/protocol/window_sweep.json and written by EXPERIMENTS/tuning/window_sweep.py. Reset windows of 0.5, 1, 2, 5, 10 s with the 0.5 s winner's config, and carried-state chunks of 0.5, 1, 2, 5, 10 s with A0's config; only the length changes; seeds 10-14 on session 2; 252 new runs (FE_win_*). Families WS1-WS3 with study_v2's decision rule. The second fine round (fine_round_2) is paused while it runs (5 of 234 runs finished) and resumes after.",
   "why": "The user asked how far history length helps: study_v2 ran no reset window longer than 1 s through tuning (2 s screened only, 5 s and 10 s never run). Fixed configs instead of per-length tuning, so it fits by 29 Nov.",
   "runs_affected": "none re-run; reuses FE_cell_w50_full seeds 10-12, FE_cell_carry_2s seeds 10-12 and FE_A0 seeds 13-14",
@@ -65,7 +57,6 @@
  },
  {
   "date": "2026-11-30",
-  "commit": "the commit that adds this entry",
   "what": "The lagged-ridge baseline A1 is removed from the code: ML/models/baselines.py, the ridge fitter in EXPERIMENTS/pipeline/fitters.py, the 'ridge_lagged' model setting and the FE_A1 spec. Its 6 saved runs stay and are still reported, including F3 'A0 vs A1': confirm.py checks them against their own config hash and their stored model ('retired arm', RETIRED_ARMS), as it does for the retired overlap cells. The protocol file is not changed.",
   "why": "The user no longer needs the ridge baseline. Before removal, its runs were re-run on the current code for all 6 people and gave bit-identical predictions.",
   "runs_affected": "none re-run or re-scored; FE_A1 can no longer be trained on main",
@@ -73,7 +64,6 @@
  },
  {
   "date": "2026-11-30",
-  "commit": "the commit that adds this entry",
   "what": "The final model is the 0.5 s reset window (FE_cell_w50_full; RP_w50 for the new subjects), not the pre-registered carried 2 s model A0. Comparison in EXPERIMENTS/analysis/final_model.py (dashboard: Final model tab): all 8 people, session 2, paired by seed (10-14), scored on the samples both models predict, person = median over seeds. The 0.5 s window's nMAE is +1.5 % against A0 (exact 95 % interval -4.0 % to +7.6 %; exact sign-flip p 0.57); equivalent within ±10 % (exact TOST p 0.012), not shown within ±5 % (p 0.10). The pre-registered comparisons and their decisions are unchanged.",
   "why": "The user prefers to present one final model and chose the 0.5 s reset window: the two are equivalent within ±10 %, and it needs only the last 0.5 s of EMG, with no state carried through the trial.",
   "runs_affected": "none run or re-run; 834 of 2,786,400 paired samples are left out of the comparison because the measured target differs between runs made before and after the 2026-11-23 target fix (last ~0.1 s of some trials)",
@@ -81,7 +71,6 @@
  },
  {
   "date": "2026-11-30",
-  "commit": "the commit that adds this entry",
   "what": "Withdraws the previous entry: the final model is again the pre-registered carried 2 s model A0 (FE_A0; RP_A0 for the new subjects), with the 0.5 s reset window (FE_cell_w50_full / RP_w50) as the runner-up. Same comparison in EXPERIMENTS/analysis/final_model.py, now reported as A0 against the 0.5 s window: nMAE -1.5 % (exact 95 % interval -7.0 % to +4.1 %; exact sign-flip p 0.57), equivalent within ±10 % (exact TOST p 0.012), not shown within ±5 % (p 0.10). Added a secondary check that was not pre-specified: per person, the median over positions of the session-2 R² difference (A0 minus 0.5 s, median over seeds 10-14) is positive for 8 of 8 people (exact two-sided sign test p 0.0078). Also fixed in final_model.py: the hierarchical bootstrap now resamples both models' own seeds (95 % interval -11.6 % to +4.3 %).",
   "why": "Ranking every session-2 setting against A0 found none clearly better on nMAE, and A0 has the higher R² for most people against each of them; against the 0.5 s window the error ties and A0's R² is higher for all 8 people. A0 is also the tuning's pick, so the conclusion follows the pre-registration, and it trains in about half the time (median 16 against 30 min per run).",
   "runs_affected": "none run or re-run; the same 834 of 2,786,400 paired samples are left out as in the previous entry",
@@ -89,7 +78,6 @@
  },
  {
   "date": "2026-11-30",
-  "commit": "the commit that adds this entry",
   "what": "The two follow-up studies still open are closed: fine_round_2 (paused since 25 Nov at 5 of 234 runs, never scored) and followup_carry_chunks (never run). Each closing entry, with what had been seen, is in its own file's 'deviations' list, as those files require. A0 is not re-chosen: it stays the pick in results_v2/choice.json and is the final model. EXPERIMENTS/tuning/fine2.py and the TS2_R4_* specs are removed from main; the 5 TS2_R4 runs are moved out of results_v2.",
   "why": "The user closed both: the study ends with A0 as the final model.",
   "runs_affected": "none run, re-run or re-scored; the 5 unscored TS2_R4_carry_2s_g0 runs leave results_v2",
@@ -97,7 +85,6 @@
  },
  {
   "date": "2026-11-30",
-  "commit": "the commit that adds this entry",
   "what": "Two final models: the 0.5 s reset window (FE_cell_w50_full; RP_w50 for the new subjects), presented first, and the carried 2 s model A0 (FE_A0; RP_A0). Supersedes the entry above that made A0 alone the final model. No new run and no new comparison: the evidence is the window sweep and the head to head in EXPERIMENTS/analysis/final_model.py. Two descriptive figures added on the page, not pre-specified: the 0.5 s window's rank among the ten window-sweep settings by median session-2 nMAE over the 6 people, seed by seed (first in 3 of 5 seeds, top 3 in all 5), and over all 6^6 resamples of the 6 people (first in 39.8 %; the next setting 19.1 %, A0 11.2 %).",
   "why": "The user chose to present both. On session 2 the 0.5 s window has the lowest median nMAE of the ten window settings (0.040, 0.98 Nm) and is the most consistently lowest; it needs only the last 0.5 s of EMG and carries no state through the trial. A0, the session-1 pick, is within 0.01 Nm (0.99 Nm); head to head on all 8 people the two are within the study's 5 % (A0 -1.7 % at the median, 0.5 s window lower for 3 of 8 people; sign-flip p 0.57), and A0 trains in about half the time. The 0.5 s window was picked after session 2 was seen, so its session-2 score is not a clean test score; the page says so.",
   "runs_affected": "none run, re-run or re-scored",
@@ -105,10 +92,16 @@
  },
  {
   "date": "2026-11-30",
-  "commit": "the commit that adds this entry",
   "what": "Withdraws the previous entry (two final models): no model is named final. The carried 2 s model A0 (FE_A0; RP_A0 for the new subjects) and the 0.5 s reset window (FE_cell_w50_full; RP_w50) are both kept, with no '(final)' label on either, and are evaluated on the new subjects and the raw torque predictions. The Final models tab is removed from the page, with its head to head on all 8 people, R² by position comparison and window-sweep ranking; a note at the bottom of the Window length tab says why both are kept. EXPERIMENTS/analysis/final_model.py is unchanged; the page no longer reads its output.",
   "why": "The user chose to keep both without naming one final. A0 had the lowest session-1 validation error of every window length (0.0196 nMAE; 0.5 s window 0.0208); on session 2 the 0.5 s window had the lowest median nMAE in the window sweep (0.040 against 0.042 for A0; the mean over the 6 people is 0.0417 against 0.0410). Neither is clearly better, so both go on to the new subjects and the raw predictions.",
   "runs_affected": "none run, re-run or re-scored",
   "results_seen": "all study v2, window-sweep, replication and sine results, including session 2"
+ },
+ {
+  "date": "2026-12-01",
+  "what": "Where runs are written: run.py and run_queue write every run to EXPERIMENTS/runs/ (or --out-root), whatever its spec, so a run of a TS2_, FE_ or RP_ spec no longer writes into results_v2, results_rep or results_sine. The tuning steps (select, budget, make_specs, finalize) and scripts/run_study_v2.sh default to EXPERIMENTS/runs/ too. The stored results in those three folders are unchanged and remain the study's record; the analyses and the dashboard read only them. The page's 'How to reproduce this setting' cards no longer say to update the page: they say where the runs go and how to score them with score_spec.",
+  "why": "So that a run copied from the dashboard, or any later run, cannot change the registered results or the published page.",
+  "runs_affected": "none run, re-run or re-scored",
+  "results_seen": "no new results"
  }
 ]

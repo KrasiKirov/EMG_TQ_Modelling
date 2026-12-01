@@ -11,13 +11,12 @@ Data building, passive torque, EMG scaling and the training loops come from ML/d
 0.003, batch 64, at most 400 epochs, learning rate x 0.5 after 6 flat epochs, early stop after 15); a spec may set
 lr and batch.
 
-Outputs: EXPERIMENTS/results/<exp>/<subject>/<direction>/seed<k>.{npz,json}
-Runs of a pre-registered study (EXPERIMENTS/protocol/protocol.STUDIES; study v2: ids TS2_ / FE_) write to the
-study's folder (EXPERIMENTS/results_v2/) instead and record the hash of the study's protocol file. Every run records
-its provenance (commit, uncommitted code, recordings' SHA-256) and config hash; a run made on uncommitted code is
-recorded as such (git_dirty) and still scored. --out-root DIR writes this run under DIR
-instead (checks; the study's rules still apply). --sine (replication runs) also predicts the person's sine trials
-after training (pipeline/sine.py) and writes to EXPERIMENTS/results_sine.
+Outputs: EXPERIMENTS/runs/<exp>/<subject>/seed<k>.{npz,json}, or DIR/... with --out-root DIR.
+Every run writes there, whatever its spec; the registered studies' results folders are never written. Runs of a
+pre-registered study's specs (EXPERIMENTS/protocol/protocol.STUDIES: ids TS2_ / FE_ / RP_) also record the hash of
+the study's protocol file and follow its rules. Every run records its provenance (commit, uncommitted code,
+recordings' SHA-256) and config hash; a run made on uncommitted code is recorded as such (git_dirty).
+--sine (replication runs) also predicts the person's sine trials after training (pipeline/sine.py).
 
 Settings: settings.py. Model building and fitting: fitters.py. Saving: outputs.py.
 """
@@ -30,17 +29,7 @@ from EXPERIMENTS.pipeline.fitters import fit
 from EXPERIMENTS.pipeline.settings import DIRECTION, load_config
 from EXPERIMENTS.protocol.protocol import STUDIES, study_of
 
-RESULTS = str(P.RESULTS)
-RESULTS_V2 = str(P.RESULTS_V2)
 RCFG_KEYS = ('passive', 'window', 'state')     # the settings ML.dataset.prepare reads
-
-
-def results_root(exp):
-    """Results folder of a spec: its study's folder, or EXPERIMENTS/results for runs outside a study."""
-    st = study_of(exp)
-    if st is None:
-        return RESULTS
-    return RESULTS_V2 if st.results == P.RESULTS_V2 else str(st.results)
 
 
 def protocol_hash(protocol_file=STUDIES['study_v2'].protocol_file):
@@ -65,9 +54,9 @@ def main(argv=None):
     ap.add_argument('--threads', type=int, default=1)
     ap.add_argument('--save-weights', action='store_true', help='also save the trained weights next to the results')
     ap.add_argument('--out-root', default=None,
-                    help='write this run under DIR/<exp>/... instead of the results folder (checks)')
+                    help='write this run under DIR/<exp>/... instead of EXPERIMENTS/runs')
     ap.add_argument('--sine', action='store_true',
-                    help='also predict the person\'s sine trials (replication_sine.json); writes to results_sine')
+                    help='also predict the person\'s sine trials (replication_sine.json)')
     a = ap.parse_args(argv)
     a.direction = DIRECTION          # always session 1 → session 2; not an option
 
@@ -81,7 +70,7 @@ def main(argv=None):
     try:
         tf.config.threading.set_intra_op_parallelism_threads(a.threads)
         tf.config.threading.set_inter_op_parallelism_threads(max(1, a.threads))
-    except RuntimeError:          # TensorFlow already running in this process (tests): keep its settings
+    except RuntimeError:          # TensorFlow already started in this process: keep its settings
         pass
 
     from ML.dataset.prepare import prepare
@@ -99,8 +88,8 @@ def main(argv=None):
         from ML.dataset import bundle as BD
         data = SN.add(data, cfg, _sine_records(a.subject), BD.load_subject(a.subject)['maps'])
     t_prep = time.time() - t0
-    root = a.out_root or (str(P.RESULTS_SINE) if a.sine else results_root(a.exp))
-    out = os.path.join(root, a.exp, a.subject, a.direction)
+    root = a.out_root or str(P.RUNS)
+    out = os.path.join(root, a.exp, a.subject)
     os.makedirs(out, exist_ok=True)
     pred, info = fit(data, cfg, a.seed,
                       save_weights=os.path.join(out, f'seed{a.seed}.weights.h5') if a.save_weights else None)

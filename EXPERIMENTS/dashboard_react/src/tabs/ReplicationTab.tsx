@@ -21,10 +21,10 @@ export function ReplicationTab() {
   const people = repRunsOf(spec);
   const from = [...new Set(Object.values(REP.page.score_from[spec] ?? {}))].sort((a, b) => a - b);
   return (
-    <Stack gap="lg" data-testid="people-page">
+    <Stack gap="lg">
       <div className="page-heading">
         <Title order={2}>New subjects</Title>
-        <Text size="sm" c="dimmed" data-testid="people-heading">
+        <Text size="sm" c="dimmed">
           The 0.5 s reset window and the carried 2 s model on {REP.people.length} new subjects ({REP.people.join(', ')}), each trained
           on the subject's session 1 and tested on session 2: first on isometric trials, then on dynamic
           trials. Pick the model with the Setting filter. MDR and MM (no EMG) and OH (no
@@ -32,10 +32,10 @@ export function ReplicationTab() {
         </Text>
       </div>
       <Comparison />
-      <div className="filters" data-testid="people-filters">
+      <div className="filters">
         <Select label="Setting" aria-label="Setting" w={300} value={spec} allowDeselect={false}
           data={REP_SETTINGS.map((x) => ({ value: x.spec, label: x.title }))} onChange={(v) => v && setSpec(v)} />
-        <Text size="sm" mt={6} data-testid="people-setting">
+        <Text size="sm" mt={6}>
           Showing: <b>{cur.title}</b>{repNetText(spec) && ` · ${repNetText(spec)}`} · {people.length} subjects · {seedText(REP.seeds)} per subject
           {' '}· median session-2 error <b>{fmt(median(people.map((p) => personScore(p, 'nmae'))), 3)} nMAE</b> ({fmt(median(people.map((p) => personScore(p, 'mae'))), 2)} Nm)
         </Text>
@@ -44,7 +44,7 @@ export function ReplicationTab() {
       <AllPeople people={people} m="r2" order={REP.people} />
       {SINE ? <SineSection sine={SINE} spec={spec} title={cur.title} /> : <Text size="sm" c="dimmed">No sine results yet.</Text>}
       <Reproduce spec={spec} />
-      <Accordion variant="contained" data-testid="people-details">
+      <Accordion variant="contained">
         <Accordion.Item value="details">
           <Accordion.Control><Text fw={600}>Training time</Text></Accordion.Control>
           <Accordion.Panel><RunTimeCard people={repTimesOf(spec)} /></Accordion.Panel>
@@ -64,9 +64,9 @@ function Comparison() {
     { key: 'carried', label: 'Carried 2 s model, nMAE', align: 'right', render: (r) => both(r.carried, r.carriedNm), sort: (r) => r.carried },
   ];
   return (
-    <SectionCard testId="people-replication" title="The 0.5 s reset window against the carried model">
+    <SectionCard title="The 0.5 s reset window against the carried model">
       <Stack gap="sm">
-        <DataTable columns={cols} rows={rows} rowKey={(r) => r.person} rowTestId={(r) => `people-row-${r.person}`} dense minWidth={620} />
+        <DataTable columns={cols} rows={rows} rowKey={(r) => r.person} dense minWidth={620} />
       </Stack>
     </SectionCard>
   );
@@ -77,13 +77,14 @@ function Reproduce({ spec }: { spec: string }) {
   const subjects = REP.people.join(' ');
   const seeds = REP.seeds.join(' ');
   return (
-    <SectionCard testId="people-reproduce" title="How to reproduce this setting"
+    <SectionCard title="How to reproduce this setting"
       description="Run the commands below from the repository root.">
       <Stack gap="md">
-        <Text size="sm">The .flb recordings go in <Code>data/subjects/</Code> at the repository root.</Text>
-        <Cmd label="Every run of this setting" cmd={`.venv/bin/python -m EXPERIMENTS.pipeline.run_queue --exps ${spec} --subjects ${subjects} --seeds ${seeds} --workers 6`} />
-        <Cmd label="One run (one subject, one seed)" cmd={`.venv/bin/python -m EXPERIMENTS.pipeline.run --exp ${spec} --subject ${REP.people[0]} --seed ${REP.seeds[0]}`} />
-        <Cmd label="Then update this page" cmd=".venv/bin/python -m EXPERIMENTS.analysis.build_dashboard" />
+        <Text size="sm">Activate a Python environment with the package versions listed under Processing capabilities. The .flb recordings go in <Code>data/subjects/</Code> at the repository root.</Text>
+        <Cmd label="Every run of this setting" cmd={`python -m EXPERIMENTS.pipeline.run_queue --exps ${spec} --subjects ${subjects} --seeds ${seeds} --workers 6`} />
+        <Cmd label="One run (one subject, one seed)" cmd={`python -m EXPERIMENTS.pipeline.run --exp ${spec} --subject ${REP.people[0]} --seed ${REP.seeds[0]}`} />
+        <Text size="sm">Each run is written to <Code>EXPERIMENTS/runs/{spec}/&lt;subject&gt;/</Code> on your computer; this page does not change. To compare with the numbers on this page, score the runs:</Text>
+        <Cmd label="Score the runs" cmd={`python -m EXPERIMENTS.analysis.score_spec ${spec}`} />
       </Stack>
     </SectionCard>
   );

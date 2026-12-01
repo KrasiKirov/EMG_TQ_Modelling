@@ -55,9 +55,9 @@ function Shell() {
     <AppShell header={{ height: 56 }} padding={0}>
       <AppShell.Header className="topbar">
         <Group h="100%" px="lg" wrap="nowrap" justify="space-between">
-          <Text fw={600} size="md" className="brand" data-testid="built">EMG to ankle torque</Text>
+          <Text fw={600} size="md" className="brand">EMG to ankle torque</Text>
           <div className="page-switch-wrap scroll-x" ref={switchRef}>
-            <SegmentedControl size="xs" value={page} onChange={go} aria-label="Page" data-testid="page-switch"
+            <SegmentedControl size="xs" value={page} onChange={go} aria-label="Page"
             data={[{ value: 'tuning', label: 'Hyperparameter tuning' }, { value: 'runs', label: 'Window length' }, { value: 'people', label: 'New subjects' }, { value: 'raw', label: 'Torque prediction results' }]} />
           </div>
         </Group>
@@ -68,7 +68,7 @@ function Shell() {
             {page === 'tuning' ? <HyperparameterTab /> : page === 'people' ? <ReplicationTab /> : page === 'raw' ? <RawTab /> : <StudyTab />}
             {/* every run on every tab trained on this one computer; shown once, next to how to reproduce a setting */}
             {page === 'runs' && (
-              <SectionCard testId="machine" title="Processing capabilities">
+              <SectionCard title="Processing capabilities">
                 <MachineInfo />
               </SectionCard>
             )}

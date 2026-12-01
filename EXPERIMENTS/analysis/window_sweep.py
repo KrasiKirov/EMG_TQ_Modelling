@@ -55,7 +55,7 @@ def _load(rd: Path, people):
     for arm, lst in sources().items():
         for e, s in lst:
             for p in people:
-                stem = rd / e / p / D / f'seed{s}'
+                stem = rd / e / p / f'seed{s}'
                 if not (stem.with_suffix('.json').exists() and stem.with_suffix('.npz').exists()):
                     missing.append(f'{e} {p} seed {s}')
                     continue
@@ -65,7 +65,7 @@ def _load(rd: Path, people):
     if missing:
         raise Refused(f'{len(missing)} sweep runs missing: ' + '; '.join(missing[:20]))
     arm, e, p, seeds = LR3
-    stems = [rd / e / p / D / f'seed{s}' for s in seeds]
+    stems = [rd / e / p / f'seed{s}' for s in seeds]
     if all(st.with_suffix('.json').exists() and st.with_suffix('.npz').exists() for st in stems):
         for s, st in zip(seeds, stems):
             runs[arm, p, D, s] = _read(st, rd)
@@ -90,7 +90,7 @@ def _check(runs, protocol) -> dict:
     arm, e, p, seeds = LR3
     items += [(e, p, D, s, runs[arm, p, D, s][0]) for s in seeds if (arm, p, D, s) in runs]
     try:
-        return CF.check_runs(items, lambda c: protocol['hash'], protocol)
+        return CF.check_runs(items, protocol['hash'], protocol)
     except CF.Refused as err:
         raise Refused(str(err)) from err
 

@@ -8,18 +8,16 @@ export function SectionCard({
   description,
   actions,
   children,
-  testId,
   style,
 }: {
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
-  testId?: string;
   style?: CSSProperties;
 }) {
   return (
-    <Card data-testid={testId} style={style}>
+    <Card style={style}>
       <Group justify="space-between" align="flex-start" gap="sm" mb="md" wrap="wrap">
         <Stack gap={4} style={{ minWidth: 0, flex: '1 1 260px' }}>
           <Title order={3}>{title}</Title>
@@ -72,7 +70,6 @@ export function DataTable<T>({
   columns,
   rows,
   rowKey,
-  rowTestId,
   onRowClick,
   rowClass,
   minWidth = 640,
@@ -84,7 +81,6 @@ export function DataTable<T>({
   columns: Column<T>[];
   rows: T[];
   rowKey: (r: T) => string;
-  rowTestId?: (r: T) => string;
   onRowClick?: (r: T) => void;
   /** 'selected-row' and / or 'dim' */
   rowClass?: (r: T) => string | undefined;
@@ -160,7 +156,7 @@ export function DataTable<T>({
           {sorted.map((r) => (
             <Table.Tr
               key={rowKey(r)}
-              data-testid={rowTestId?.(r)}
+
               className={[onRowClick ? 'clickable' : '', rowClass?.(r) ?? ''].join(' ').trim() || undefined}
               tabIndex={onRowClick ? 0 : undefined}
               onKeyDown={onRowClick ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onRowClick(r); } } : undefined}

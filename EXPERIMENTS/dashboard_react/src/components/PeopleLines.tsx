@@ -13,7 +13,7 @@ export function PeopleLines({ lines, order, m, label, height = 400, over }: { li
   return (
     <div>
       <Checkbox.Group value={people.filter((p) => !hidden.includes(p))} onChange={(v) => setHidden(people.filter((p) => !v.includes(p)))}>
-        <Group gap="md" mb="xs" data-testid="people-checks">
+        <Group gap="md" mb="xs">
           {people.map((p) => <Checkbox key={p} value={p} label={p} size="xs" />)}
         </Group>
       </Checkbox.Group>

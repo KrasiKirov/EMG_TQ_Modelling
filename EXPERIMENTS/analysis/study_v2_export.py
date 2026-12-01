@@ -16,8 +16,6 @@
                 confirm's own samples (from the shared start ``score_from_s``); a sweep arm from max(that start, its
                 own first prediction) (``score_from``: per setting and person). A0's seeds 10-12 are its cell
                 winner's runs, so that cell is not a separate setting.
-  commits       per setting, the commits its runs were made on (8 characters); A0 also lists those of the cell-winner
-                runs it shares (seeds up to 12)
   machine, versions  the computer the runs trained on and the software versions they reported
 Size budget: 12 MB.
 """
@@ -58,7 +56,7 @@ def _changes(exp: str, rd: Path) -> dict | None:
         return SPEC.load(exp).changes
     except SPEC.SpecError:
         pass
-    for f in sorted(Path(rd).glob(f'{exp}/*/*/seed*.json')):
+    for f in sorted(Path(rd).glob(f'{exp}/*/seed*.json')):
         cfg = json.loads(f.read_text()).get('config')
         if cfg:
             return cfg
@@ -77,7 +75,7 @@ def _val_r2(exp: str, seeds, people, rd: Path) -> dict:
     for p in people:
         positions, r2 = None, None
         for s in seeds:
-            z = np.load(Path(rd) / exp / p / SEL.DIRECTION / f'seed{s}_val.npz')
+            z = np.load(Path(rd) / exp / p / f'seed{s}_val.npz')
             y, yp, tr = (np.asarray(z[k], float) for k in ('y', 'y_pred', 'trial'))
             order = trial_order(z)
             if positions is None:
@@ -96,10 +94,10 @@ def tuning(rd: Path) -> dict:
     for d in sorted(rd.glob('TS2_*')):
         _, rnd, rest = d.name.split('_', 2)
         cell, name = rest.rsplit('_', 1)
-        if OVERLAP_CELL.search(cell) or not any((d / p / SEL.DIRECTION).is_dir() for p in people):
+        if OVERLAP_CELL.search(cell) or not any((d / p).is_dir() for p in people):
             continue
-        seeds = sorted({x for p in people if (d / p / SEL.DIRECTION).is_dir()
-                        for x in _seeds(d / p / SEL.DIRECTION, val=True)})
+        seeds = sorted({x for p in people if (d / p).is_dir()
+                        for x in _seeds(d / p, val=True)})
         if not seeds:
             continue
         try:
@@ -151,7 +149,7 @@ def sweep_arms(rd: Path, people) -> dict[str, list[tuple[str, int]]]:
     for arm, lst in WSA.sources().items():          # the registered arms and the extra 0.2 s window
         if arm == 'carry200':
             continue
-        if all((rd / e / p / SEL.DIRECTION / f'seed{s}.npz').exists() for e, s in lst for p in people):
+        if all((rd / e / p / f'seed{s}.npz').exists() for e, s in lst for p in people):
             out['FE_cell_w50_full' if arm == 'w50' else lst[-1][0]] = list(lst)
     return out
 
@@ -243,7 +241,7 @@ def page_scores(rd: Path, settings_: dict, loaded=None) -> tuple[dict, dict, dic
             for p in protocol['people']:
                 k = (e, p, d, s)
                 if k not in runs:
-                    stem = rd / e / p / d / f'seed{s}'
+                    stem = rd / e / p / f'seed{s}'
                     runs[k] = (json.loads(stem.with_suffix('.json').read_text()),
                                np.load(stem.with_suffix('.npz')))
                 own.setdefault(pid, []).append(k)
@@ -275,31 +273,14 @@ def _versions(runs) -> list:
     return seen
 
 
-def commits(rd: Path, settings_: dict) -> dict:
-    """{page id: sorted 8-character commits of its runs}; FE_A0 adds its cell winner's seeds 10-12."""
-    out = {}
-    for f in sorted(rd.glob('*/*/*/seed*.json')):
-        e, s = f.parts[-4], int(SEED_RE.match(f.name).group(1))
-        ids = [e] if e in settings_ else []
-        cell = settings_.get('FE_A0', {}).get('cell')
-        if cell and e == f'FE_cell_{cell}' and s <= 12:
-            ids.append('FE_A0')
-        if ids:
-            c = ((json.loads(f.read_text()).get('provenance') or {}).get('git_commit') or '')[:8]
-            for i in ids:
-                out.setdefault(i, set()).add(c)
-    return {i: sorted(v) for i, v in sorted(out.items())}
-
-
 def build(rd=None, with_confirm=True, machine_raw=None) -> dict:
     """``machine_raw``: common.read_machine() of the computer the runs trained on (main passes it)."""
     rd = Path(rd or RESULTS_V2)
     out = {'tuning': tuning(rd) if rd.exists() else {}, 'confirm': None, 'settings': {}, 'final': {},
-           'score_from_s': {}, 'score_from': {}, 'commits': {}, 'versions': [],
+           'score_from_s': {}, 'score_from': {}, 'versions': [],
            'machine': CM.machine(machine_raw, PT.load()['budget']['workers'], THREADS) if machine_raw else None}
     protocol = PT.load()
     out['settings'] = settings(rd, protocol, json.loads((rd / 'choice.json').read_text()))
-    out['commits'] = commits(rd, out['settings'])
     try:
         loaded = CF.final_runs(rd, protocol)
     except CF.Refused as e:

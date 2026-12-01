@@ -8,7 +8,7 @@ arms predict, with study v2's decision rule over every person of this study (all
 least 5 %). A0's accuracy per person is scored on A0's own samples.
 
 For the New people tab (laid out like the Runs tab), ``page`` holds each arm's per-position scores in study_v2_export's
-format, each arm scored on its own samples from max(1 s, its first prediction), and the commits its runs were made on;
+format, each arm scored on its own samples from max(1 s, its first prediction);
 replication-waves.json holds the curves at each person's worst positions (study_v2_waves' format).
 
 Refuses (``Refused``) when a run is missing, has a config other than its spec's, or
@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-from EXPERIMENTS.analysis import confirm as CF, stats as ST, study_v2_export as EX, study_v2_waves as WV
+from EXPERIMENTS.analysis import confirm as CF, study_v2_export as EX, study_v2_waves as WV
 from EXPERIMENTS.analysis.common import MISSING, SLOTS, STEP, WORST
 from EXPERIMENTS.paths import DASH_DATA, RESULTS_REP
 from EXPERIMENTS.pipeline.settings import DIRECTION as D
@@ -40,7 +40,7 @@ class Refused(RuntimeError):
     """A replication run is missing or inconsistent; nothing is reported."""
 
 
-# SHA-256 of replication.json as the runs read it; the runs' later commits did not change it
+# SHA-256 of replication.json as the runs read it (later deviation entries changed the file, not this hash)
 # (deviation of 2026-11-29)
 RUN_PROTOCOL_SHA256 = '73856cecc577716241f56c1892d682952fe8f346a2eeb2b23a9d3f6611c4ca32'
 
@@ -52,7 +52,7 @@ def _load(rd: Path, people, arms):
         e = REP.P['arms'][arm]['spec']
         for p in people:
             for s in REP.P['seeds']:
-                stem = rd / e / p / D / f'seed{s}'
+                stem = rd / e / p / f'seed{s}'
                 if not (stem.with_suffix('.json').exists() and stem.with_suffix('.npz').exists()):
                     missing.append(f'{e} {p} seed {s}')
                     continue
@@ -74,10 +74,10 @@ def provenance_check(runs, hash_at) -> dict:
 
 
 def page(runs, timing, people, score_from_s: float):
-    """(final {spec: {person: per-position scores}}, score_from {spec: {person: s}}, commits {spec: [8-char]},
+    """(final {spec: {person: per-position scores}}, score_from {spec: {person: s}},
     runs keyed by spec): each arm on its own samples from max(score_from_s, its first prediction)."""
     start, delay, scale = timing
-    final, sfrom, commits, by_spec = {}, {}, {}, {}
+    final, sfrom, by_spec = {}, {}, {}
     for arm in REP.arms():
         k0, e = KEY.get(arm, arm), REP.P['arms'][arm]['spec']
         for p in people:
@@ -86,9 +86,8 @@ def page(runs, timing, people, score_from_s: float):
             for s in REP.P['seeds']:
                 js, z = runs[k0, p, D, s]
                 by_spec[e, p, D, s] = (js, z)
-                commits.setdefault(e, set()).add(js['provenance']['git_commit'][:8])
                 EX._add(final, e, p, s, js, z, CF.scored_mask(z['t'], z['trial'], start, p, D, f0), scale[p, D])
-    return EX._done(final), sfrom, {e: sorted(c) for e, c in commits.items()}, by_spec
+    return EX._done(final), sfrom, by_spec
 
 
 def _checked(results_dir, hash_at):
@@ -97,10 +96,10 @@ def _checked(results_dir, hash_at):
     return runs, provenance_check(runs, hash_at), CF._timing(runs), people
 
 
-def waves(results_dir=None, hash_at=lambda c: RUN_PROTOCOL_SHA256) -> dict:
+def waves(results_dir=None, hash_at=RUN_PROTOCOL_SHA256) -> dict:
     """Measured torque against the best and the worst seed at each person's worst positions, per arm."""
     runs, _, timing, people = _checked(results_dir, hash_at)
-    final, _, _, by_spec = page(runs, timing, people, PT.load()['score_from_s'])
+    final, _, by_spec = page(runs, timing, people, PT.load()['score_from_s'])
     out = dict(slots=list(SLOTS), step=STEP, scale=0.01, missing=MISSING, direction=D,
                rule=f'the {WORST} positions with the lowest median R² over seeds; best and worst = highest and lowest R² there',
                runs={})
@@ -109,7 +108,7 @@ def waves(results_dir=None, hash_at=lambda c: RUN_PROTOCOL_SHA256) -> dict:
     return out
 
 
-def run(results_dir=None, hash_at=lambda c: RUN_PROTOCOL_SHA256) -> dict:
+def run(results_dir=None, hash_at=RUN_PROTOCOL_SHA256) -> dict:
     v2, arms = PT.load(), REP.arms()
     runs, prov, timing, people = _checked(results_dir, hash_at)
     protocol = {'score_from_s': v2['score_from_s'], 'min_agree': len(people), 'min_effect': v2['min_effect']}
@@ -134,8 +133,8 @@ def run(results_dir=None, hash_at=lambda c: RUN_PROTOCOL_SHA256) -> dict:
         out['diverged'][a] = {'n': len(bad), 'of': len(mine), 'runs': bad}
         out['epoch_limit'][a] = [[p, s] for p, s, ti in info if ti.get('best_epoch', 0) >= ti.get('max_epochs', 1e9)]
         out['runtime_min'][a] = float(np.median([js['train_s'] for _, _, js in mine])) / 60
-    final, sfrom, commits, _ = page(runs, timing, people, v2['score_from_s'])
-    out['page'] = {'final': final, 'score_from': sfrom, 'commits': commits}
+    final, sfrom, _ = page(runs, timing, people, v2['score_from_s'])
+    out['page'] = {'final': final, 'score_from': sfrom}
     out['provenance_check'] = prov
     out['decision_rule'] = REP.P['decision_rule']
     out['deviations'] = REP.P.get('deviations', [])

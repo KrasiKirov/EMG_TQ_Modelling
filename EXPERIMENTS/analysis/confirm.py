@@ -70,11 +70,11 @@ def _load_runs(rd, protocol):
         for p in protocol['people']:
             for d in dirs:
                 for s in seeds:
-                    stem = rd / e / p / d / f'seed{s}'
+                    stem = rd / e / p / f'seed{s}'
                     shared = (e == 'FE_A0' and d == protocol['primary_direction'] and cell
                               and s in protocol['final_seeds']['cell'])
                     if shared and not stem.with_suffix('.json').exists():
-                        stem = rd / f'FE_cell_{cell}' / p / d / f'seed{s}'
+                        stem = rd / f'FE_cell_{cell}' / p / f'seed{s}'
                     if not stem.with_suffix('.json').exists() or not stem.with_suffix('.npz').exists():
                         missing.append(f'{e} {p} {d} seed {s}')
                         continue
@@ -119,34 +119,29 @@ def config_check(exp: str, js: dict, protocol: dict, name: str | None = None) ->
 
 def check_runs(items, expected_hash, protocol, run_hash=lambda js: (js.get('provenance') or {}).get('protocol_hash')) -> dict:
     """The one run check every analysis makes. ``items`` are (spec, person, direction, seed, json). Refuses a run made
-    with a protocol hash other than ``expected_hash(commit)`` (the hash the run must record, for the commit the run
-    records; ``run_hash`` reads the run's own), with a stored config that fails
+    with a protocol hash other than ``expected_hash`` (``run_hash`` reads the run's own), with a stored config that fails
     ``config_check``, or a recording read with different contents in two runs."""
-    checks, data, commits, hashes, known = {}, {}, set(), set(), {}
+    checks, data, hashes = {}, {}, set()
     for e, p, d, s, js in items:
         pv, name = js.get('provenance') or {}, f'{e} {p} {d} seed {s}'
-        c, got = pv.get('git_commit'), run_hash(js)
-        if c not in known:
-            known[c] = expected_hash(c)
-        if got != known[c]:
-            at = '' if known[c] == protocol.get('hash') else f', not the file at {c}'
-            raise Refused(f'{name}: made with another protocol ({got}{at})')
+        got = run_hash(js)
+        if got != expected_hash:
+            raise Refused(f'{name}: made with another protocol ({got})')
         checks[e] = config_check(e, js, protocol, name)
         for f, h in (pv.get('data_sha256') or {}).items():
             data.setdefault(f, {}).setdefault(h, []).append(name)
-        commits.add(c)
         hashes.add(got)
     for f, by_hash in data.items():
         if len(by_hash) > 1:
             raise Refused(f'recording {f} was read with different contents: ' +
                           '; '.join(f'{h[:12]}: {", ".join(n[:3])}' for h, n in by_hash.items()))
-    return {'n_runs': len(items), 'commits': sorted(c for c in commits if c), 'protocol_hash': ', '.join(sorted(hashes)),
+    return {'n_runs': len(items), 'protocol_hash': ', '.join(sorted(hashes)),
             'config_checks': dict(sorted(checks.items()))}
 
 
 def provenance_check(runs, protocol) -> dict:
     """check_runs for study v2's runs {(arm, person, direction, seed): (json, npz)}: the protocol file's hash."""
-    return check_runs([(e, p, d, s, js) for (e, p, d, s), (js, _) in runs.items()], lambda c: protocol['hash'],
+    return check_runs([(e, p, d, s, js) for (e, p, d, s), (js, _) in runs.items()], protocol['hash'],
                       protocol)
 
 
@@ -318,7 +313,7 @@ def _agreement(rd, nm, people, d, arms):
         val, test = [], []
         for e in arms:
             vs = []
-            for f in (rd / e / p / d).glob('seed*_val.npz'):
+            for f in (rd / e / p).glob('seed*_val.npz'):
                 z = np.load(f)
                 vs.append(np.mean(np.abs(z['y_pred'] - z['y'])))
             val.append(float(np.median(vs)))

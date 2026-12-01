@@ -17,7 +17,7 @@ const f4 = (v: number) => (Number.isFinite(v) ? v.toFixed(4) : '–');
 export function SweepSection() {
   const { tokens } = useView();
   return (
-    <SectionCard testId="study-sweep" title="The window sweep (session 2)"
+    <SectionCard title="The window sweep (session 2)"
       description={`Reset windows from 0.2 to 10 s and carried windows from 0.5 to 10 s, tested on session 2. Reset windows use the 0.5 s reset window's hyperparameters, carried windows the carried 2 s model's. 5 seeds (10–14) per subject.`}>
       <Stack gap="lg">
         <div>

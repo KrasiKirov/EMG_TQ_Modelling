@@ -45,7 +45,7 @@ export function SineSection({ sine, spec, title }: { sine: SineData; spec: strin
     return a ? { name: 'ankle angle', color: tokens.textMuted, t: a.t, v: a.v } : undefined;
   };
   return (
-    <SectionCard testId="people-sine" title="Dynamic trials: sine movement"
+    <SectionCard title="Dynamic trials: sine movement"
       description={`The ankle moved in a slow 0.1 Hz sine. Session 2, scored from ${secs1(sine)} s into each trial; medians over ${seedsN([sine.seeds.length])}.`}>
       <Stack gap="lg">
         <Stack gap="xs">

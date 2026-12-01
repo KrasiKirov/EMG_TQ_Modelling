@@ -29,7 +29,6 @@ export interface Replication {
   page: {
     final: Record<string, Record<string, { positions: number[]; seeds: number[]; mae: Num[][]; nmae: Num[][]; r2: Num[][]; peak: number[]; train_s: Record<string, Num> }>>;
     score_from: Record<string, Record<string, number>>;
-    commits: Record<string, string[]>;
   };
 }
 type Num = number | null;
