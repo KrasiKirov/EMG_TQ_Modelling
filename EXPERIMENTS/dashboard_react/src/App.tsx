@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
-import { AppShell, Group, SegmentedControl, Text } from '@mantine/core';
+import { useScrollFade } from './components/useScrollFade';
+import { AppShell, Group, SegmentedControl, Stack, Text } from '@mantine/core';
+import { SectionCard } from './components/common';
+import { MachineInfo } from './components/MachineInfo';
 import { ViewProvider } from './state';
 import { StudyTab } from './tabs/StudyTab';
 import { HyperparameterTab } from './tabs/HyperparameterTab';
 import { ReplicationTab } from './tabs/ReplicationTab';
-import { DynamicTab } from './tabs/DynamicTab';
+import { RawTab } from './tabs/RawTab';
+import { FinalTab } from './tabs/FinalTab';
 
 export function App() {
   return (
@@ -14,25 +18,37 @@ export function App() {
   );
 }
 
-type Page = 'runs' | 'tuning' | 'people' | 'dynamic';
-/** #page=tuning, #page=people or #page=dynamic (old links: #page=final) opens that tab; any other address (#setting=…, old #page=window) is the runs tab */
+type Page = 'runs' | 'tuning' | 'people' | 'final' | 'raw';
+/** #page=people (and old #page=dynamic), #page=final or #page=raw opens that tab; #setting=…, #page=runs and #page=sweep (and old #page=window: the window sweep is on the runs tab) the runs tab; anything else, the tuning tab (first) */
 function pageFromHash(): Page {
-  const p = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('page');
-  return p === 'people' ? 'people' : p === 'dynamic' ? 'dynamic' : p === 'tuning' || p === 'final' ? 'tuning' : 'runs';
+  const h = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const p = h.get('page');
+  if (p === 'sweep' || p === 'window') return 'runs';
+  if (p === 'people' || p === 'dynamic') return 'people';
+  if (p === 'final' || p === 'raw') return p;
+  return h.has('setting') || p === 'runs' ? 'runs' : 'tuning';
 }
 
-/** four tabs: each run by window length (with the window sweep and how to reproduce it), the hyperparameter tuning, the new people, and their dynamic (sine) trials */
+/** five tabs: the hyperparameter tuning, the window length (each length on session 1, the window sweep over all lengths on session 2, then each setting and how to reproduce it), the new people (isometric and sine trials), the two final models, and both models' torque at every position */
 function Shell() {
   const [page, setPage] = useState<Page>(pageFromHash);
+  const switchRef = useScrollFade<HTMLDivElement>();
   useEffect(() => {
+    // a link to another tab (TabLink) changes the hash
     const onHash = () => setPage(pageFromHash());
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
+  useEffect(() => {
+    window.scrollTo(0, 0);   // every tab opens at its top
+    // on a narrow screen the header scrolls sideways: keep the open tab's label in view
+    const el = switchRef.current?.querySelector<HTMLElement>('[data-active]');
+    el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [page, switchRef]);
   const go = (p: string) => {
-    const next: Page = p === 'tuning' || p === 'people' || p === 'dynamic' ? p : 'runs';
-    // the runs tab writes its own #setting=…; the others own #page=…
-    window.history.replaceState(null, '', next === 'runs' ? window.location.pathname + window.location.search : `#page=${next}`);
+    const next: Page = p === 'tuning' || p === 'people' || p === 'final' || p === 'raw' ? p : 'runs';
+    // the runs tab writes its own #setting=… once shown; the others own #page=…
+    window.history.replaceState(null, '', next === 'runs' ? '#page=runs' : `#page=${next}`);
     setPage(next);
     window.scrollTo(0, 0);
   };
@@ -41,13 +57,23 @@ function Shell() {
       <AppShell.Header className="topbar">
         <Group h="100%" px="lg" wrap="nowrap" justify="space-between">
           <Text fw={600} size="md" className="brand" data-testid="built">EMG to ankle torque</Text>
-          <SegmentedControl size="xs" value={page} onChange={go} aria-label="Page" data-testid="page-switch"
-            data={[{ value: 'runs', label: 'Runs' }, { value: 'tuning', label: 'Hyperparameter tuning' }, { value: 'people', label: 'New people' }, { value: 'dynamic', label: 'Dynamic trials' }]} />
+          <div className="page-switch-wrap scroll-x" ref={switchRef}>
+            <SegmentedControl size="xs" value={page} onChange={go} aria-label="Page" data-testid="page-switch"
+            data={[{ value: 'tuning', label: 'Hyperparameter tuning' }, { value: 'runs', label: 'Window length' }, { value: 'people', label: 'New subjects' }, { value: 'final', label: 'Final models' }, { value: 'raw', label: 'Raw torque prediction results' }]} />
+          </div>
         </Group>
       </AppShell.Header>
       <AppShell.Main className="app-main" id="main-content" tabIndex={-1}>
         <div className="tab-body page-study">
-          {page === 'tuning' ? <HyperparameterTab /> : page === 'people' ? <ReplicationTab /> : page === 'dynamic' ? <DynamicTab /> : <StudyTab />}
+          <Stack gap="lg">
+            {page === 'tuning' ? <HyperparameterTab /> : page === 'people' ? <ReplicationTab /> : page === 'final' ? <FinalTab /> : page === 'raw' ? <RawTab /> : <StudyTab />}
+            {/* every run on every tab trained on this one computer; shown once, next to how to reproduce a setting */}
+            {page === 'runs' && (
+              <SectionCard testId="machine" title="Processing capabilities">
+                <MachineInfo />
+              </SectionCard>
+            )}
+          </Stack>
         </div>
       </AppShell.Main>
     </AppShell>

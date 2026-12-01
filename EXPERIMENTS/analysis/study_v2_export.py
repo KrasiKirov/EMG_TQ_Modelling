@@ -2,13 +2,15 @@
 
     python -m EXPERIMENTS.analysis.study_v2_export
 
-  tuning        cell -> round -> config -> session-1 validation nMAE per person (full block and D24 targets), R² per
-                person and position on the validation block, and the config's network parameters (reads seedN_val.npz)
+  tuning        cell -> round -> config -> session-1 validation nMAE per person (full block and D24 targets; the full
+                block also per seed), R² per person and position on the validation block, and the config's network
+                parameters (reads seedN_val.npz)
   confirm       the confirmatory analysis (analysis/confirm.py)
-  settings      the page's final settings and what defines each: A0, the full-overlap cell winners, A1, A2, A3 and
-                the window sweep's arms (protocol/window_sweep.json; one fixed network per memory type). Overlap
-                cells are left out (decision of 24 Nov); a sweep arm replaces the tuned cell of the same memory and
-                length once all its runs exist, and the 0.5 s window gets the sweep's seeds 13-14 (FE_win_w50).
+  settings      the page's final settings and what defines each: A0, the full-overlap cell winners and the window
+                sweep's arms (protocol/window_sweep.json; one fixed network per memory type). A1, A2 and A3 are left
+                out (the page does not show them; confirm still compares them), and so are overlap cells (decision of
+                24 Nov). A sweep arm replaces the tuned cell of the same memory and length once all its runs exist,
+                and the 0.5 s window gets the sweep's seeds 13-14 (FE_win_w50).
   final         per setting and person, per position (ascending angle) x seed: MAE (Nm), nMAE and R² on session 2,
                 the peak |measured target| there, and each seed's training time. Study settings are scored on
                 confirm's own samples (from the shared start ``score_from_s``); a sweep arm from max(that start, its
@@ -35,6 +37,7 @@ from EXPERIMENTS.protocol import protocol as PT
 from EXPERIMENTS.tuning import select as SEL, window_sweep as WS
 
 OUT = DASH_DATA / 'study_v2.json'
+RUNNER_UP_CELL = 'w50_full'      # the 0.5 s window's tuning cell: a final model, with A0 (analysis/final_model.py)
 SIZE_BUDGET = 12_000_000
 SEED_RE = re.compile(r'^seed(\d+)\.json$')
 NET = ('units', 'layers', 'dropout', 'lr', 'batch')
@@ -104,14 +107,16 @@ def tuning(rd: Path) -> dict:
             out.setdefault(cell, {}).setdefault(rnd, {})[name] = {'id': d.name, 'seeds': seeds, 'incomplete': True,
                                                                   'params': _params(d.name, rd)}
             continue
+        # each seed on its own: the coarse and fine rounds ranked configs on seed 0 alone (select.best_r1, r3_ids)
+        by_seed = {str(s): SEL.load_val([d.name], [s], people, rd)[0]['full'][d.name] for s in seeds}
         out.setdefault(cell, {}).setdefault(rnd, {})[name] = {
-            'id': d.name, 'seeds': seeds, 'val_nmae': tables['full'][d.name],
+            'id': d.name, 'seeds': seeds, 'val_nmae': tables['full'][d.name], 'val_nmae_by_seed': by_seed,
             'val_nmae_common': tables['common'][d.name], 'n_common': cov[d.name], 'params': _params(d.name, rd),
             'val_r2': _val_r2(d.name, seeds, people, rd)}
     return out
 
 
-def _title(kind: str, st: dict) -> str:
+def _title(kind: str, st: dict, cell: str | None = None) -> str:
     if kind == 'A1':
         return 'A1: lagged ridge'
     if kind == 'A2':
@@ -119,11 +124,14 @@ def _title(kind: str, st: dict) -> str:
     if kind == 'A3':
         return 'A3: the carried model trained on total torque'
     if st['state'] == 'carry':
-        # trained on whole chunks: the spec's window only aligns the scored samples, so it is not part of the name
+        # named by its training window; the state runs through the whole trial
         what = f"carried state, {st['chunk_s']:g} s window"
     else:
         what = f"{st['window_s']:g} s window"
-    return f'{what} (chosen)' if kind == 'A0' else what
+    if kind == 'A0':
+        return f'{what} (final)'
+    # the 0.5 s window: the other final model (analysis/final_model.py)
+    return f'{what} (final)' if kind == 'cell' and cell == RUNNER_UP_CELL else what
 
 
 def _setting(e: str, ch: dict, kind: str, cell: str | None) -> dict:
@@ -135,7 +143,7 @@ def _setting(e: str, ch: dict, kind: str, cell: str | None) -> dict:
           'chunk_s': round(int(ch['chunk']) / 100, 3) if carry else None,
           'target': 'total' if ch.get('passive') == 'none' else 'active',
           **{k: None if ridge else ch.get(k) for k in NET}}      # a ridge run's stored config keeps the LSTM defaults
-    return {'title': _title(kind, st), **st}
+    return {'title': _title(kind, st, cell), **st}
 
 
 def sweep_arms(rd: Path, people) -> dict[str, list[tuple[str, int]]]:
@@ -155,14 +163,14 @@ def settings(rd: Path, protocol: dict, choice: dict) -> dict:
     cell0 = CF.a0_cell(choice)
     exps = list(CF._expected(rd, protocol))
     ids = ['FE_A0'] + [e for e in exps if e.startswith('FE_cell_') and e != f'FE_cell_{cell0}'
-                       and not OVERLAP_CELL.search(e)] + [e for e in ('FE_A1', 'FE_A2', 'FE_A3') if e in exps]
+                       and not OVERLAP_CELL.search(e)]
     out = {}
     for e in ids:
         ch = _changes(e, rd)
         if ch is None:
             continue
         kind = 'cell' if e.startswith('FE_cell_') else e[3:]
-        cell = e[len('FE_cell_'):] if kind == 'cell' else cell0 if kind in ('A0', 'A3') else None
+        cell = e[len('FE_cell_'):] if kind == 'cell' else cell0 if kind == 'A0' else None
         out[e] = _setting(e, ch, kind, cell)
     for e in sweep_arms(rd, protocol['people']):
         if e in out:

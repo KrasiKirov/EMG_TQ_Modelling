@@ -10,6 +10,8 @@ export interface SineData {
   scale: Record<string, number>;
   /** replication run → largest |difference| (Nm) from its first predictions; keys are "arm person seed" */
   reproduction: { max_abs_diff_nm: Record<string, number>; not_reproduced: [string, string, number][] };
+  /** arm → person → the same runs' session-2 fixed-angle nMAE (median over seeds) */
+  fixed_angle_s2: Record<string, Record<string, number>>;
   /** arm → person → "S1" | "S2" */
   sine: Record<string, Record<string, Record<string, PerSession>>>;
   /** person → angle bin edges (rad), halfway between the session-1 fixed angles; outer bins open-ended */

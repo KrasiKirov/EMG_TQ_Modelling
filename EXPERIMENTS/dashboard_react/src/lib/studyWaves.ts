@@ -1,9 +1,8 @@
 // Measured torque against the best and the worst seed at each person's worst positions (written by
-// EXPERIMENTS/analysis/study_v2_waves.py). Each curve keeps real 10 ms samples only: per 0.2 s slot, the lowest and the
+// EXPERIMENTS/analysis/study_v2_waves.py; raw-waves.json, every position, uses the same format). Each curve keeps real 10 ms samples only: per 0.2 s slot, the lowest and the
 // highest sample at their own times. Values: int16 in 0.01 Nm (`missing` = empty slot); times: uint8 offsets in
 // 10 ms steps from the slot's start. Two points per slot, one block of 2 × slots points per worst position.
 import raw from '../data/study-v2-waves.json';
-import repRaw from '../data/replication-waves.json';
 
 interface RunScore { seed: number; mae: number; r2: number }
 export interface WorstPosition { k: number; pos: number; median_r2: number; best: RunScore; worst: RunScore }
@@ -58,7 +57,6 @@ export function makeWaves(W: WaveData): Waves {
 const bytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 const W = raw as unknown as WaveData;
 export const STUDY_WAVES = makeWaves(W);
-export const REP_WAVES = makeWaves(repRaw as unknown as WaveData);
 
 /** first and last time the curves can cover (s) */
 export const WAVE_SPAN: [number, number] = [W.slots[0], W.slots[0] + W.slots[2] * W.slots[1]];

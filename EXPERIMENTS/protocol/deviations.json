@@ -70,5 +70,37 @@
   "why": "The user no longer needs the ridge baseline. Before removal, its runs were re-run on the current code for all 6 people and gave bit-identical predictions.",
   "runs_affected": "none re-run or re-scored; FE_A1 can no longer be trained on main",
   "results_seen": "all study v2 results, including session 2"
+ },
+ {
+  "date": "2026-11-30",
+  "commit": "the commit that adds this entry",
+  "what": "The final model is the 0.5 s reset window (FE_cell_w50_full; RP_w50 for the new subjects), not the pre-registered carried 2 s model A0. Comparison in EXPERIMENTS/analysis/final_model.py (dashboard: Final model tab): all 8 people, session 2, paired by seed (10-14), scored on the samples both models predict, person = median over seeds. The 0.5 s window's nMAE is +1.5 % against A0 (exact 95 % interval -4.0 % to +7.6 %; exact sign-flip p 0.57); equivalent within ±10 % (exact TOST p 0.012), not shown within ±5 % (p 0.10). The pre-registered comparisons and their decisions are unchanged.",
+  "why": "The user prefers to present one final model and chose the 0.5 s reset window: the two are equivalent within ±10 %, and it needs only the last 0.5 s of EMG, with no state carried through the trial.",
+  "runs_affected": "none run or re-run; 834 of 2,786,400 paired samples are left out of the comparison because the measured target differs between runs made before and after the 2026-11-23 target fix (last ~0.1 s of some trials)",
+  "results_seen": "all study v2, window-sweep and replication results, including session 2: the choice was made after seeing them"
+ },
+ {
+  "date": "2026-11-30",
+  "commit": "the commit that adds this entry",
+  "what": "Withdraws the previous entry: the final model is again the pre-registered carried 2 s model A0 (FE_A0; RP_A0 for the new subjects), with the 0.5 s reset window (FE_cell_w50_full / RP_w50) as the runner-up. Same comparison in EXPERIMENTS/analysis/final_model.py, now reported as A0 against the 0.5 s window: nMAE -1.5 % (exact 95 % interval -7.0 % to +4.1 %; exact sign-flip p 0.57), equivalent within ±10 % (exact TOST p 0.012), not shown within ±5 % (p 0.10). Added a secondary check that was not pre-specified: per person, the median over positions of the session-2 R² difference (A0 minus 0.5 s, median over seeds 10-14) is positive for 8 of 8 people (exact two-sided sign test p 0.0078). Also fixed in final_model.py: the hierarchical bootstrap now resamples both models' own seeds (95 % interval -11.6 % to +4.3 %).",
+  "why": "Ranking every session-2 setting against A0 found none clearly better on nMAE, and A0 has the higher R² for most people against each of them; against the 0.5 s window the error ties and A0's R² is higher for all 8 people. A0 is also the tuning's pick, so the conclusion follows the pre-registration, and it trains in about half the time (median 16 against 30 min per run).",
+  "runs_affected": "none run or re-run; the same 834 of 2,786,400 paired samples are left out as in the previous entry",
+  "results_seen": "all study v2, window-sweep and replication results, including session 2"
+ },
+ {
+  "date": "2026-11-30",
+  "commit": "the commit that adds this entry",
+  "what": "The two follow-up studies still open are closed: fine_round_2 (paused since 25 Nov at 5 of 234 runs, never scored) and followup_carry_chunks (never run). Each closing entry, with what had been seen, is in its own file's 'deviations' list, as those files require. A0 is not re-chosen: it stays the pick in results_v2/choice.json and is the final model. EXPERIMENTS/tuning/fine2.py and the TS2_R4_* specs are removed from main; the 5 TS2_R4 runs are moved out of results_v2.",
+  "why": "The user closed both: the study ends with A0 as the final model.",
+  "runs_affected": "none run, re-run or re-scored; the 5 unscored TS2_R4_carry_2s_g0 runs leave results_v2",
+  "results_seen": "all study v2, window-sweep, replication and sine results, including session 2"
+ },
+ {
+  "date": "2026-11-30",
+  "commit": "the commit that adds this entry",
+  "what": "Two final models: the 0.5 s reset window (FE_cell_w50_full; RP_w50 for the new subjects), presented first, and the carried 2 s model A0 (FE_A0; RP_A0). Supersedes the entry above that made A0 alone the final model. No new run and no new comparison: the evidence is the window sweep and the head to head in EXPERIMENTS/analysis/final_model.py. Two descriptive figures added on the page, not pre-specified: the 0.5 s window's rank among the ten window-sweep settings by median session-2 nMAE over the 6 people, seed by seed (first in 3 of 5 seeds, top 3 in all 5), and over all 6^6 resamples of the 6 people (first in 39.8 %; the next setting 19.1 %, A0 11.2 %).",
+  "why": "The user chose to present both. On session 2 the 0.5 s window has the lowest median nMAE of the ten window settings (0.040, 0.98 Nm) and is the most consistently lowest; it needs only the last 0.5 s of EMG and carries no state through the trial. A0, the session-1 pick, is within 0.01 Nm (0.99 Nm); head to head on all 8 people the two are within the study's 5 % (A0 -1.7 % at the median, 0.5 s window lower for 3 of 8 people; sign-flip p 0.57), and A0 trains in about half the time. The 0.5 s window was picked after session 2 was seen, so its session-2 score is not a clean test score; the page says so.",
+  "runs_affected": "none run, re-run or re-scored",
+  "results_seen": "all study v2, window-sweep, replication and sine results, including session 2"
  }
 ]

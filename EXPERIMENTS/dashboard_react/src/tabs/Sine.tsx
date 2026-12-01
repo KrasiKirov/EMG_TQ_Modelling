@@ -1,39 +1,17 @@
-import { useState } from 'react';
-import { Select, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { SimpleGrid, Stack, Text } from '@mantine/core';
 import { DataTable, Note, SectionCard, type Column } from '../components/common';
 import { EChart } from '../components/EChart';
 import { sineAngleOption } from '../charts/replication';
 import { waveOption, type WaveLine } from '../charts/options';
-import { REP, REP_SETTINGS } from '../lib/replication';
-import { SINE, SINE_WAVES, type SineData } from '../lib/sine';
+import { REP } from '../lib/replication';
+import { SINE_WAVES, type SineData } from '../lib/sine';
 import { WAVE_SPAN } from '../lib/studyWaves';
-import { fmt } from '../lib/format';
+import { fmt, seedsN } from '../lib/format';
 import { useView } from '../state';
 
 const f4 = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(4) : '–');
 
-/** the new people's sine-movement trials: one filter picks the model whose measured and predicted curves are shown */
-export function DynamicTab() {
-  const [spec, setSpec] = useState(REP_SETTINGS[0].spec);
-  const cur = REP_SETTINGS.find((s) => s.spec === spec)!;
-  return (
-    <Stack gap="lg" data-testid="dynamic-page">
-      <div className="page-heading">
-        <Title order={2}>Dynamic trials</Title>
-        <Text size="sm" c="dimmed">
-          The new people's two models ({REP_SETTINGS.map((x) => x.title).join(' and ')}) predicting trials where the ankle moved in a slow sine, which they never saw in training.
-        </Text>
-      </div>
-      <div className="filters" data-testid="dynamic-filters">
-        <Select label="Setting" aria-label="Setting" w={300} value={spec} allowDeselect={false}
-          data={REP_SETTINGS.map((x) => ({ value: x.spec, label: x.title }))} onChange={(v) => v && setSpec(v)} />
-      </div>
-      {SINE ? <SineSection sine={SINE} spec={spec} title={cur.title} /> : <Text size="sm" c="dimmed">No sine results yet.</Text>}
-    </Stack>
-  );
-}
-
-const ARM_NAME: Record<string, string> = { A0: 'carried, 2 s window', w50: '0.5 s window' };
+const ARM_NAME: Record<string, string> = { A0: 'carried, 2 s window (final)', w50: '0.5 s window (final)' };
 
 interface SineRow { arm: string; person: string; nmae: number | null | undefined; rising?: number; falling?: number }
 interface SineRun { arm: string; person: string; seed: number; mae2?: number; nmae2?: number; nmae1?: number; fixed?: number; diff?: number }
@@ -51,8 +29,9 @@ function sineRuns(sine: SineData): SineRun[] {
   })));
 }
 
-/** the sine follow-up: summary per arm and person, curves for the chosen model, every run, error by angle */
-function SineSection({ sine, spec, title }: { sine: SineData; spec: string; title: string }) {
+/** the new subjects' dynamic trials (on the New subjects tab): summary per arm and person, curves for the picked model,
+ * every run, error by angle */
+export function SineSection({ sine, spec, title }: { sine: SineData; spec: string; title: string }) {
   const { tokens } = useView();
   const rows: SineRow[] = sine.arms.flatMap((arm) => sine.people.map((person) => ({
     arm, person, nmae: sine.sine[arm]?.[person]?.S2?.median_nmae, ...sine.by_direction[arm]?.[person],
@@ -83,8 +62,8 @@ function SineSection({ sine, spec, title }: { sine: SineData; spec: string; titl
   };
   const people = sine.people.filter((p) => wavesFor(p));
   return (
-    <SectionCard testId="people-sine" title="Sine movement"
-      description={`Each person's 0.1 Hz sine-movement trials. Session 2 unless marked; scored from ${secs1(sine)} s into each trial. ${total - bad} of ${total} replication runs reproduced their first predictions to within ${sine.tolerance_nm} Nm when trained again.`}>
+    <SectionCard testId="people-sine" title="Dynamic trials: sine movement"
+      description={`Trials where the ankle moved in a slow 0.1 Hz sine, which neither model saw in training. Session 2 unless marked; scored from ${secs1(sine)} s into each trial. ${total - bad} of ${total} replication runs reproduced their first predictions to within ${sine.tolerance_nm} Nm when trained again.`}>
       <Stack gap="lg">
         <DataTable columns={cols} rows={rows} rowKey={(r) => `${r.arm} ${r.person}`} dense minWidth={640} />
         {people.length > 0 && (
@@ -115,12 +94,12 @@ function SineSection({ sine, spec, title }: { sine: SineData; spec: string; titl
         )}
         <Stack gap="xs">
           <Text fw={600}>Every sine run</Text>
-          <Text size="sm" c="dimmed">One row per run. Fixed-angle nMAE is the same run on the session-2 fixed-angle trials, scored as in the New people tab's comparison. The last column is the largest difference between the run's session-2 predictions, trained again for this follow-up, and its original replication run.</Text>
+          <Text size="sm" c="dimmed">One row per run. Fixed-angle nMAE is the same run on the session-2 fixed-angle trials, scored as in the comparison above. The last column is the largest difference between the run's session-2 predictions, trained again for this follow-up, and its original replication run.</Text>
           <DataTable columns={runCols} rows={sineRuns(sine)} rowKey={(r) => `${r.arm} ${r.person} ${r.seed}`} dense minWidth={960} />
         </Stack>
         <Stack gap="xs">
           <Text fw={600}>Error by angle</Text>
-          <Text size="sm" c="dimmed">Session-2 sine nMAE in angle bins around the person's fixed angles (edges halfway between them), median over seeds.</Text>
+          <Text size="sm" c="dimmed">Session-2 sine nMAE in angle bins around the person's fixed angles (edges halfway between them), median over {seedsN([sine.seeds.length])}.</Text>
           <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md">
             {sine.people.map((p) => (
               <div key={p}>

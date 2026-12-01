@@ -25,10 +25,12 @@ from EXPERIMENTS.protocol import protocol as PT
 OUT = EX.OUT.parent / 'study-v2-waves.json'
 
 
-def _person(f: dict, runs: dict, e: str, p: str, d: str) -> dict:
+def _person(f: dict, runs: dict, e: str, p: str, d: str, every: bool = False) -> dict:
+    """The curves at the person's WORST positions, or at every scored position in angle order (every=True)."""
     r2 = np.array([[np.nan if v is None else v for v in row] for row in f['r2']], float)
     med = np.nanmedian(r2, axis=1)
-    worst_k = sorted((k for k in range(len(med)) if np.isfinite(med[k])), key=lambda k: (med[k], k))[:WORST]
+    scored = [k for k in range(len(med)) if np.isfinite(med[k])]
+    worst_k = scored if every else sorted(scored, key=lambda k: (med[k], k))[:WORST]
     curves = {name: ([], []) for name in ('measured', 'best', 'worst')}
     info = []
     for k in worst_k:

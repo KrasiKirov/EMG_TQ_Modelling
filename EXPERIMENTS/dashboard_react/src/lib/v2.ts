@@ -7,16 +7,19 @@ import type { Machine, Versions } from './machine';
 type Num = number | null;
 interface Net { units: Num; layers: Num; dropout: Num; lr: Num; batch: Num }
 interface Setting extends Net {
-  title: string; kind: 'A0' | 'cell' | 'sweep' | 'A1' | 'A2' | 'A3'; cell: string | null; model: 'lstm' | 'ridge_lagged';
+  title: string; kind: 'A0' | 'cell' | 'sweep'; cell: string | null; model: 'lstm' | 'ridge_lagged';
   window_s: number; state: 'reset' | 'carry' | null; chunk_s: number | null;
   target: 'active' | 'total';
 }
 interface TrainInfo { best_epoch: Num; epochs: Num; n_params: Num }
 interface FinalPerson { positions: number[]; seeds: number[]; mae: Num[][]; nmae: Num[][]; r2: Num[][]; peak: number[]; train_s: Record<string, Num>; train?: Record<string, TrainInfo> }
-interface TuningConfig { id: string; seeds: number[]; val_nmae?: Record<string, number>; val_r2?: Record<string, { positions: number[]; r2: (number | null)[][] }>;
+interface TuningConfig { id: string; seeds: number[]; val_nmae?: Record<string, number>; val_nmae_by_seed?: Record<string, Record<string, number>>;
+  val_r2?: Record<string, { positions: number[]; r2: (number | null)[][] }>;
   incomplete?: boolean; params: Net | null }
-interface Compared { arm: string; comparator: string; effects: Record<string, number>; effect: number; decision: string }
-interface Pooled { lengths?: string[]; per_length?: Record<string, Record<string, number>>; effects?: Record<string, number>; effect?: number; decision: string }
+/** why a decision came out as it did (analysis/stats.reason) and how many people share the median's sign */
+interface Why { reason?: 'agree' | 'small median' | 'not all agree'; n_agree?: number; n_people?: number }
+interface Compared extends Why { arm: string; comparator: string; effects: Record<string, number>; effect: number; decision: string }
+interface Pooled extends Why { lengths?: string[]; per_length?: Record<string, Record<string, number>>; effects?: Record<string, number>; effect?: number; decision: string }
 interface Choice { A0: string; cell_winners: Record<string, string>; common_nmae: Record<string, Record<string, number>> }
 interface Confirm {
   families: { F1: Record<string, Compared | { decision: string }>; F2: Record<string, Pooled>; F3: Record<string, Compared> };
@@ -64,8 +67,8 @@ function paramsOf(s: Setting): Record<string, string> {
 const SETTINGS: Entry[] = Object.entries(D.settings).map(([id, s]) => ({ id, group: 'v2', title: s.title, params: paramsOf(s), target: s.target }));
 const BY_ID = new Map(SETTINGS.map((e) => [e.id, e]));
 export const has = (id: string) => BY_ID.has(id);
-/** the results page shows only the tuned 64 × 1 LSTMs on active torque; A1, A2 and A3 (total torque) appear only as comparators */
-const PICKABLE = SETTINGS.filter((e) => !['A1', 'A2', 'A3'].includes(D.settings[e.id].kind));
+/** every setting in the page data can be picked (A1, A2 and A3 are not exported) */
+const PICKABLE = SETTINGS;
 export const pickable = (id: string) => PICKABLE.some((e) => e.id === id);
 export const entry = (id: string): Entry => BY_ID.get(id) ?? BY_ID.get(DEFAULT)!;
 export const settingOf = (id: string): Setting => D.settings[id];
@@ -108,7 +111,7 @@ export function changedParams(from: string, to: string, except: string): string[
 }
 
 /** every number of seeds per person that any setting's runs have */
-export const allSeedCounts = (): number[] => Object.values(D.final).flatMap((f) => Object.values(f).map((x) => x.seeds.length));
+export const allSeedCounts = (): number[] => Object.entries(D.final).filter(([id]) => pickable(id)).flatMap(([, f]) => Object.values(f).map((x) => x.seeds.length));
 
 /** one person's runs: values[position][k] for seed seeds[k]; peak |measured target| per position over the scored samples */
 export interface PersonRuns { subj: string; positions: number[]; seeds: number[]; mae: number[][]; nmae: number[][]; r2: number[][]; peaks: number[] }
@@ -142,53 +145,59 @@ const pageId = (id: string) => (A0_CELL && id === `FE_cell_${A0_CELL}` ? DEFAULT
 interface RoundRow { round: string; config: string; id: string; params: Net | null; score: number; seeds: number[]; kept: boolean; winner: boolean }
 interface CellWinnerRow { cell: string; id: string; title: string; score: number; chosen: boolean }
 interface ChoiceInfo { rounds?: RoundRow[]; cellWinners?: CellWinnerRow[]; fixed?: string }
-/** exp(mean over people of log nMAE): the selection's score, shown on the nMAE scale */
-const geo = (v: Record<string, number>) => { const xs = Object.values(v); return Math.exp(xs.reduce((a, x) => a + Math.log(x), 0) / xs.length); };
+/** a run's score as shown: the mean over people of validation nMAE (the selection used the geometric mean, which keeps the same runs) */
+const overPeople = (v: Record<string, number>) => {
+  const xs = Object.values(v);
+  return xs.reduce((s, x) => s + x, 0) / xs.length;
+};
 const ROUND: Record<string, string> = { R1: 'coarse', R2: 'fine' };
 
 function roundsOf(cell: string): RoundRow[] {
   const win = CONFIRM.choice.cell_winners[cell];
   return Object.entries(D.tuning[cell] ?? {}).flatMap(([r, cfgs]) => Object.entries(cfgs).map(([name, c]) => ({
-    round: ROUND[r] ?? r, config: name, id: c.id, params: c.params, score: c.val_nmae ? geo(c.val_nmae) : NaN, seeds: c.seeds,
+    round: ROUND[r] ?? r, config: name, id: c.id, params: c.params, score: c.val_nmae ? overPeople(c.val_nmae) : NaN, seeds: c.seeds,
     kept: c.seeds.length > 1, winner: c.id === win,
   })));
 }
 
 export function choiceOf(id: string): ChoiceInfo {
   const s = D.settings[id];
-  if (s.kind === 'A1') return { fixed: 'Lagged ridge regression: the EMG envelopes at 11 lags (0 to 0.5 s, every 50 ms); its α is picked in each run from 0.001 to 1000 on the session-1 validation block. Nothing else was tuned.' };
-  if (s.kind === 'A2') return { fixed: "Last semester's network, fixed: 8 units × 2 layers, dropout 0.3, learning rate 0.003, batch 64, 0.2 s window at full overlap, trained with the main study's pipeline (the coarse round's anchor configuration). Not tuned." };
-  if (s.kind === 'A3') return { fixed: "The carried model's configuration trained on total torque instead of active torque. Not tuned separately." };
   if (s.kind === 'sweep') return { fixed: s.state === 'carry'
-    ? `Window sweep: the carried model's network unchanged, trained in ${s.chunk_s} s windows instead of 2 s, with the memory carried. Not tuned at this length.`
+    ? `Window sweep: the carried model's network unchanged, trained in ${s.chunk_s} s windows instead of 2 s; its memory still runs through the whole trial. Not tuned at this length.`
     : `Window sweep: the 0.5 s window's tuned network unchanged, with a ${s.window_s} s window. Not tuned at this length.` };
   const info: ChoiceInfo = { rounds: s.cell ? roundsOf(s.cell) : [] };
   if (s.kind === 'A0') {
     const cn = CONFIRM.choice.common_nmae;
     info.cellWinners = Object.entries(CONFIRM.choice.cell_winners).filter(([, w]) => cn[w]).map(([cell, w]) => {
       const pid = has(`FE_cell_${cell}`) ? `FE_cell_${cell}` : pageId(`FE_cell_${cell}`);
-      return { cell, id: w, title: has(pid) ? entry(pid).title.replace(/ \(chosen\)$/, '') : cell, score: geo(cn[w]), chosen: w === CONFIRM.choice.A0 };
+      return { cell, id: w, title: has(pid) ? entry(pid).title.replace(/ \((?:tuning pick|final|runner-up)\)$/, '') : cell, score: overPeople(cn[w]), chosen: w === CONFIRM.choice.A0 };
     }).sort((a, b) => a.score - b.score);
   }
   return info;
 }
 
 // ── the tuning experiment and the overfitting check (session-1 validation vs session 2) ──
-export interface TuningRun { cell: string; round: string; config: string; id: string; units: number; layers: number; dropout: number; lr: number; batch: number | null; score: number; val: Record<string, number>;
+export interface TuningRun { cell: string; round: string; config: string; id: string; units: number; layers: number; dropout: number; lr: number; batch: number | null;
+  /** the coarse and fine rounds' score: mean over people of seed 0's validation nMAE */
+  score: number;
+  /** the seed check's score (seed-check runs only): mean over people of the median over seeds 0 and 1 */
+  check: number | null;
+  seeds: number[]; val: Record<string, number>;
   /** person → validation R² per position (ascending angle) × seed */
   r2: Record<string, { positions: number[]; r2: number[][] }> }
 /** every tuning run with a complete validation score: 172 configurations over the 16 tuned window cells */
 export function tuningRuns(): TuningRun[] {
   return Object.entries(D.tuning).flatMap(([cell, rounds]) => Object.entries(rounds).flatMap(([r, cfgs]) => Object.entries(cfgs)
-    .filter(([, c]) => c.val_nmae && c.params && c.params.units !== null)
+    .filter(([, c]) => c.val_nmae && c.val_nmae_by_seed?.['0'] && c.params && c.params.units !== null)
     .map(([config, c]) => ({ cell, round: ROUND[r] ?? r, config, id: c.id, units: c.params!.units as number, layers: c.params!.layers as number,
-      dropout: c.params!.dropout as number, lr: c.params!.lr as number, batch: c.params!.batch, score: geo(c.val_nmae!), val: c.val_nmae!,
+      dropout: c.params!.dropout as number, lr: c.params!.lr as number, batch: c.params!.batch,
+      score: overPeople(c.val_nmae_by_seed!['0']), check: c.seeds.length > 1 ? overPeople(c.val_nmae!) : null, seeds: c.seeds, val: c.val_nmae!,
       r2: Object.fromEntries(Object.entries(c.val_r2 ?? {}).map(([p, v]) => [p, { positions: v.positions, r2: v.r2.map((xs) => xs.map((x) => x ?? NaN)) }])) }))));
 }
-/** the tuning config a setting uses: its cell's winner (A0 and A3 use A0's cell winner); null for A1 and A2, which were not tuned */
+/** the tuning config a setting uses: its cell's winner (A0 uses its cell's winner; a sweep arm the network it reuses) */
 export function chosenConfig(id: string): string | null {
   const s = D.settings[id];
-  return s.kind === 'A1' || s.kind === 'A2' || !s.cell ? null : CONFIRM.choice.cell_winners[s.cell] ?? null;   // sweep: the network it reuses
+  return !s.cell ? null : CONFIRM.choice.cell_winners[s.cell] ?? null;
 }
 export const isWinner = (configId: string) => Object.values(CONFIRM.choice.cell_winners).includes(configId);
 export const kindOf = (id: string) => D.settings[id].kind;

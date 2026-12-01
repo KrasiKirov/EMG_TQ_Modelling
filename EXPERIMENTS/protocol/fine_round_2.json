@@ -23,5 +23,13 @@
  "limitations": [
   "Chosen after seeing every study_v2 result, session 2 included: a sensitivity analysis, never reported as part of study_v2's pre-registered comparisons.",
   "Every choice inside this round uses session-1 validation only."
+ ],
+ "deviations": [
+  {
+   "date": "2026-11-30",
+   "what": "Closed without being finished. The round was paused on 25 Nov when the window sweep started and is not resumed. 5 of 234 runs had finished (TS2_R4_carry_2s_g0, seed 0, CH HM IES JM YES); they were never scored or selected (fine2.py --select never ran, results_v2/fine_round_2.json was never written). No cell winner and no A0 is re-chosen: A0 stays study_v2's pick in results_v2/choice.json, which is the final model. The code (EXPERIMENTS/tuning/fine2.py) and the 15 TS2_R4_* specs are removed from main; the 5 runs and the job list are moved out of results_v2.",
+   "why": "The user closed it: the study ends with A0 as the final model.",
+   "seen": "all study v2, window-sweep, replication and sine results, session 2 included, and the final-model comparison (EXPERIMENTS/analysis/final_model.py)"
+  }
  ]
 }

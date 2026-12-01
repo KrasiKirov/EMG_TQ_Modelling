@@ -14,7 +14,8 @@ export function personValOption(people: string[], run: Record<string, number>, r
   return {
     animation: false,
     grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true },
-    legend: { top: 0, right: 0, textStyle: { color: t.text, fontSize: 13 }, data: ref ? names : [names[0]] },
+    // a legend only when two runs are compared
+    legend: { show: !!ref, top: 0, right: 0, textStyle: { color: t.text, fontSize: 13 }, data: names },
     tooltip: { ...tooltip(t), trigger: 'axis', valueFormatter: (v: number) => (v === null ? '–' : v.toFixed(4)) },
     xAxis: { type: 'category', data: people, ...axis(t), splitLine: { show: false } },
     yAxis: { type: 'value', ...axis(t), name: 'validation nMAE', nameLocation: 'end', nameGap: 12, nameTextStyle: { color: t.textMuted, fontSize: 13, align: 'left' } },

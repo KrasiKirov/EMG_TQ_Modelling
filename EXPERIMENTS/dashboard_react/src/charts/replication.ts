@@ -1,4 +1,4 @@
-// ECharts option for the New people tab: each seed's session-2 nMAE, the carried model and the 0.5 s window, per person.
+// ECharts options for the New subjects tab: each seed's session-2 nMAE, the carried model and the 0.5 s window, per person.
 import type { EOption } from '../components/EChart';
 import type { ChartTokens } from '../theme';
 import { alpha } from '../theme';
@@ -16,8 +16,8 @@ const axis = (t: ChartTokens) => ({
 export function seedsOption(t: ChartTokens): EOption {
   const c = REP.comparison;
   const arms = [
-    { name: 'carried, 2 s window', scores: c.per_person, color: t.b, dx: -0.15 },
-    { name: '0.5 s window', scores: c.comparator_per_person, color: t.a, dx: 0.15 },
+    { name: 'carried, 2 s window (final)', scores: c.per_person, color: t.b, dx: -0.15 },
+    { name: '0.5 s window (final)', scores: c.comparator_per_person, color: t.a, dx: 0.15 },
   ];
   const series = arms.flatMap((a) => [
     { type: 'scatter', name: a.name, color: alpha(a.color, 0.7), symbolSize: 9, z: 2,
@@ -45,7 +45,7 @@ export function seedsOption(t: ChartTokens): EOption {
 export function sineAngleOption(t: ChartTokens, sine: SineData, person: string): EOption {
   const edges = sine.angle_bin_edges[person];
   const bins = [...new Set(sine.arms.flatMap((a) => Object.keys(sine.by_angle[a]?.[person] ?? {}).map(Number)))].sort((a, b) => a - b);
-  const arms = [{ arm: 'A0', name: 'carried, 2 s window', color: t.b }, { arm: 'w50', name: '0.5 s window', color: t.a }].filter((a) => sine.arms.includes(a.arm));
+  const arms = [{ arm: 'A0', name: 'carried, 2 s window (final)', color: t.b }, { arm: 'w50', name: '0.5 s window (final)', color: t.a }].filter((a) => sine.arms.includes(a.arm));
   return {
     animation: false,
     grid: { left: 8, right: 16, top: 64, bottom: 8, containLabel: true },

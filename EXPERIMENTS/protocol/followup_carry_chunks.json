@@ -46,5 +46,13 @@
   "Chosen after seeing study_v2 R1 validation results: an exploratory follow-up, reported as such, not as part of study_v2's pre-registered comparisons.",
   "The follow-up runs after study_v2's session-2 results are known; every choice inside it uses session-1 validation only, and its comparisons and decision rule are fixed here, before any session-2 prediction was opened.",
   "The references are reused runs from study_v2, made with the same code and protocol, at an earlier date than the follow-up's runs."
+ ],
+ "deviations": [
+  {
+   "date": "2026-11-30",
+   "what": "Closed without being run: no code was written, no spec, no run. Q1 and Q2 are not answered as registered. The window sweep (window_sweep.json, WS2) gives a related answer for Q1 at 1 and 0.5 s only: A0's network trained in 1 s and 0.5 s chunks, not re-tuned per length, with no clear difference from 2 s on session 2. That is a fixed-config answer, not this study's fully tuned one, and 0.2 s carried state (Q1 at 0.2 s and all of Q2) was never tested.",
+   "why": "The user closed it: the study ends with A0 as the final model.",
+   "seen": "all study v2, window-sweep, replication and sine results, session 2 included, and the final-model comparison (EXPERIMENTS/analysis/final_model.py)"
+  }
  ]
 }

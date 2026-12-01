@@ -17,7 +17,6 @@ export function machineFacts(m: Machine, versions: Versions[], opts: { sharing?:
     ['Computer', [m.computer, m.os].filter(Boolean).join(' · ')],
     ['Processor', `${m.processor ?? 'unknown'} · ${m.cores} cores (${m.performance_cores} performance + ${m.efficiency_cores} efficiency)`],
     ['Memory (RAM)', `${m.ram_gb} GB`],
-    ['GPU', m.accelerator],
     ['Software', sw],
   ];
   if (opts.sharing !== false) {

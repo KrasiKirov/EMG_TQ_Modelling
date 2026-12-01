@@ -1,32 +1,18 @@
-// Text of the "How to use this page" panel on the Runs tab.
-import { ciLevelText } from '../lib/boxstats';
+// Text of the "Info" panel on the Runs tab: what every run has in common.
+
 import { allSeedCounts } from '../lib/results';
+import { seedsN } from '../lib/format';
+import { ciLevelText } from '../lib/boxstats';
 
 interface HelpSection { title?: string; items: [string, string][] }
 
 export const HELP_SECTIONS: HelpSection[] = [
   {
     items: [
-      ['Settings', 'Every setting is a tuned 64 units × 1 layer LSTM predicting active torque. The carried model (2 s window) and the 0.2 s and 0.5 s reset windows come from the main study, whose plan was registered before any session-2 run. The other lengths come from the window sweep that followed.'],
-      ['Filters', 'Memory first (reset at every window, or carried through the trial), then window length: the reset window, or the window a carried-state run trains on. A greyed-out value was not run with the choice to its left.'],
-      ['Link', 'The address bar keeps the selected setting (#setting=<id>); copy it to share the same view.'],
-    ],
-  },
-  {
-    title: 'What is measured',
-    items: [
-      ['Session 1 → session 2', 'Each person\'s model learns from session 1 and predicts all of session 2, which it never saw and which was not used to choose anything.'],
-      ['Positions', 'Fixed ankle angles per person, in radians.'],
-      ['Active torque', 'Measured torque minus the passive torque from that session\'s relaxed holds (YES: trial worksheet; IES: experiment-sheet values).'],
-      ['Scoring start', 'From 1 s into each trial, or from the first prediction when that is later (2, 5 and 10 s windows).'],
-    ],
-  },
-  {
-    title: 'Reading the numbers',
-    items: [
-      ['nMAE', 'Mean absolute error at each position divided by the 99th percentile of the person\'s measured active torque on session 2, then the mean over positions.'],
-      ['R² per position', 'Within one trial (one angle).'],
-      ['Seeds', 'The carried model: seeds 10–19; other settings 10–12 or 10–14. Each person\'s value is the median over seeds; [lo, hi] is an interval for that median (training randomness only); it covers ' + ciLevelText(allSeedCounts()) + '.'],
+      ['Model', 'A 64 units × 1 layer LSTM predicting active torque: the measured torque minus the passive torque at that angle. Each length in the tuning got its own values (reset windows of 0.2, 0.5 and 1 s; carried state with 2, 5 and 10 s windows). Here, the 0.2 s and 0.5 s reset windows and the carried 2 s model use their own tuned values; every other length is a window-sweep run that reuses the 0.5 s window\'s or the carried 2 s model\'s values unchanged.'],
+      ['Data', "Each person's model trains on session 1 and is tested on session 2."],
+      ['Scoring', 'From 1 s into each trial, or from the first prediction when that is later (2, 5 and 10 s windows). R² is computed within each trial (one angle).'],
+      ['Seeds', `A seed fixes the network's starting weights and its dropout masks; the training data is always in the same order (time order, no shuffling). Each person's value is the median over that setting's ${seedsN(allSeedCounts())}; [lo, hi] is a confidence interval for that median over seeds, covering ${ciLevelText(allSeedCounts())}.`],
     ],
   },
 ];

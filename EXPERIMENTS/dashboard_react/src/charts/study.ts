@@ -1,7 +1,7 @@
 // ECharts options for the results page.
 import type { EOption } from '../components/EChart';
 import type { ChartTokens } from '../theme';
-import { posLabel } from '../lib/format';
+import { posLabel, seedsN } from '../lib/format';
 import { seedSeries, seedTooltip, type SeedSide } from './seedbox';
 import { boxStats } from '../lib/boxstats';
 
@@ -64,7 +64,7 @@ const PERSON_SYMBOLS = ['circle', 'rect', 'triangle', 'diamond', 'emptyCircle', 
 export interface PersonLine { subj: string; positions: number[]; values: number[][]; mae?: number[][] }
 
 /** median over seeds per position, one line per person, x = the actual ankle angle (rad); R² below R2_FLOOR is drawn at the floor */
-export function allPeopleOption(people: PersonLine[], order: string[], m: 'r2' | 'nmae', t: ChartTokens): EOption {
+export function allPeopleOption(people: PersonLine[], order: string[], m: 'r2' | 'nmae', t: ChartTokens, overText?: string): EOption {
   const r2 = m === 'r2';
   const stats = (vs: number[]) => boxStats(vs.filter(Number.isFinite));
   const xs = people.flatMap((p) => p.positions);
@@ -72,6 +72,9 @@ export function allPeopleOption(people: PersonLine[], order: string[], m: 'r2' |
   const meds = people.flatMap((p) => p.values.map((v) => stats(v).median)).filter(Number.isFinite);
   const ylo = r2 ? Math.max(R2_FLOOR, Math.floor(Math.min(...meds) * 4) / 4) : 0;
   const d = r2 ? 2 : 3;
+  const over = overText ?? `median over ${seedsN(people.flatMap((p) => p.values.map((v) => v.length)))}`;
+  // a gridline every 0.05 on a 0.25-tall axis, every 0.1 up to 0.5 tall, else every 0.25
+  const step = 1 - ylo <= 0.25 ? 0.05 : 1 - ylo <= 0.5 ? 0.1 : 0.25;
   const series = people.map((p) => {
     const k = Math.max(0, order.indexOf(p.subj));
     const colour = PERSON_COLOURS[k % PERSON_COLOURS.length];
@@ -102,8 +105,8 @@ export function allPeopleOption(people: PersonLine[], order: string[], m: 'r2' |
                formatter: (p: { data: { tip?: string } }) => p.data.tip ?? '' },
     xAxis: { type: 'value', min: xlo, max: xhi, ...axisCommon(t), splitLine: { show: false },
              name: 'ankle position (rad)', nameLocation: 'middle', nameGap: 28, nameTextStyle: { color: t.textMuted, fontSize: 13 } },
-    yAxis: { type: 'value', min: ylo, ...(r2 ? { max: 1, interval: 0.25 } : {}), ...axisCommon(t), axisLine: { onZero: false, lineStyle: { color: t.axis } },
-             name: r2 ? 'R² (median over seeds)' : 'nMAE (median over seeds)', nameTextStyle: { color: t.textMuted, fontSize: 13, align: 'left' } },
+    yAxis: { type: 'value', min: ylo, ...(r2 ? { max: 1, interval: step } : {}), ...axisCommon(t), axisLine: { onZero: false, lineStyle: { color: t.axis } },
+             name: `${r2 ? 'R²' : 'nMAE'} (${over})`, nameTextStyle: { color: t.textMuted, fontSize: 13, align: 'left' } },
     series,
   };
 }

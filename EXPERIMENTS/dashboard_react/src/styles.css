@@ -55,6 +55,17 @@ body {
   border-bottom: 1px solid var(--line);
 }
 
+/* the page switch scrolls sideways when the window is too narrow for every tab */
+.page-switch-wrap {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.page-switch-wrap .mantine-SegmentedControl-root {
+  overflow: visible;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -290,6 +301,13 @@ a:focus-visible {
 
 .machine-info {
   margin-top: 16px;
+}
+
+/* a link in the text to another tab of the page (TabLink) */
+.tab-link {
+  color: var(--c-a);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

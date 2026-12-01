@@ -5,7 +5,7 @@ import { allPeopleOption, type PersonLine } from '../charts/study';
 import { useView } from '../state';
 
 /** the by-position chart with one checkbox per person; colours follow ``order``, so unticking someone repaints no one */
-export function PeopleLines({ lines, order, m, label, height = 400 }: { lines: PersonLine[]; order: string[]; m: 'nmae' | 'r2'; label: string; height?: number }) {
+export function PeopleLines({ lines, order, m, label, height = 400, over }: { lines: PersonLine[]; order: string[]; m: 'nmae' | 'r2'; label: string; height?: number; over?: string }) {
   const { tokens } = useView();
   const [hidden, setHidden] = useState<string[]>([]);
   const people = lines.map((l) => l.subj);
@@ -18,7 +18,7 @@ export function PeopleLines({ lines, order, m, label, height = 400 }: { lines: P
         </Group>
       </Checkbox.Group>
       {shown.length
-        ? <EChart label={label} height={height} option={allPeopleOption(shown, order, m, tokens)} />
+        ? <EChart label={label} height={height} option={allPeopleOption(shown, order, m, tokens, over)} />
         : <Text size="sm" c="dimmed">No one selected.</Text>}
     </div>
   );
