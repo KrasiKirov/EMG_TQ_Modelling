@@ -143,8 +143,6 @@ seed. Windows of 5 s and longer need several GB of memory per run, so use fewer 
 
 ### New experiment
 
-This example tests whether a second LSTM layer improves `FE_A0`.
-
 1. Copy the template. It holds `FE_A0`'s settings.
 
    ```sh
@@ -153,14 +151,10 @@ This example tests whether a second LSTM layer improves `FE_A0`.
 
 2. Edit the copy:
 
-   - **`"id"`** is the experiment's name. It must equal the file name without `.json`: `--exp MY_two_layers` loads
-     this file, and runs are saved in `EXPERIMENTS/runs/MY_two_layers/`. Use letters, digits, `_`, `.`, `+` and
-     `-`, and do not start it with `FE_`, `RP_` or `TS2_`, which mark the pre-registered study's specs.
+   - **`"id"`** is the experiment's name. `--exp MY_two_layers` loads
+     this file, and runs are saved in `EXPERIMENTS/runs/MY_two_layers/`.
    - **`"title"`, `"description"`, `"tags"`** are labels.
-   - **`"changes"`** holds the model settings ([Spec settings](#spec-settings)). Change only what you are testing;
-     here `"layers": 2` (`FE_A0` has 1). Keep the other values: a setting left out takes its default from `BASE` in
-     `EXPERIMENTS/pipeline/settings.py`, which is not `FE_A0`'s value (for example 8 units instead of 64).
-
+   - **`"changes"`** holds the model settings ([Spec settings](#spec-settings)). Change only what you are testing.
    ```json
    {
      "id": "MY_two_layers",
@@ -276,8 +270,8 @@ python -m EXPERIMENTS.analysis.score_spec FE_A0 --compare-root EXPERIMENTS/resul
 
 ## 6. How a run works
 
-`EXPERIMENTS/pipeline/run.py` loads the spec and records provenance (git commit, recording SHA-256, library
-versions). It then calls `prepare()` to build the data and the trainer that matches the spec's `state`, and saves
+`EXPERIMENTS/pipeline/run.py` loads the spec.
+It then calls `prepare()` to build the data and the trainer that matches the spec's `state`, and saves
 the predictions with `EXPERIMENTS/pipeline/outputs.py`. Inside `ML/`, one participant's data moves through these
 files (values for `FE_A0`):
 
