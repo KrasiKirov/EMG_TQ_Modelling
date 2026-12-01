@@ -130,7 +130,7 @@ The output ends with `load_subject: OK, 16 active trials`.
 ## 5. Running experiments
 
 Each experiment is a JSON spec in `EXPERIMENTS/configs/`. Every run is written to
-`EXPERIMENTS/runs/<spec>/<participant>/`; runs never change the stored study results or the dashboard.
+`EXPERIMENTS/runs/<spec>/<participant>/`.
 
 ### Single run
 
@@ -144,7 +144,7 @@ python -m EXPERIMENTS.pipeline.run --exp FE_A0 --subject JM --seed 10
 | `--subject` | Participant initials |
 | `--seed` | Random seed (default 0); the same seed reproduces the run |
 | `--out-root DIR` | Write under `DIR/` instead of `EXPERIMENTS/runs/` |
-| `--threads N` | CPU threads (default 1); more threads are faster but not bit-for-bit reproducible |
+| `--threads N` | CPU threads (default 1); more threads are faster |
 | `--save-weights` | Also save the trained weights |
 | `--sine` | Also predict the sine-movement trials (KDN and KLL only) |
 
@@ -152,10 +152,10 @@ The study kept two models:
 
 | Spec | Model |
 |---|---|
-| `FE_A0` | 64-unit LSTM, state carried through each trial, trained in 2 s chunks |
+| `FE_A0` | 64-unit LSTM, state carried through each trial, trained in 2 s windows |
 | `FE_cell_w50_full` | LSTM with its state reset at every 0.5 s window |
 
-`RP_A0` and `RP_w50` are the same models for KDN and KLL. On the dashboard, every setting has a "How to reproduce
+On the dashboard, every setting has a "How to reproduce
 this setting" card with its exact commands.
 
 ### Batch of runs
@@ -170,8 +170,7 @@ logs to `EXPERIMENTS/logs/`. A job overwrites any earlier run with the same spec
 
 ### New experiment
 
-1. Copy the template. The file name must match the `"id"` field. Avoid the prefixes `TS2_`, `FE_` and `RP_`: they
-   trigger the registered studies' extra checks.
+1. Copy the template. The file name must match the `"id"` field.
 
    ```sh
    cp EXPERIMENTS/configs/TEMPLATE_reference.json EXPERIMENTS/configs/MY_two_layers.json
