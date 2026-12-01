@@ -10,21 +10,23 @@ model.
 
 1. [Quick start](#1-quick-start)
 2. [Repository layout](#2-repository-layout)
-3. [Setup](#3-setup)
-4. [Recordings](#4-recordings)
-5. [Running experiments](#5-running-experiments)
-6. [Outputs and scoring](#6-outputs-and-scoring)
-7. [Dashboard](#7-dashboard)
-8. [Processing reference](#8-processing-reference)
-9. [Code structure](#9-code-structure)
+3. [Recordings](#3-recordings)
+4. [Running experiments](#4-running-experiments)
+5. [Outputs and scoring](#5-outputs-and-scoring)
+6. [How a run works](#6-how-a-run-works)
+7. [Code structure](#7-code-structure)
 
 ---
 
 ## 1. Quick start
 
-With Python 3.13 and the recordings in a local folder (macOS / Linux):
+Requirements: Python 3.13 and Git; Node.js 20 only to work on the dashboard. Training runs on the CPU. The
+recordings are not in the repository ([section 3](#3-recordings)).
+
+macOS / Linux:
 
 ```sh
+git clone <repository URL> && cd EMG_TQ_Modelling
 python3.13 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-lock.txt
 export EMG_DATA_DIR=/path/to/recordings
@@ -32,6 +34,12 @@ python -m ML.dataset.check_subject JM                                 # check th
 python -m EXPERIMENTS.pipeline.run --exp FE_A0 --subject JM --seed 10  # train and predict (about 10 min on a CPU)
 python -m EXPERIMENTS.analysis.score_spec FE_A0                        # R², MAE and nMAE on session 2
 ```
+
+Windows (PowerShell): create and activate the environment with `py -3.13 -m venv .venv` and
+`.\.venv\Scripts\Activate.ps1`, and set the data folder with `$env:EMG_DATA_DIR = "D:\path\to\recordings"`. The
+other commands are the same.
+
+Run every command from the repository root with the environment activated.
 
 ## 2. Repository layout
 
@@ -46,41 +54,10 @@ python -m EXPERIMENTS.analysis.score_spec FE_A0                        # R², MA
 | `ES_sandbox/` | MATLAB system-identification model of the EMG–torque relation. |
 | `.github/workflows/` | CI (dashboard type check) and the dashboard's GitHub Pages deployment. |
 
-A run starts at `main()` in `EXPERIMENTS/pipeline/run.py`. It loads the experiment spec, records provenance (git
-commit, recording SHA-256, library versions), builds the training data with
-`ML.dataset.prepare.prepare`, trains with `ML/training/windowed.py` or `carried.py` depending on the `state`
-setting, and saves the predictions with a JSON summary. [Section 9](#9-code-structure) describes every file.
+[Section 6](#6-how-a-run-works) shows how a run moves through the code; [section 7](#7-code-structure) lists
+every file.
 
-## 3. Setup
-
-Requirements: Python 3.13 and Git. Node.js 20 is needed only to work on the dashboard. Training runs on the CPU; no
-GPU is needed.
-
-```sh
-git clone <repository URL>
-cd EMG_TQ_Modelling
-```
-
-macOS / Linux:
-
-```sh
-python3.13 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements-lock.txt
-```
-
-Windows (PowerShell):
-
-```powershell
-py -3.13 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements-lock.txt
-```
-
-Run all commands from the repository root with the environment activated; the code is imported as packages
-(`python -m ...`).
-
-## 4. Recordings
+## 3. Recordings
 
 The recordings contain participant data and are not in the repository.
 
@@ -95,14 +72,8 @@ The recordings contain participant data and are not in the repository.
 | KDN | `KDN_091126.flb` | 
 | KLL | `KLL_131126.flb` |
 
-Place the files in `data/subjects/`, or set `EMG_DATA_DIR` to their folder:
-
-```sh
-export EMG_DATA_DIR=/path/to/recordings          # macOS / Linux
-$env:EMG_DATA_DIR = "D:\path\to\recordings"      # Windows PowerShell
-```
-
-To check that a recording is read correctly (channels, trial types, sessions, passive torque, EMG):
+Place the files in `data/subjects/`, or set `EMG_DATA_DIR` to their folder. To check that a recording is read
+correctly (channels, trial types, sessions, passive torque, EMG):
 
 ```sh
 python -m ML.dataset.check_subject JM
@@ -127,7 +98,7 @@ The output ends with `load_subject: OK, 16 active trials`.
    the experiment sheet in `METADATA_PASSIVE`, as for IES, KDN and KLL.
 6. Re-run `check_subject ID` until it prints no `WARNING`, then make a test run.
 
-## 5. Running experiments
+## 4. Running experiments
 
 - **Spec:** a JSON file in `EXPERIMENTS/configs/` that defines one model setup.
 - **Run:** trains one spec on one participant's session 1 and predicts their session 2. Results go to
@@ -172,14 +143,23 @@ seed. Windows of 5 s and longer need several GB of memory per run, so use fewer 
 
 ### New experiment
 
-1. Copy the template. The file name must match its `"id"`.
+This example tests whether a second LSTM layer improves `FE_A0`.
+
+1. Copy the template. It holds `FE_A0`'s settings.
 
    ```sh
    cp EXPERIMENTS/configs/TEMPLATE_reference.json EXPERIMENTS/configs/MY_two_layers.json
    ```
 
-2. Set `"id"`, `"title"` and the settings under `"changes"`. Settings left out take their defaults from `BASE` in
-   `EXPERIMENTS/pipeline/settings.py`.
+2. Edit the copy:
+
+   - **`"id"`** is the experiment's name. It must equal the file name without `.json`: `--exp MY_two_layers` loads
+     this file, and runs are saved in `EXPERIMENTS/runs/MY_two_layers/`. Use letters, digits, `_`, `.`, `+` and
+     `-`, and do not start it with `FE_`, `RP_` or `TS2_`, which mark the pre-registered study's specs.
+   - **`"title"`, `"description"`, `"tags"`** are labels.
+   - **`"changes"`** holds the model settings ([Spec settings](#spec-settings)). Change only what you are testing;
+     here `"layers": 2` (`FE_A0` has 1). Keep the other values: a setting left out takes its default from `BASE` in
+     `EXPERIMENTS/pipeline/settings.py`, which is not `FE_A0`'s value (for example 8 units instead of 64).
 
    ```json
    {
@@ -194,17 +174,20 @@ seed. Windows of 5 s and longer need several GB of memory per run, so use fewer 
    }
    ```
 
-3. Test one run, then run every participant:
+3. Test one run (about 10 minutes) to catch mistakes, then train every participant with three seeds (24 runs):
 
    ```sh
    python -m EXPERIMENTS.pipeline.run --exp MY_two_layers --subject JM --seed 0
    python -m EXPERIMENTS.pipeline.run_queue --exps MY_two_layers --subjects IES YES EG CH JM HM KDN KLL --seeds 10 11 12 --workers 6
    ```
 
-4. Score it and compare with `FE_A0` ([Scoring](#scoring)):
+4. Train `FE_A0` on the same participants and seeds, then score both and compare the `all` rows. Lower MAE and
+   nMAE and higher R² are better ([Scoring](#scoring)).
 
    ```sh
+   python -m EXPERIMENTS.pipeline.run_queue --exps FE_A0 --subjects IES YES EG CH JM HM KDN KLL --seeds 10 11 12 --workers 6
    python -m EXPERIMENTS.analysis.score_spec MY_two_layers
+   python -m EXPERIMENTS.analysis.score_spec FE_A0
    ```
 
 ### Spec settings
@@ -224,7 +207,7 @@ seed. Windows of 5 s and longer need several GB of memory per run, so use fewer 
 Unknown settings are rejected, and `model`, `passive` and `state` must take a listed value. Numeric values are not
 checked.
 
-## 6. Outputs and scoring
+## 5. Outputs and scoring
 
 Each run writes these files to `EXPERIMENTS/runs/<spec>/<participant>/`:
 
@@ -246,10 +229,15 @@ For each participant, `score_spec` prints R², MAE (Nm) and nMAE (MAE divided by
 Each metric is averaged over the session-2 positions per seed (median for R², mean otherwise), then the median is
 taken over seeds. The `all` row is the median over participants. These are the numbers shown on the dashboard.
 
+The table is printed in the terminal and not saved: `score_spec` computes it each time from the predictions in
+`EXPERIMENTS/runs/<spec>/`. To keep the scores, add `--csv FILE`. The file has one row per participant, seed and
+session-2 trial, with the columns `spec`, `person`, `seed`, `trial`, `angle_rad`, `r2`, `mae_nm` and `nmae`; the
+table is computed from these rows as described above.
+
 | Option | Meaning |
 |---|---|
 | `--root DIR` | Score runs under `DIR/` instead of `EXPERIMENTS/runs/` |
-| `--csv FILE` | Also write one row per participant, seed and position |
+| `--csv FILE` | Also save the per-trial scores to `FILE` (path from the repository root) |
 | `--compare-root DIR` | Compare the predictions with a second copy of the same runs |
 | `--from-s S` | Score from `S` seconds after each trial's start (default 1, as on the dashboard) |
 
@@ -272,71 +260,58 @@ The dashboard's `FE_A0` also includes seeds 10–12, which are the runs of `FE_c
 **Verifying an installation.** Run a setting with the commands from its dashboard card, score it and compare with
 the dashboard. With one thread and the package versions in `requirements-lock.txt`, a run repeats exactly.
 
-### Stored study results
+<details>
+<summary><b>Stored study results</b>: only needed to compare a re-run with the stored predictions</summary>
 
-The study's own runs (1.4 GB) are not in the repository and are not needed to use it. They are kept in
-`EXPERIMENTS/results_v2/` (tuning, final runs, window sweep), `results_rep/` (KDN, KLL) and `results_sine/` (their
-sine trials); no run writes to these folders. They are needed only to rebuild the dashboard data or to compare a
-re-run with the stored predictions:
+The study's own runs (1.4 GB) are not in the repository. They are kept in `EXPERIMENTS/results_v2/` (tuning, final
+runs, window sweep), `results_rep/` (KDN, KLL) and `results_sine/` (their sine trials); no run writes to these
+folders.
 
 ```sh
 python -m EXPERIMENTS.results_manifest check                                          # prints "complete: 6074 files"
 python -m EXPERIMENTS.analysis.score_spec FE_A0 --compare-root EXPERIMENTS/results_v2
 ```
 
-## 7. Dashboard
+</details>
 
-The [dashboard](https://krasikirov.github.io/EMG_TQ_Modelling/) is a fixed record of the study, with four tabs:
+## 6. How a run works
 
-- **Hyperparameter tuning:** session-1 validation results.
-- **Window length:** session-2 results by input window.
-- **New subjects:** KDN and KLL, including sine trials.
-- **Torque prediction results:** measured vs predicted torque for the two kept models.
+`EXPERIMENTS/pipeline/run.py` loads the spec and records provenance (git commit, recording SHA-256, library
+versions). It then calls `prepare()` to build the data and the trainer that matches the spec's `state`, and saves
+the predictions with `EXPERIMENTS/pipeline/outputs.py`. Inside `ML/`, one participant's data moves through these
+files (values for `FE_A0`):
 
-Its data files in `EXPERIMENTS/dashboard_react/src/data/` are in git, and new runs do not change them. The `pages`
-workflow publishes the dashboard to GitHub Pages whenever it changes on `main`; on a fork, the workflow only builds
-it. To work on it locally:
+```mermaid
+flowchart TD
+    REC[(".flb recording, 1 kHz")]
 
-```sh
-cd EXPERIMENTS/dashboard_react
-npm ci             # first time only
-npm run dev        # development server at http://localhost:5173
-npm run build      # self-contained dist/index.html
-```
+    subgraph PRE["ML/preprocessing"]
+        FLB["flb_reader.py<br/>read every trial"]
+        TRI["trials.py<br/>sort trials: MVC, passive, active;<br/>session 1 or 2"]
+        ENV["emg_envelope.py<br/>30–300 Hz band-pass, rectify,<br/>2 Hz low-pass, forward-only"]
+        PAS["passive_map.py<br/>angle → passive torque map<br/>from relaxed holds"]
+    end
 
-### Rebuilding the data
+    subgraph DS["ML/dataset"]
+        BUN["bundle.py: load_subject()<br/>100 Hz; first and last 1 s<br/>of each trial dropped"]
+        NRM["emg_norm.py<br/>EMG ÷ session-1 training maximum"]
+        TGT["prepare.py: prepare()<br/>target = measured − passive torque"]
+        SPL["splits.py<br/>session 1: first 80 % trains, rest validates;<br/>session 2: test"]
+    end
 
-This is needed only if the stored study results change. It requires those results and runs on macOS only:
+    subgraph TR["ML/training"]
+        WIN["windowed.py + models/lstm.py<br/>state reset at every window"]
+        CAR["carried.py<br/>state carried through each trial,<br/>trained in 2 s chunks"]
+    end
 
-```sh
-python -m EXPERIMENTS.analysis.build_dashboard                    # all data files, then npm run build
-python -m EXPERIMENTS.analysis.build_dashboard --only replication # one step; other files are left unchanged
-```
+    OUT(["Predicted ankle torque (Nm), session 2"])
 
-The steps are `study_v2_export`, `study_v2_waves`, `window_sweep`, `replication`, `raw_waves` and `sine`;
-`--no-npm` updates the data files without building. To add a tab:
-
-1. Write an export script in `EXPERIMENTS/analysis/` that writes `src/data/<name>.json` (`raw_waves.py` is the
-   simplest example).
-2. Add it to `STEPS` in `build_dashboard.py`.
-3. Add the tab in `src/tabs/` and register it in `src/App.tsx`.
-
-## 8. Processing reference
-
-Signal path for `FE_A0`:
-
-```text
-.flb recording, 1 kHz                                  preprocessing/flb_reader.py
-  → trials sorted by type and session                  preprocessing/trials.py
-  → EMG envelope: 30–300 Hz band-pass, rectify,        preprocessing/emg_envelope.py
-    2 Hz low-pass, forward-only
-  → 100 Hz; first and last 1 s of each trial dropped   dataset/bundle.py
-  → EMG scaled by session-1 training maximum           dataset/emg_norm.py
-  → target = measured − passive torque                 preprocessing/passive_map.py
-  → session 1: first 80 % trains, rest validates;      dataset/splits.py
-    session 2: test
-  → LSTM, 64 units, state carried, 2 s chunks          training/carried.py
-  → predicted torque (Nm) for session 2                EXPERIMENTS/pipeline/outputs.py
+    REC --> FLB --> TRI
+    TRI -->|active trials| ENV --> BUN
+    TRI -->|passive trials| PAS --> BUN
+    BUN --> NRM --> TGT --> SPL
+    SPL --> WIN --> OUT
+    SPL --> CAR --> OUT
 ```
 
 - **Inputs:** GM, GL, SOL, TA and ankle angle at 100 Hz.
@@ -359,50 +334,13 @@ Signal path for `FE_A0`:
 | Static relaxed-hold detection | `ML/preprocessing/passive_map.py` |
 | Validation gap | `ML/dataset/splits.py` |
 
-## 9. Code structure
+## 7. Code structure
 
 `ML/` and `EXPERIMENTS/` are separate Python packages. `EXPERIMENTS` imports `ML`, but `ML` never imports
-`EXPERIMENTS`, so the modelling code works without the experiment framework. Entries marked (local) are created on
-your computer and are not in git.
+`EXPERIMENTS`, so the modelling code works without the experiment framework.
 
-### `ML/`: from recording to predictions
-
-One run's data passes through these files in order. `EXPERIMENTS/pipeline/run.py` calls `prepare()` and then the
-trainer; every file reads its constants from `config.py`. [Section 8](#8-processing-reference) gives the values used
-at each step.
-
-```mermaid
-flowchart TD
-    REC[(".flb recording, 1 kHz")]
-
-    subgraph PRE["ML/preprocessing"]
-        FLB["flb_reader.py<br/>read every trial"]
-        TRI["trials.py<br/>sort trials: MVC, passive, active;<br/>session 1 or 2"]
-        ENV["emg_envelope.py<br/>EMG envelope"]
-        PAS["passive_map.py<br/>angle → passive torque map"]
-    end
-
-    subgraph DS["ML/dataset"]
-        BUN["bundle.py: load_subject()<br/>100 Hz trial records"]
-        NRM["emg_norm.py<br/>EMG ÷ session-1 training maximum"]
-        TGT["prepare.py: prepare()<br/>target = measured − passive torque"]
-        SPL["splits.py<br/>train, validation and test data"]
-    end
-
-    subgraph TR["ML/training"]
-        WIN["windowed.py + models/lstm.py<br/>state: reset"]
-        CAR["carried.py<br/>state: carry"]
-    end
-
-    OUT(["Predicted ankle torque (Nm), session 2"])
-
-    REC --> FLB --> TRI
-    TRI -->|active trials| ENV --> BUN
-    TRI -->|passive trials| PAS --> BUN
-    BUN --> NRM --> TGT --> SPL
-    SPL --> WIN --> OUT
-    SPL --> CAR --> OUT
-```
+<details>
+<summary><b><code>ML/</code></b>: from recording to predictions</summary>
 
 ```text
 ML/
@@ -429,7 +367,12 @@ ML/
     └── weights.py              SHA-256 fingerprint of a model's starting weights
 ```
 
-### `EXPERIMENTS/`: experiments, results and dashboard
+</details>
+
+<details>
+<summary><b><code>EXPERIMENTS/</code></b>: experiments, results and dashboard</summary>
+
+Entries marked (local) are created on your computer and are not in git.
 
 ```text
 EXPERIMENTS/
@@ -445,7 +388,7 @@ EXPERIMENTS/
 │   ├── spec.py                 Reads and checks a spec file
 │   ├── settings.py             Default settings (BASE) and allowed values
 │   ├── fitters.py              Chooses the trainer (windowed or carried) for a run
-│   ├── outputs.py              Writes the result files (section 6)
+│   ├── outputs.py              Writes the result files (section 5)
 │   ├── provenance.py           Records the git commit, recording hashes and versions
 │   ├── common_targets.py       Validation samples shared by every window length, so their scores compare
 │   └── sine.py                 Predicts the sine-movement trials (--sine)
@@ -468,10 +411,10 @@ EXPERIMENTS/
 │   ├── window_sweep.py         Specs and run list for the window sweep
 │   └── replication.py          Specs and run list for the replication
 ├── analysis/                   Scoring, statistics and dashboard data
-│   ├── score_spec.py           Scores one spec per participant and seed (section 6)
+│   ├── score_spec.py           Scores one spec per participant and seed (section 5)
 │   ├── stats.py                nMAE scale, per-position scores, per-person effects, decision rule
 │   ├── confirm.py              Pre-registered confirmatory analysis
-│   ├── build_dashboard.py      Runs every export below, then builds the dashboard (section 7)
+│   ├── build_dashboard.py      Runs every export below, then builds the dashboard
 │   ├── study_v2_export.py      → src/data/study_v2.json
 │   ├── study_v2_waves.py       → src/data/study-v2-waves.json
 │   ├── window_sweep.py         → src/data/window_sweep.json
@@ -496,3 +439,5 @@ EXPERIMENTS/
 ├── results_rep/                (local) Stored replication results (KDN, KLL)
 └── results_sine/               (local) Stored sine-trial results
 ```
+
+</details>
