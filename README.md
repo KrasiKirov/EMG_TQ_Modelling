@@ -39,7 +39,7 @@ python -m EXPERIMENTS.analysis.score_spec FE_A0                        # R², MA
 |---|---|
 | `ML/` | Python package: recording → training data → trained LSTM → predictions. Independent of experiments and result folders. |
 | `EXPERIMENTS/` | Python package: runs experiments with `ML/`, saves and scores the results, and holds the dashboard. |
-| `scripts/` | `run_study_v2.sh`: re-runs the whole study (macOS only). |
+| `scripts/` | `run_study_v2.sh`: re-runs the whole study|
 | `exp_gui/` | MATLAB App Designer GUIs and signal generators used to run the experiments. |
 | `exp_model/` | Simulink real-time models (Speedgoat) of the ankle device. |
 | `functions/` | MATLAB helpers: EMG envelope, multi-input models, data reading and plotting. |
@@ -84,16 +84,16 @@ Run all commands from the repository root with the environment activated; the co
 
 The recordings contain participant data and are not in the repository.
 
-| Participant | File | Note |
-|---|---|---|
-| IES | `IES_081024.flb` | `IES01` channel order |
-| YES | `YES_281124.flb` | |
-| EG | `EG_121224.flb` | |
-| CH | `CH_151224.flb` | |
-| JM | `JM_140325.flb` | |
-| HM | `HM_110425.flb` | `IES01` channel order |
-| KDN | `KDN_091126.flb` | new subject |
-| KLL | `KLL_131126.flb` | new subject |
+| Participant | File |
+|---|---|
+| IES | `IES_081024.flb` | 
+| YES | `YES_281124.flb` | 
+| EG | `EG_121224.flb` | 
+| CH | `CH_151224.flb` | 
+| JM | `JM_140325.flb` | 
+| HM | `HM_110425.flb` | 
+| KDN | `KDN_091126.flb` | 
+| KLL | `KLL_131126.flb` |
 
 Place the files in `data/subjects/`, or set `EMG_DATA_DIR` to their folder:
 
