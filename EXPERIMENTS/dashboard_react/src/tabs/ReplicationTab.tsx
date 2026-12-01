@@ -25,7 +25,7 @@ export function ReplicationTab() {
       <div className="page-heading">
         <Title order={2}>New subjects</Title>
         <Text size="sm" c="dimmed" data-testid="people-heading">
-          The carried 2 s model and the 0.5 s reset window on {REP.people.length} new subjects ({REP.people.join(', ')}), each trained
+          The 0.5 s reset window and the carried 2 s model on {REP.people.length} new subjects ({REP.people.join(', ')}), each trained
           on the subject's session 1 and tested on session 2: first on isometric trials, then on dynamic
           trials. Pick the model with the Setting filter. MDR and MM (no EMG) and OH (no
           passive values) were left out. Measured and predicted torque at every position is on the <TabLink to="raw" /> tab.
@@ -54,17 +54,17 @@ export function ReplicationTab() {
   );
 }
 
-/** the carried model and the 0.5 s reset window side by side, subject by subject: the medians over seeds */
+/** the 0.5 s reset window and the carried model side by side, subject by subject: the medians over seeds */
 function Comparison() {
   const rows = replicationRows();
   const both = (v: number, nm: number) => `${f4(v)} (${nm.toFixed(2)} Nm)`;
   const cols: Column<ReplicationRow>[] = [
     { key: 'person', label: 'Subject', render: (r) => r.person },
-    { key: 'carried', label: 'Carried 2 s model, nMAE', align: 'right', render: (r) => both(r.carried, r.carriedNm), sort: (r) => r.carried },
     { key: 'reset', label: '0.5 s reset window, nMAE', align: 'right', render: (r) => both(r.reset, r.resetNm), sort: (r) => r.reset },
+    { key: 'carried', label: 'Carried 2 s model, nMAE', align: 'right', render: (r) => both(r.carried, r.carriedNm), sort: (r) => r.carried },
   ];
   return (
-    <SectionCard testId="people-replication" title="The carried model against the 0.5 s reset window">
+    <SectionCard testId="people-replication" title="The 0.5 s reset window against the carried model">
       <Stack gap="sm">
         <DataTable columns={cols} rows={rows} rowKey={(r) => r.person} rowTestId={(r) => `people-row-${r.person}`} dense minWidth={620} />
       </Stack>

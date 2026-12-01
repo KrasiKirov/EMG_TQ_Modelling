@@ -108,7 +108,7 @@ export function StudyTab() {
   );
 }
 
-/** the closing note: why both the carried 2 s model and the 0.5 s reset window are kept */
+/** the closing note: why both the 0.5 s reset window and the carried 2 s model are kept */
 function BothModels() {
   const winners = choiceOf(DEFAULT).cellWinners ?? [];
   const s1 = (cell: string) => winners.find((r) => r.cell === cell)?.score ?? NaN;

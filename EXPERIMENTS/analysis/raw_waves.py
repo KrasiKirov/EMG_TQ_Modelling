@@ -1,4 +1,4 @@
-"""Measured torque against the best and the worst seed at every position, for the two final models and all 8 people.
+"""Measured torque against the best and the worst seed at every position, for the two kept models and all 8 people.
 
     python -m EXPERIMENTS.analysis.raw_waves [--out EXPERIMENTS/dashboard_react/src/data/raw-waves.json]
 

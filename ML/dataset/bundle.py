@@ -5,7 +5,7 @@ active : one dict per active trial, both sessions: idx (0-based trial index), co
          'S2' = "retest"), angle (rad), t (s, t[0] = 1.0 after the start-up trim), env_raw (T, 4) envelopes
          [GM, GL, SOL, TA], pos (rad), tq (Nm)
 maps   : {'S1': map, 'S2': map}: each session's passive map from its static holds (YES: the worksheet values in
-         ML.config.PASSIVE_TORQUE_OVERRIDES; IES, which has no usable holds: ML.config.METADATA_PASSIVE)
+         ML.config.PASSIVE_TORQUE_OVERRIDES; IES, KDN and KLL, which have no usable holds: ML.config.METADATA_PASSIVE)
 
 Active trials and their sessions follow the original pipeline (trial comments, ML.config.TRIAL_OVERRIDES).
 """

@@ -1,7 +1,7 @@
 """What produced a run: code commit, local edits, recording hashes, versions, threads, host, protocol.
 
 Every run stores ``collect(...)`` as ``res['provenance']`` and ``config_hash(cfg)`` as ``res['config_hash']``.
-Uncommitted edits to the code a run depends on are recorded as ``git_dirty``; the analyses refuse such runs.
+Uncommitted edits to the code a run depends on are recorded as ``git_dirty``; the analyses still score such runs.
 """
 from __future__ import annotations
 

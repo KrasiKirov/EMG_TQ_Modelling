@@ -1,7 +1,7 @@
 """
 Read .flb binary files into one Trial (named float64 columns plus metadata) per trial.
 
-FLB binary format (reverse-engineered from flbio.m / flb2mat.m):
+FLB binary format:
   Each trial block:
     [int32]  flb_version  (2, 3, or 4)
     [int32]  nDim

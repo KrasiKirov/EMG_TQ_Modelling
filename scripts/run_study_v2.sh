@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Study v2 runs (EXPERIMENTS/protocol/study_v2.json). Finished runs are skipped, so every step can be stopped and
-# started again. Results go to EXPERIMENTS/results_v2/ (the TS2_/FE_ ids).
+# Study v2 runs (EXPERIMENTS/protocol/study_v2.json). run_queue trains every job it is given, so a restarted step
+# trains all its runs again and overwrites saved results. Results go to EXPERIMENTS/results_v2/ (the TS2_/FE_ ids).
 #
 #   scripts/run_study_v2.sh auto         # the whole study unattended, in order: R1, budget check, 2 s check, R2, R3,
 #                                        # A0 (choice.json), final runs; stops if a check is over budget or a step fails
@@ -23,7 +23,8 @@ PY=${PY:-.venv/bin/python}
 WORKERS=${WORKERS:-6}
 SUBJECTS=$($PY -c "from EXPERIMENTS.protocol.protocol import load; print(' '.join(load()['people']))")
 queue() { caffeinate -dimsu "$PY" -m EXPERIMENTS.pipeline.run_queue --subjects $SUBJECTS --workers "$WORKERS" "$@"; }
-# Study runs refuse untracked or edited specs, so the specs a step writes are committed (only those files) first.
+# A run of an untracked or edited spec is recorded as git_dirty, so the specs a step writes are committed (only those
+# files) first.
 commit_specs() {
   local paths=(); for i in "$@"; do paths+=("EXPERIMENTS/configs/$i.json"); done
   [ ${#paths[@]} -eq 0 ] && return

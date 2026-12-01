@@ -25,6 +25,8 @@ export function SweepSection() {
           <Text size="sm" c="dimmed" mb={4}>
             Point: median of the 6 subjects. Whiskers: lowest to highest subject ({LEN_CI} confidence interval for the median).
             Scored from {secs(SHARED_FROM)} s into each trial, where the 10 s window starts predicting.
+            The whiskers show how far apart the subjects are, not how much the window length changes one subject's
+            error: for that, compare a subject's row across lengths in <i>Session-2 nMAE per subject</i> below.
           </Text>
           <EChart label="Session-2 nMAE against window length, reset and carried state" height={380} option={lengthOption(tokens)} />
         </div>

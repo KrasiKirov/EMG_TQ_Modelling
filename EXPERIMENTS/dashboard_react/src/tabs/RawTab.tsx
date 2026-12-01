@@ -44,7 +44,7 @@ export function RawTab() {
       <div className="page-heading">
         <Title order={2}>Torque prediction results</Title>
         <Text size="sm" c="dimmed">
-          The two models kept, the carried 2 s model and the 0.5 s reset window, at every ankle position for all 8 subjects.
+          The two models kept, the 0.5 s reset window and the carried 2 s model, at every ankle position for all 8 subjects.
           Each model is trained on the subject's session 1 and tested on session 2, from 1 s into each trial. The torque
           is active torque: measured torque minus the passive torque at that angle.
         </Text>
@@ -71,7 +71,7 @@ export function RawTab() {
           {positions.map((pos, k) => (
             <div key={pos} className="subject-plot">
               <Text size="md" fw={600} mb={6}>{posLabel(pos, 3)} rad</Text>
-              <PositionWave m={shown.m} color={shown.color} person={person} k={k} pos={pos} />
+              <PositionWave m={shown.m} person={person} k={k} pos={pos} />
             </div>
           ))}
         </Stack>
@@ -81,7 +81,7 @@ export function RawTab() {
 }
 
 /** one model at one position: measured torque against its best and worst seed */
-function PositionWave({ m, color, person, k, pos }: { m: RawModel; color: string; person: string; k: number; pos: number }) {
+function PositionWave({ m, person, k, pos }: { m: RawModel; person: string; k: number; pos: number }) {
   const { tokens } = useView();
   const i = RAW_WAVES.positions(m.key, person).findIndex((b) => b.pos === pos);
   const b = RAW_WAVES.positions(m.key, person)[i];
@@ -92,8 +92,8 @@ function PositionWave({ m, color, person, k, pos }: { m: RawModel; color: string
   const medNmae = nmae.length ? median(nmae) : NaN;
   const lines: WaveLine[] = [
     { name: 'measured', color: tokens.ink, width: 1.8, data: w.measured.v, time: w.measured.t },
-    { name: `best · seed ${b.best.seed}`, color, width: 1.4, data: w.best.v, time: w.best.t },
-    { name: `worst · seed ${b.worst.seed}`, color: tokens.textMuted, width: 1.2, data: w.worst.v, time: w.worst.t },
+    { name: `best · seed ${b.best.seed}`, color: tokens.a, width: 1.4, data: w.best.v, time: w.best.t },
+    { name: `worst · seed ${b.worst.seed}`, color: tokens.b, width: 1.4, data: w.worst.v, time: w.worst.t },
   ];
   return (
     <div data-testid={`raw-wave-${m.key}-${k}`}>

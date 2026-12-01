@@ -52,7 +52,7 @@ def _seeds(d: Path, val=False):
 
 
 def _changes(exp: str, rd: Path) -> dict | None:
-    """The spec's changes; for a retired overlap cell with no spec on main (2026-11-24), the config
+    """The spec's changes; for a retired overlap cell with no spec any more (2026-11-24), the config
     stored with its first run. None when neither exists."""
     try:
         return SPEC.load(exp).changes

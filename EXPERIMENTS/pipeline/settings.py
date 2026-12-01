@@ -13,7 +13,7 @@ a spec that does is refused as an unknown setting. The removed code is in the gi
   2026-11-26 (study v2 values only): emg, scale_part, shuffle, extra_input, trim_end_s,
              lp_order, val_gap, metadata_passive, train_protocol and clipnorm
   2026-11-26 (causal envelope only): envelope
-  2026-11-29: removed from every spec
+  2026-11-29: every spec rewritten without them
 """
 from __future__ import annotations
 

@@ -4,7 +4,7 @@
 Refuses (``Refused``) when any final run is missing, was made with another protocol, has a
 stored config that does not match its own hash or differs from its spec's current config (``config_check``), or when
 two runs read different versions of the same recording. The retired overlap cells (2026-11-24, full overlap only)
-have no spec on main: their runs are checked against their own hash and the protocol
+have no spec any more: their runs are checked against their own hash and the protocol
 cell's overlap, and F2 is still reported from them.
 
 Score of a run: per trial (position), MAE divided by the person's scale (99th percentile of |measured active
