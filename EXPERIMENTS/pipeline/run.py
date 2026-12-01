@@ -14,8 +14,8 @@ lr and batch.
 Outputs: EXPERIMENTS/runs/<exp>/<subject>/seed<k>.{npz,json}, or DIR/... with --out-root DIR.
 Every run writes there, whatever its spec; the registered studies' results folders are never written. Runs of a
 pre-registered study's specs (EXPERIMENTS/protocol/protocol.STUDIES: ids TS2_ / FE_ / RP_) also record the hash of
-the study's protocol file and follow its rules. Every run records its provenance (commit, uncommitted code,
-recordings' SHA-256) and config hash; a run made on uncommitted code is recorded as such (git_dirty).
+the study's protocol file and follow its rules. Every run records its provenance (commit, recordings' SHA-256)
+and config hash.
 --sine (replication runs) also predicts the person's sine trials after training (pipeline/sine.py).
 
 Settings: settings.py. Model building and fitting: fitters.py. Saving: outputs.py.
@@ -64,7 +64,7 @@ def main(argv=None):
     spec, cfg = load_config(a.exp)
     st = study_of(a.exp)
     prov = PV.collect(threads=a.threads, protocol_hash=protocol_hash(st.protocol_file) if st else None,
-                      subject=a.subject, spec_path=os.path.join(str(P.CONFIGS), f'{a.exp}.json'))
+                      subject=a.subject)
 
     import tensorflow as tf
     try:

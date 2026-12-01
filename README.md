@@ -47,7 +47,7 @@ python -m EXPERIMENTS.analysis.score_spec FE_A0                        # R², MA
 | `.github/workflows/` | CI (dashboard type check) and the dashboard's GitHub Pages deployment. |
 
 A run starts at `main()` in `EXPERIMENTS/pipeline/run.py`. It loads the experiment spec, records provenance (git
-commit, uncommitted changes, recording SHA-256, library versions), builds the training data with
+commit, recording SHA-256, library versions), builds the training data with
 `ML.dataset.prepare.prepare`, trains with `ML/training/windowed.py` or `carried.py` depending on the `state`
 setting, and saves the predictions with a JSON summary. [Section 9](#9-code-structure) describes every file.
 
@@ -206,9 +206,6 @@ seed. Windows of 5 s and longer need several GB of memory per run, so use fewer 
    ```sh
    python -m EXPERIMENTS.analysis.score_spec MY_two_layers
    ```
-
-Commit your code before runs you want to keep: each run records the commit and flags uncommitted changes with
-`git_dirty: true`.
 
 ### Spec settings
 
@@ -415,7 +412,7 @@ EXPERIMENTS/
 │   ├── settings.py             Default settings (BASE) and allowed values
 │   ├── fitters.py              Chooses the trainer (windowed or carried) for a run
 │   ├── outputs.py              Writes the result files (section 6)
-│   ├── provenance.py           Records the git commit, uncommitted changes, recording hashes and versions
+│   ├── provenance.py           Records the git commit, recording hashes and versions
 │   ├── common_targets.py       Validation samples shared by every window length, so their scores compare
 │   └── sine.py                 Predicts the sine-movement trials (--sine)
 ├── protocol/                   Pre-registered study definitions

@@ -23,28 +23,18 @@ PY=${PY:-.venv/bin/python}
 WORKERS=${WORKERS:-6}
 SUBJECTS=$($PY -c "from EXPERIMENTS.protocol.protocol import load; print(' '.join(load()['people']))")
 queue() { "$PY" -m EXPERIMENTS.pipeline.run_queue --subjects $SUBJECTS --workers "$WORKERS" "$@"; }
-# A run of an untracked or edited spec is recorded as git_dirty, so the specs a step writes are committed (only those
-# files) first.
-commit_specs() {
-  local paths=(); for i in "$@"; do paths+=("EXPERIMENTS/configs/$i.json"); done
-  [ ${#paths[@]} -eq 0 ] && return
-  git add -- "${paths[@]}"
-  git diff --cached --quiet -- "${paths[@]}" || git commit -q -m "Study v2 specs: $STEP" -- "${paths[@]}"
-}
 seeds() { $PY -c "from EXPERIMENTS.protocol.protocol import load; print(' '.join(map(str, load()['rounds']['$1']['seeds'])))"; }
 
 case "${1:-}" in
   round)
     R=${2:?round R1, R2 or R3}
     ids=$($PY -m EXPERIMENTS.tuning.make_specs --round "$R")
-    STEP="round $R"; commit_specs $ids
     queue --exps $ids --seeds $(seeds "$R") ;;
   screen)
     case "${2:-}" in 2s) C=w200_full ;; 5s) C=w500_full ;; 10s) C=w1000_full ;; *) echo "screen 2s|5s|10s" >&2; exit 2 ;; esac
     budget_ok=$($PY -c "from EXPERIMENTS.protocol.protocol import load; from EXPERIMENTS.tuning import budget as B; b = load()['budget']; print('$C' in b['screens'] and 'skip_2s_check' not in B.applied())")
     [ "$budget_ok" = True ] || { echo "screen $C is not run under the budget (protocol budget.screens, runs/budget.json)" >&2; exit 2; }
     ids=$($PY -m EXPERIMENTS.tuning.make_specs --round R1 --cell "$C")
-    STEP="screen $C"; commit_specs $ids
     queue --exps $ids --seeds $(seeds R1)
     $PY -m EXPERIMENTS.tuning.select --gate "$C" --json "EXPERIMENTS/runs/gate_$C.json"
     ;;
@@ -53,7 +43,6 @@ case "${1:-}" in
     exit $rc ;;
   final)
     $PY -m EXPERIMENTS.tuning.finalize --jobs EXPERIMENTS/runs/final_jobs.json
-    STEP="final"; commit_specs $($PY -c "import json; print(' '.join(sorted({j[0] for j in json.load(open('EXPERIMENTS/runs/final_jobs.json'))})))")
     queue --jobs-file EXPERIMENTS/runs/final_jobs.json ;;
   auto)
     log() { echo "[$(date '+%F %T')] $*"; }
