@@ -22,7 +22,7 @@ cd "$(git rev-parse --show-toplevel)"
 PY=${PY:-.venv/bin/python}
 WORKERS=${WORKERS:-6}
 SUBJECTS=$($PY -c "from EXPERIMENTS.protocol.protocol import load; print(' '.join(load()['people']))")
-queue() { caffeinate -dimsu "$PY" -m EXPERIMENTS.pipeline.run_queue --subjects $SUBJECTS --workers "$WORKERS" "$@"; }
+queue() { "$PY" -m EXPERIMENTS.pipeline.run_queue --subjects $SUBJECTS --workers "$WORKERS" "$@"; }
 # A run of an untracked or edited spec is recorded as git_dirty, so the specs a step writes are committed (only those
 # files) first.
 commit_specs() {

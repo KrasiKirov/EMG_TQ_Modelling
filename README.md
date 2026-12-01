@@ -16,7 +16,7 @@ model.
 6. [Outputs and scoring](#6-outputs-and-scoring)
 7. [Dashboard](#7-dashboard)
 8. [Processing reference](#8-processing-reference)
-9. [Module reference](#9-module-reference)
+9. [Code structure](#9-code-structure)
 
 ---
 
@@ -39,7 +39,7 @@ python -m EXPERIMENTS.analysis.score_spec FE_A0                        # R², MA
 |---|---|
 | `ML/` | Python package: recording → training data → trained LSTM → predictions. Independent of experiments and result folders. |
 | `EXPERIMENTS/` | Python package: runs experiments with `ML/`, saves and scores the results, and holds the dashboard. |
-| `scripts/` | `run_study_v2.sh`: re-runs the whole study|
+| `scripts/` | `run_study_v2.sh`: re-runs the whole study (macOS / Linux). |
 | `exp_gui/` | MATLAB App Designer GUIs and signal generators used to run the experiments. |
 | `exp_model/` | Simulink real-time models (Speedgoat) of the ankle device. |
 | `functions/` | MATLAB helpers: EMG envelope, multi-input models, data reading and plotting. |
@@ -49,7 +49,7 @@ python -m EXPERIMENTS.analysis.score_spec FE_A0                        # R², MA
 A run starts at `main()` in `EXPERIMENTS/pipeline/run.py`. It loads the experiment spec, records provenance (git
 commit, uncommitted changes, recording SHA-256, library versions), builds the training data with
 `ML.dataset.prepare.prepare`, trains with `ML/training/windowed.py` or `carried.py` depending on the `state`
-setting, and saves the predictions with a JSON summary. [Section 9](#9-module-reference) describes each module.
+setting, and saves the predictions with a JSON summary. [Section 9](#9-code-structure) describes every file.
 
 ## 3. Setup
 
@@ -129,8 +129,20 @@ The output ends with `load_subject: OK, 16 active trials`.
 
 ## 5. Running experiments
 
-Each experiment is a JSON spec in `EXPERIMENTS/configs/`. Every run is written to
-`EXPERIMENTS/runs/<spec>/<participant>/`.
+- **Spec:** a JSON file in `EXPERIMENTS/configs/` that defines one model setup.
+- **Run:** trains one spec on one participant's session 1 and predicts their session 2. Results go to
+  `EXPERIMENTS/runs/<spec>/<participant>/`.
+- **Seed:** sets the random starting weights. The same seed reproduces a run; the study reports the median over
+  several seeds.
+
+The study kept two models, both one LSTM layer of 64 units:
+
+| Spec | Input window | LSTM state |
+|---|---|---|
+| `FE_A0` | 0.2 s | Carried through each trial; trained in 2 s chunks |
+| `FE_cell_w50_full` | 0.5 s | Reset at every window |
+
+On the dashboard, each setting has a "How to reproduce this setting" card with its exact commands.
 
 ### Single run
 
@@ -140,43 +152,34 @@ python -m EXPERIMENTS.pipeline.run --exp FE_A0 --subject JM --seed 10
 
 | Option | Meaning |
 |---|---|
-| `--exp` | Spec name in `EXPERIMENTS/configs/`, without `.json` |
+| `--exp` | Spec name, without `.json` |
 | `--subject` | Participant initials |
-| `--seed` | Random seed (default 0); the same seed reproduces the run |
+| `--seed` | Random seed (default 0) |
 | `--out-root DIR` | Write under `DIR/` instead of `EXPERIMENTS/runs/` |
 | `--threads N` | CPU threads (default 1); more threads are faster |
 | `--save-weights` | Also save the trained weights |
 | `--sine` | Also predict the sine-movement trials (KDN and KLL only) |
 
-The study kept two models:
-
-| Spec | Model |
-|---|---|
-| `FE_A0` | 64-unit LSTM, state carried through each trial, trained in 2 s windows |
-| `FE_cell_w50_full` | LSTM with its state reset at every 0.5 s window |
-
-On the dashboard, every setting has a "How to reproduce
-this setting" card with its exact commands.
-
 ### Batch of runs
 
 ```sh
-python -m EXPERIMENTS.pipeline.run_queue --exps TEMPLATE_reference --subjects IES YES EG CH JM HM --seeds 10 11 12 --workers 6
+python -m EXPERIMENTS.pipeline.run_queue --exps FE_A0 --subjects IES YES EG CH JM HM --seeds 10 11 12 --workers 6
 ```
 
-This runs every spec × participant × seed combination in parallel, one process and one thread per job, and writes
-logs to `EXPERIMENTS/logs/`. A job overwrites any earlier run with the same spec, participant and seed.
-`--workers` defaults to 13; 5 s and 10 s windows need several GB of memory per job, so use fewer workers for them.
+Runs every combination of the listed specs, participants and seeds (here 1 × 6 × 3 = 18 runs), 6 at a time
+(default 13). Logs go to `EXPERIMENTS/logs/`. A run replaces any earlier run with the same spec, participant and
+seed. Windows of 5 s and longer need several GB of memory per run, so use fewer workers for them.
 
 ### New experiment
 
-1. Copy the template. The file name must match the `"id"` field.
+1. Copy the template. The file name must match its `"id"`.
 
    ```sh
    cp EXPERIMENTS/configs/TEMPLATE_reference.json EXPERIMENTS/configs/MY_two_layers.json
    ```
 
-2. Edit `"changes"`. Settings left out take their defaults from `BASE` in `EXPERIMENTS/pipeline/settings.py`.
+2. Set `"id"`, `"title"` and the settings under `"changes"`. Settings left out take their defaults from `BASE` in
+   `EXPERIMENTS/pipeline/settings.py`.
 
    ```json
    {
@@ -191,36 +194,38 @@ logs to `EXPERIMENTS/logs/`. A job overwrites any earlier run with the same spec
    }
    ```
 
-   | Setting | Values | Meaning |
-   |---|---|---|
-   | `model` | `"lstm"` | Model type |
-   | `passive` | `"static"`, `"none"` | Target: active torque (measured − passive) or total measured torque |
-   | `window` | integer (10 ms steps) | Input window; `20` = 0.2 s. With `carry`, the first `window − 1` samples of each trial are not scored |
-   | `state` | `"reset"`, `"carry"` | LSTM state reset at every window, or carried through each trial |
-   | `chunk` | integer or `null` | `carry` only: training chunk length (`200` = 2 s; `null` = `window`); keep it ≥ `window` |
-   | `units`, `layers` | integers | LSTM units per layer and number of layers |
-   | `dropout` | 0 to 1 | Dropout after each LSTM layer |
-   | `lr` | number or `null` | Learning rate (default 0.003) |
-   | `batch` | integer or `null` | `reset` only: batch size (default 64) |
-
-   Unknown settings are rejected, and `model`, `passive` and `state` must take one of the listed values. Numeric
-   values are not validated.
-
-3. Test a single run, then run all participants:
+3. Test one run, then run every participant:
 
    ```sh
    python -m EXPERIMENTS.pipeline.run --exp MY_two_layers --subject JM --seed 0
    python -m EXPERIMENTS.pipeline.run_queue --exps MY_two_layers --subjects IES YES EG CH JM HM KDN KLL --seeds 10 11 12 --workers 6
    ```
 
-4. Score it ([Scoring](#scoring)):
+4. Score it and compare with `FE_A0` ([Scoring](#scoring)):
 
    ```sh
    python -m EXPERIMENTS.analysis.score_spec MY_two_layers
    ```
 
-Commit your code before making runs you want to keep: each run records the commit and marks uncommitted changes
-with `git_dirty: true`.
+Commit your code before runs you want to keep: each run records the commit and flags uncommitted changes with
+`git_dirty: true`.
+
+### Spec settings
+
+| Setting | Values | Meaning |
+|---|---|---|
+| `model` | `"lstm"` | Model type |
+| `passive` | `"static"`, `"none"` | Predict active torque (measured − passive) or total measured torque |
+| `window` | integer, 10 ms steps | Input window; `20` = 0.2 s. With `carry`, the first `window − 1` samples of each trial are not scored |
+| `state` | `"reset"`, `"carry"` | LSTM state reset at every window, or carried through each trial |
+| `chunk` | integer or `null` | `carry` only: training chunk length (`200` = 2 s; `null` = `window`); at least `window` |
+| `units`, `layers` | integers | LSTM units per layer, number of layers |
+| `dropout` | 0 to 1 | Dropout after each LSTM layer |
+| `lr` | number or `null` | Learning rate (default 0.003) |
+| `batch` | integer or `null` | `reset` only: batch size (default 64) |
+
+Unknown settings are rejected, and `model`, `passive` and `state` must take a listed value. Numeric values are not
+checked.
 
 ## 6. Outputs and scoring
 
@@ -357,42 +362,107 @@ Signal path for `FE_A0`:
 | Static relaxed-hold detection | `ML/preprocessing/passive_map.py` |
 | Validation gap | `ML/dataset/splits.py` |
 
-## 9. Module reference
+## 9. Code structure
 
-### `ML/`
+`ML/` and `EXPERIMENTS/` are separate Python packages. `EXPERIMENTS` imports `ML`, but `ML` never imports
+`EXPERIMENTS`, so the modelling code works without the experiment framework. Entries marked (local) are created on
+your computer and are not in git.
 
-| Module | Purpose |
-|---|---|
-| `config.py` | Participants and their files (`SUBJECTS`), data folder, sampling rates, trims, train/validation split, training schedule (`TRAINING`), per-participant overrides |
-| `preprocessing/flb_reader.py` | Reads a `.flb` recording into one `Trial` per trial |
-| `preprocessing/trials.py` | Sorts trials into MVC, passive and active, and into session 1 or 2 |
-| `preprocessing/emg_envelope.py` | EMG envelope: band-pass, rectify, low-pass (forward-only) |
-| `preprocessing/passive_map.py` | Angle → passive torque map from relaxed holds |
-| `dataset/bundle.py` | `load_subject`: one participant as 100 Hz trial records plus passive maps |
-| `dataset/emg_norm.py` | Scales each EMG channel by its session-1 training maximum |
-| `dataset/splits.py` | Train/validation/test split, sliding windows, whole-trial streams |
-| `dataset/prepare.py` | `prepare`: runs the steps above and returns model-ready arrays |
-| `dataset/check_subject.py` | Command-line check of how a recording is read |
-| `models/lstm.py` | Windowed LSTM (state reset at every window) |
-| `training/windowed.py` | Training and prediction for `state: reset` |
-| `training/carried.py` | Training and prediction for `state: carry` (state carried through each trial; builds its own network) |
-| `training/weights.py` | Hash of a model's starting weights |
+### `ML/`: from recording to predictions
 
-### `EXPERIMENTS/`
+Data moves through the subpackages in order: `preprocessing` → `dataset` → `training`, which builds the network
+from `models`. [Section 8](#8-processing-reference) gives the values used at each step.
 
-| Path | Purpose |
-|---|---|
-| `pipeline/run.py` | Entry point: one spec, one participant, one seed |
-| `pipeline/run_queue.py` | Runs many jobs in parallel |
-| `pipeline/settings.py`, `spec.py` | Default settings and allowed values; reading and checking a spec |
-| `pipeline/fitters.py`, `outputs.py`, `provenance.py` | Trainer selection, result files, git and data hashes |
-| `pipeline/common_targets.py`, `sine.py` | Study helpers: shared validation targets, sine-movement trials |
-| `configs/` | One JSON spec per experiment; `TEMPLATE_reference.json` is the starting point |
-| `protocol/` | Pre-registered study definitions and `deviations.json` |
-| `tuning/` | The study's hyperparameter search: spec generation, selection, final specs |
-| `analysis/score_spec.py` | Scores a spec per participant and seed; compares two copies of a run |
-| `analysis/` (other) | Study analyses and dashboard data export (`build_dashboard.py`) |
-| `dashboard_react/` | Results dashboard (React, Mantine, ECharts) and its data (`src/data/`) |
-| `results_manifest.py`, `.json` | File list and SHA-256 of the stored study results; checks a copy |
-| `paths.py` | All folder paths |
-| `runs/` | Output of every run (created on first run; not in git) |
+```text
+ML/
+├── config.py                   Participants and their files (SUBJECTS), data folder, sampling rates, trims,
+│                               train/validation split, training schedule (TRAINING), per-participant overrides
+├── preprocessing/              Raw 1 kHz recording → clean signals
+│   ├── flb_reader.py           Reads a .flb file into one Trial (named columns plus metadata) per trial
+│   ├── trials.py               Sorts trials into MVC, passive and active, and into session 1 or 2;
+│   │                           splits passive trials into static holds
+│   ├── emg_envelope.py         EMG envelope: band-pass, rectify, low-pass, all forward-only
+│   └── passive_map.py          Angle → passive torque map from relaxed static holds
+├── dataset/                    Clean signals → model-ready arrays
+│   ├── bundle.py               load_subject: one participant as 100 Hz trial records plus passive maps
+│   ├── emg_norm.py             Divides each EMG channel by its session-1 training maximum
+│   ├── splits.py               Train/validation/test split, sliding windows, whole-trial streams
+│   ├── prepare.py              prepare: runs the steps above for one participant
+│   └── check_subject.py        Command-line check of how a recording is read
+├── models/
+│   └── lstm.py                 Windowed LSTM: stacked LSTM layers with dropout, one linear output (Nm)
+└── training/
+    ├── windowed.py             Training and prediction with the state reset at every window (state: reset)
+    ├── carried.py              Training and prediction with the state carried through each trial (state: carry);
+    │                           builds its own network
+    └── weights.py              SHA-256 fingerprint of a model's starting weights
+```
+
+### `EXPERIMENTS/`: experiments, results and dashboard
+
+```text
+EXPERIMENTS/
+├── paths.py                    Every folder path, in one place
+├── configs/                    One JSON spec per experiment
+│   ├── TEMPLATE_reference.json Starting point for a new experiment
+│   ├── FE_A*, FE_cell_*        The study's final runs
+│   ├── FE_win_*                The window-length sweep
+│   ├── RP_*                    The replication on KDN and KLL
+│   └── TS2_*                   The hyperparameter-search rounds, written by tuning/make_specs.py
+├── pipeline/                   Running one experiment
+│   ├── run.py                  Entry point: one spec, one participant, one seed
+│   ├── run_queue.py            Many runs in parallel, one process per job
+│   ├── spec.py                 Reads and checks a spec file
+│   ├── settings.py             Default settings (BASE) and allowed values
+│   ├── fitters.py              Chooses the trainer (windowed or carried) for a run
+│   ├── outputs.py              Writes the result files (section 6)
+│   ├── provenance.py           Records the git commit, uncommitted changes, recording hashes and versions
+│   ├── common_targets.py       Validation samples shared by every window length, so their scores compare
+│   └── sine.py                 Predicts the sine-movement trials (--sine)
+├── protocol/                   Pre-registered study definitions
+│   ├── protocol.py             Loads study_v2.json
+│   ├── study_v2.json           The study: hyperparameter search, selection and final runs
+│   ├── window_sweep.json       Window-length sweep with one fixed, tuned network
+│   ├── replication.json        The kept models on KDN and KLL
+│   ├── replication_sine.json   The same models on KDN's and KLL's sine-movement trials
+│   ├── deviations.json         Every change made after pre-registration
+│   ├── fine_round_2.json       Closed, not run
+│   └── followup_carry_chunks.json   Closed, not run
+├── tuning/                     The study's hyperparameter search
+│   ├── space.py                Search space: cells, random draws, anchor configuration
+│   ├── make_specs.py           Writes the TS2_ specs
+│   ├── halving.py              Cuts within a cell and the long-window gates
+│   ├── budget.py               Compute-time budget check
+│   ├── select.py               Picks each cell's winner and the final model; writes choice.json
+│   ├── finalize.py             Final runs with fresh seeds
+│   ├── window_sweep.py         Specs and run list for the window sweep
+│   └── replication.py          Specs and run list for the replication
+├── analysis/                   Scoring, statistics and dashboard data
+│   ├── score_spec.py           Scores one spec per participant and seed (section 6)
+│   ├── stats.py                nMAE scale, per-position scores, per-person effects, decision rule
+│   ├── confirm.py              Pre-registered confirmatory analysis
+│   ├── build_dashboard.py      Runs every export below, then builds the dashboard (section 7)
+│   ├── study_v2_export.py      → src/data/study_v2.json
+│   ├── study_v2_waves.py       → src/data/study-v2-waves.json
+│   ├── window_sweep.py         → src/data/window_sweep.json
+│   ├── replication.py          → src/data/replication.json, replication-waves.json
+│   ├── raw_waves.py            → src/data/raw-waves.json
+│   ├── sine.py                 → src/data/sine.json, sine-waves.json
+│   └── common.py               Helpers shared by the exports
+├── dashboard_react/            Results dashboard (React, Mantine, ECharts, built with Vite)
+│   └── src/
+│       ├── App.tsx             Registers the tabs
+│       ├── tabs/               One component per tab
+│       ├── charts/             Chart definitions
+│       ├── components/         Shared interface components
+│       ├── lib/                Data handling, scoring and formatting
+│       ├── content/            Help text
+│       └── data/               Data files written by analysis/ (in git)
+├── results_manifest.py         Checks a copy of the stored study results
+├── results_manifest.json       File list and SHA-256 of the stored study results
+├── runs/                       (local) Output of every run
+├── logs/                       (local) run_queue console output
+├── results_v2/                 (local) Stored study results: tuning, final runs, window sweep
+├── results_rep/                (local) Stored replication results (KDN, KLL)
+└── results_sine/               (local) Stored sine-trial results
+```
