@@ -6,7 +6,7 @@ TA) and the ankle angle. Each model is trained on a participant's first recordin
 session and tested on their second. The MATLAB code ran the experiments and holds an earlier system-identification
 model.
 
-**Results:** [study dashboard](https://krasikirov.github.io/EMG_TQ_Modelling/)
+**Results:** [study dashboard](https://reklab.github.io/EMG_TQ_Modelling/)
 
 1. [Quick start](#1-quick-start)
 2. [Repository layout](#2-repository-layout)
