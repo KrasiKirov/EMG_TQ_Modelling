@@ -52,7 +52,7 @@ Run every command from the repository root with the environment activated.
 | `exp_model/` | Simulink real-time models (Speedgoat) of the ankle device. |
 | `functions/` | MATLAB helpers: EMG envelope, multi-input models, data reading and plotting. |
 | `ES_sandbox/` | MATLAB system-identification model of the EMG–torque relation. |
-| `.github/workflows/` | CI (dashboard type check) and the dashboard's GitHub Pages deployment. |
+| `.github/workflows/` | The dashboard's GitHub Pages deployment. It runs only by hand: Actions > pages > Run workflow on `main`, typing `deploy`. |
 
 [Section 6](#6-how-a-run-works) shows how a run moves through the code; [section 7](#7-code-structure) lists
 every file.
