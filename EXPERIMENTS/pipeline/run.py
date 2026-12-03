@@ -117,9 +117,11 @@ def main(argv=None):
             os.remove(f'{stem}.pkl')
     else:
         from EXPERIMENTS.pipeline.model_file import write_model
-        model_note = f', model saved (check {write_model(stem, weights, data, cfg, res, pred):.1e} Nm)'
-        if not a.save_weights:
-            os.remove(weights)
+        try:
+            model_note = f', model saved (check {write_model(stem, weights, data, cfg, res, pred):.1e} Nm)'
+        finally:                                  # the weights go even when the check fails
+            if not a.save_weights:
+                os.remove(weights)
     print(f'[{a.exp} {a.subject} {a.direction} s{a.seed}] {info["epochs"]} ep (best {info.get("best_epoch", "-")}) '
           f'{t_train:.0f}s{model_note}', flush=True)
 

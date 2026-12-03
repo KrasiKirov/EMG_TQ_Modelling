@@ -7,7 +7,7 @@ needed to use it on new data (input order, EMG scale, passive torque maps, score
     obj['model'], obj['how_to_predict'], obj['inputs']['emg_scale']
 
 Check: the model read back from the file must give the run's own predictions on the first session-2 trial
-(within CHECK_NM); otherwise no file is left and the run fails.
+(within CHECK_NM); otherwise the run fails with no model file (an earlier run's is removed too) and keeps its results.
 """
 import os
 import pickle
@@ -106,6 +106,8 @@ def write_model(stem, weights, data, cfg, res, pred):
     diff = float(np.max(np.abs(mine - pred[rows])))
     if not diff <= CHECK_NM:
         os.remove(tmp)
+        if os.path.exists(path):                 # an earlier run's model would not match these results
+            os.remove(path)
         raise SystemExit(f'{path}: the saved model differs from the run by {diff} Nm on trial {trial}; not saved')
     obj['checks']['saved_model_vs_run_max_abs_nm'] = diff
     obj['checks']['checked_on'] = f'session-2 trial {trial}'
