@@ -1,10 +1,9 @@
 # EMG to Ankle Torque
 
-This repository models the relation between muscle activity and ankle torque. The Python code trains an
-LSTM that predicts ankle torque from four surface EMG channels (GM, GL, SOL, 
-TA) and the ankle angle. Each model is trained on a participant's first recording
-session and tested on their second. The MATLAB code ran the experiments and holds an earlier system-identification
-model.
+This repository models the relation between muscle activity and ankle torque. The Python code trains an LSTM that
+predicts ankle torque from four surface EMG channels (GM, GL, SOL, TA) and the ankle angle. Each model is trained on a
+participant's first recording session and tested on their second. The MATLAB code ran the experiments and holds an
+earlier system-identification model.
 
 **Results:** [study dashboard](https://reklab.github.io/EMG_TQ_Modelling/)
 
@@ -31,7 +30,7 @@ python3.13 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-lock.txt
 export EMG_DATA_DIR=/path/to/recordings
 python -m ML.dataset.check_subject JM                                 # check that a recording reads correctly
-python -m EXPERIMENTS.pipeline.run --exp FE_A0 --subject JM --seed 10  # train and predict (15–20 min on one CPU thread)
+python -m EXPERIMENTS.pipeline.run --exp FE_A0 --subject JM --seed 10  # train and predict (10–15 min on one CPU thread)
 python -m EXPERIMENTS.analysis.score_spec FE_A0                        # R², MAE and nMAE on session 2
 ```
 
@@ -63,13 +62,13 @@ The recordings contain participant data and are not in the repository.
 
 | Participant | File |
 |---|---|
-| IES | `IES_081024.flb` | 
-| YES | `YES_281124.flb` | 
-| EG | `EG_121224.flb` | 
-| CH | `CH_151224.flb` | 
-| JM | `JM_140325.flb` | 
-| HM | `HM_110425.flb` | 
-| KDN | `KDN_091126.flb` | 
+| IES | `IES_081024.flb` |
+| YES | `YES_281124.flb` |
+| EG | `EG_121224.flb` |
+| CH | `CH_151224.flb` |
+| JM | `JM_140325.flb` |
+| HM | `HM_110425.flb` |
+| KDN | `KDN_091126.flb` |
 | KLL | `KLL_131126.flb` |
 
 Place the files in `data/subjects/`, or set `EMG_DATA_DIR` to their folder. To check that a recording is read
@@ -171,7 +170,7 @@ seed. Windows of 5 s and longer need several GB of memory per run, so use fewer 
    }
    ```
 
-3. Test one run (15–20 minutes) to catch mistakes, then train every participant with three seeds (24 runs):
+3. Test one run (10–15 minutes) to catch mistakes, then train every participant with three seeds (24 runs):
 
    ```sh
    python -m EXPERIMENTS.pipeline.run --exp MY_two_layers --subject JM --seed 0
@@ -195,7 +194,7 @@ seed. Windows of 5 s and longer need several GB of memory per run, so use fewer 
 | `passive` | `"static"`, `"none"` | Predict active torque (measured − passive) or total measured torque |
 | `window` | integer, 10 ms steps | Input window; `20` = 0.2 s. With `carry`, the first `window − 1` samples of each trial are not scored |
 | `state` | `"reset"`, `"carry"` | LSTM state reset at every window, or carried through each trial |
-| `chunk` | integer or `null` | `carry` only: training window length (`200` = 2 s; `null` = `window`); |
+| `chunk` | integer or `null` | `carry` only: training window length (`200` = 2 s; `null` = `window`) |
 | `units`, `layers` | integers | LSTM units per layer, number of layers |
 | `dropout` | 0 to 1 | Dropout after each LSTM layer |
 | `lr` | number or `null` | Learning rate (default 0.003) |
