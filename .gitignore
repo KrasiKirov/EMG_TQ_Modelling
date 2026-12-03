@@ -7,6 +7,7 @@ __pycache__/
 .DS_Store
 *.keras
 *.h5
+*.pkl
 *.pt
 *.flb
 ML/plots/
