@@ -20,7 +20,7 @@ def prepare(subject, cfg):
     train_recs = [r for r in recs if r['session'] in splits.TRAIN_SESSIONS]
     window = cfg['window']
 
-    feats, _ = normalise(train_recs, recs, window=window)
+    feats, emg_scale = normalise(train_recs, recs, window=window)
     if cfg['passive'] == 'none':              # total torque: nothing subtracted
         targets = {r['idx']: r['tq'].copy() for r in recs}
     else:
@@ -31,6 +31,8 @@ def prepare(subject, cfg):
         data['streams'] = splits.streams(recs, feats, targets, window=window)
     data['trial_len'] = {r['idx']: len(r['t']) for r in recs}
     data['train_recs'] = train_recs
+    data['emg_scale'] = emg_scale             # per-channel divisor, saved with the model (EXPERIMENTS/pipeline/model_file.py)
+    data['passive_maps'] = bundle['maps']     # (angle, torque) per session, saved with the model
     details = {'passive': {'kind': cfg['passive']}, 'emg': {'kind': 'trainmax', 'scale_part': 'train'},
                'n_windows': {p: int(len(data[f'y_{p}'])) for p in ('train', 'val', 'test')}}
     return data, details

@@ -31,7 +31,7 @@ python3.13 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-lock.txt
 export EMG_DATA_DIR=/path/to/recordings
 python -m ML.dataset.check_subject JM                                 # check that a recording reads correctly
-python -m EXPERIMENTS.pipeline.run --exp FE_A0 --subject JM --seed 10  # train and predict (about 10 min on a CPU)
+python -m EXPERIMENTS.pipeline.run --exp FE_A0 --subject JM --seed 10  # train and predict (15–20 min on one CPU thread)
 python -m EXPERIMENTS.analysis.score_spec FE_A0                        # R², MAE and nMAE on session 2
 ```
 
@@ -47,7 +47,7 @@ Run every command from the repository root with the environment activated.
 |---|---|
 | `ML/` | Python package: recording → training data → trained LSTM → predictions. Independent of experiments and result folders. |
 | `EXPERIMENTS/` | Python package: runs experiments with `ML/`, saves and scores the results, and holds the dashboard. |
-| `scripts/` | `run_study_v2.sh`: re-runs the whole study (macOS / Linux). |
+| `scripts/` | `run_study_v2.sh`: the script the study was run with (macOS / Linux). |
 | `exp_gui/` | MATLAB App Designer GUIs and signal generators used to run the experiments. |
 | `exp_model/` | Simulink real-time models (Speedgoat) of the ankle device. |
 | `functions/` | MATLAB helpers: EMG envelope, multi-input models, data reading and plotting. |
@@ -93,7 +93,9 @@ The output ends with `load_subject: OK, 16 active trials`.
 3. **Channels.** Channels are read by the names in the file header (`Position, Torque, TA EMG, MG EMG, Sol EMG,
    LG EMG`). Confirm that the check lists `EMG channels: gm, gl, sol, ta`.
 4. **Trials and sessions** are taken from the trial comments: `mvc…` is MVC, `…passive…` is passive and anything
-   else is active; `retest` is session 2, `test` or `repeat` is session 1.
+   else is active; `retest` is session 2, `test` or `repeat` is session 1. When the comments are unreliable, list
+   the active trials' numbers (counted from 1, as in the file) per session in `TRIAL_OVERRIDES` in `ML/config.py`,
+   as for YES, KDN and KLL; the listed trials are then used as active trials of that session.
 5. **Passive torque** is measured from relaxed static holds. Without usable holds, enter the per-angle values from
    the experiment sheet in `METADATA_PASSIVE`, as for IES, KDN and KLL.
 6. Re-run `check_subject ID` until it prints no `WARNING`, then make a test run.
@@ -129,6 +131,7 @@ python -m EXPERIMENTS.pipeline.run --exp FE_A0 --subject JM --seed 10
 | `--out-root DIR` | Write under `DIR/` instead of `EXPERIMENTS/runs/` |
 | `--threads N` | CPU threads (default 1); more threads are faster |
 | `--save-weights` | Also save the trained weights |
+| `--no-model` | Do not save the model file (`seed<k>.pkl`) |
 | `--sine` | Also predict the sine-movement trials (KDN and KLL only) |
 
 ### Batch of runs
@@ -168,7 +171,7 @@ seed. Windows of 5 s and longer need several GB of memory per run, so use fewer 
    }
    ```
 
-3. Test one run (about 10 minutes) to catch mistakes, then train every participant with three seeds (24 runs):
+3. Test one run (15–20 minutes) to catch mistakes, then train every participant with three seeds (24 runs):
 
    ```sh
    python -m EXPERIMENTS.pipeline.run --exp MY_two_layers --subject JM --seed 0
@@ -201,6 +204,10 @@ seed. Windows of 5 s and longer need several GB of memory per run, so use fewer 
 Unknown settings are rejected, and `model`, `passive` and `state` must take a listed value. Numeric values are not
 checked.
 
+A setting the spec leaves out takes its default from `BASE` in `EXPERIMENTS/pipeline/settings.py`: `passive`
+`"static"`, `window` 20, `state` `"reset"`, 8 units, 2 layers, dropout 0.3. These are not the study's model, so
+start from the template, which sets every value.
+
 ## 5. Outputs and scoring
 
 Each run writes these files to `EXPERIMENTS/runs/<spec>/<participant>/`:
@@ -211,7 +218,22 @@ Each run writes these files to `EXPERIMENTS/runs/<spec>/<participant>/`:
 | `seed<k>.npz` | Session-2 predictions: `y_pred`, `y_own_target` (Nm), `trial`, `angle` (rad), `t` (s), `session` |
 | `seed<k>_val.npz` | Session-1 validation predictions: `y`, `y_pred`, `trial`, `last`, `angle`, `t`, `session`, `common` |
 | `seed<k>_sine.npz` | With `--sine`: sine-trial predictions, targets, position and torque |
+| `seed<k>.pkl` | The trained model, ready to use ([Saved models](#saved-models)); not with `--no-model` |
 | `seed<k>.weights.h5` | With `--save-weights`: trained weights |
+
+### Saved models
+
+Each run saves its model as `seed<k>.pkl` (about 100 KB): a dictionary with the Keras model, the input order, the
+participant's EMG scale and passive torque maps, the scores and the software versions. Before saving, the run checks
+that the saved model, read back from the file, gives the run's own predictions on the first session-2 trial. The
+files stay in `EXPERIMENTS/runs/` and are not in git.
+
+```python
+import pickle
+obj = pickle.load(open("EXPERIMENTS/runs/FE_A0/JM/seed10.pkl", "rb"))   # only load pickles you trust
+model = obj["model"]
+print(obj["how_to_predict"], obj["inputs"])
+```
 
 ### Scoring
 
@@ -383,6 +405,7 @@ EXPERIMENTS/
 │   ├── settings.py             Default settings (BASE) and allowed values
 │   ├── fitters.py              Chooses the trainer (windowed or carried) for a run
 │   ├── outputs.py              Writes the result files (section 5)
+│   ├── model_file.py           Saves and checks the model file (seed<k>.pkl)
 │   ├── provenance.py           Records the git commit, recording hashes and versions
 │   ├── common_targets.py       Validation samples shared by every window length, so their scores compare
 │   └── sine.py                 Predicts the sine-movement trials (--sine)
