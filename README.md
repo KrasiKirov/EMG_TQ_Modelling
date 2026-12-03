@@ -48,8 +48,8 @@ Run every command from the repository root with the environment activated.
 | `ML/` | Python package: recording → training data → trained LSTM → predictions. Independent of experiments and result folders. |
 | `EXPERIMENTS/` | Python package: runs experiments with `ML/`, saves and scores the results, and holds the dashboard. |
 | `scripts/` | `run_study_v2.sh`: the script the study was run with (macOS / Linux). |
-| `exp_gui/` | MATLAB App Designer GUIs and signal generators used to run the experiments. |
-| `exp_model/` | Simulink real-time models (Speedgoat) of the ankle device. |
+| `FINAL/` | Experiment software for the supine ankle device: the MATLAB App Designer GUI and its operator guide, the Simulink real-time models (Speedgoat), signal generators and input signals, and MVC and passive torque extraction. |
+| `Reinforced Boot/` | 3D models (STL) of the reinforced boot and a comparison image. The STL files are stored with Git LFS. |
 | `functions/` | MATLAB helpers: EMG envelope, multi-input models, data reading and plotting. |
 | `ES_sandbox/` | MATLAB system-identification model of the EMG–torque relation. |
 | `.github/workflows/` | The dashboard's GitHub Pages deployment. It runs only by hand: Actions > pages > Run workflow on `main`, typing `deploy`. |

@@ -3,19 +3,14 @@
 *.mat
 *.mldatx
 __pycache__/
-.cache/
 .DS_Store
 *.keras
 *.h5
 *.pkl
-*.pt
 *.flb
-ML/*_output/
 .venv/
-.ipynb_checkpoints/
 
 /data/
-/ML/subjects/
 
 /EXPERIMENTS/runs/
 
