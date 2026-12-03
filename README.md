@@ -111,7 +111,7 @@ The study kept two models, both one LSTM layer of 64 units:
 
 | Spec | Input window | LSTM state |
 |---|---|---|
-| `FE_A0` | 0.2 s | Carried through each trial; trained in 2 s chunks |
+| `FE_A0` | 0.2 s | Carried through each trial; trained on 2 s windows |
 | `FE_cell_w50_full` | 0.5 s | Reset at every window |
 
 On the dashboard, each setting has a "How to reproduce this setting" card with its exact commands.
@@ -316,7 +316,7 @@ flowchart TD
 
     subgraph TR["ML/training"]
         WIN["windowed.py + models/lstm.py<br/>state reset at every window"]
-        CAR["carried.py<br/>state carried through each trial,<br/>trained in 2 s chunks"]
+        CAR["carried.py<br/>state carried through each trial,<br/>trained on 2 s windows"]
     end
 
     OUT(["Predicted ankle torque (Nm), session 2"])

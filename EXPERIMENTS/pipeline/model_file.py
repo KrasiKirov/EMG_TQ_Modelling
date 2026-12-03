@@ -20,7 +20,7 @@ CHECK_NM = 1e-3
 
 
 def length_steps(cfg):
-    """Window length (reset) or training chunk (carried state), in 10 ms steps."""
+    """Window length (reset) or training window (carried state), in 10 ms steps."""
     return cfg['window'] if cfg['state'] == 'reset' else cfg['chunk'] or cfg['window']
 
 
@@ -65,9 +65,9 @@ def describe(model, cfg, data, res, pred):
             f'input (n, {steps}, 5): windows of the last {length_s:g} s at 100 Hz; output (n, 1): torque at each '
             'window\'s last sample' if cfg['state'] == 'reset' else
             'model([x, h0, c0, ...]) with x (1, T, 5) at 100 Hz and zero (1, units) start states for each LSTM layer; '
-            'feed the trial in chunks, passing the returned states on as NumPy arrays (np.asarray); output (1, T, 1) '
+            'feed the trial in windows, passing the returned states on as NumPy arrays (np.asarray); output (1, T, 1) '
             'torque per sample. '
-            f'Trained on {length_s:g} s chunks with the state carried between them.'),
+            f'Trained on {length_s:g} s windows with the state carried between them.'),
         'inputs': {
             'order': CHANNELS + ['ankle angle (rad)'],
             'rate_hz': 100,
