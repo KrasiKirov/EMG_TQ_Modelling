@@ -26,7 +26,7 @@ RETIRED = frozenset({'train_stride', 'epoch_windows', 'balance', 'input_step', '
                      'scale_part', 'shuffle', 'extra_input', 'trim_end_s', 'lp_order', 'val_gap', 'metadata_passive',
                      'train_protocol', 'clipnorm', 'envelope'})
 
-# every run learns from session 1 and predicts session 2 (study v2 is S1→S2 only); also the results folder name
+# every run learns from session 1 and predicts session 2; saved in each run's JSON
 DIRECTION = 'S1toS2'
 
 
