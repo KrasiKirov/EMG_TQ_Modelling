@@ -10,21 +10,13 @@ __pycache__/
 *.pkl
 *.pt
 *.flb
-ML/plots/
 ML/*_output/
 .venv/
 .ipynb_checkpoints/
 
-ML/data/
-ML/runs/
-ML/reports/
-*.key
-/*.docx
-
 /data/
 /ML/subjects/
 
-/EXPERIMENTS/results/
 /EXPERIMENTS/runs/
 
 /EXPERIMENTS/results_*/
