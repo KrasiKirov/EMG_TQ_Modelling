@@ -11,7 +11,8 @@ Data building, passive torque, EMG scaling and the training loops come from ML/d
 0.003, batch 64, at most 400 epochs, learning rate x 0.5 after 6 flat epochs, early stop after 15); a spec may set
 lr and batch.
 
-Outputs: EXPERIMENTS/runs/<exp>/<subject>/seed<k>.{npz,json}, or DIR/... with --out-root DIR.
+Outputs: EXPERIMENTS/runs/<exp>/<subject>/seed<k>.{npz,json}, or DIR/... with --out-root DIR, and the trained
+model as seed<k>.pkl (model_file.py; --no-model skips it).
 Every run writes there, whatever its spec; the registered studies' results folders are never written. Runs of a
 pre-registered study's specs (EXPERIMENTS/protocol/protocol.STUDIES: ids TS2_ / FE_ / RP_) also record the hash of
 the study's protocol file and follow its rules. Every run records its provenance (commit, recordings' SHA-256)
@@ -53,6 +54,7 @@ def main(argv=None):
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--threads', type=int, default=1)
     ap.add_argument('--save-weights', action='store_true', help='also save the trained weights next to the results')
+    ap.add_argument('--no-model', action='store_true', help='do not save the model file (seed<k>.pkl)')
     ap.add_argument('--out-root', default=None,
                     help='write this run under DIR/<exp>/... instead of EXPERIMENTS/runs')
     ap.add_argument('--sine', action='store_true',
@@ -91,8 +93,9 @@ def main(argv=None):
     root = a.out_root or str(P.RUNS)
     out = os.path.join(root, a.exp, a.subject)
     os.makedirs(out, exist_ok=True)
-    pred, info = fit(data, cfg, a.seed,
-                      save_weights=os.path.join(out, f'seed{a.seed}.weights.h5') if a.save_weights else None)
+    stem = os.path.join(out, f'seed{a.seed}')
+    weights = f'{stem}.weights.h5' if a.save_weights or not a.no_model else None   # the model file is built from it
+    pred, info = fit(data, cfg, a.seed, save_weights=weights)
     t_train = time.time() - t0 - t_prep
 
     val_pred = info.pop('val_pred')
@@ -105,11 +108,22 @@ def main(argv=None):
     if a.sine:
         res['sine'] = {'protocol_hash': protocol_hash(SN.PROTOCOL_FILE)}
     from EXPERIMENTS.pipeline.outputs import write_run
-    write_run(os.path.join(out, f'seed{a.seed}'), data, pred, val_pred, res)
+    write_run(stem, data, pred, val_pred, res)
     if a.sine:
-        SN.write(os.path.join(out, f'seed{a.seed}'), data, extra_pred)
-    print(f'[{a.exp} {a.subject} {a.direction} s{a.seed}] {info["epochs"]} ep (best {info.get("best_epoch", "-")}) {t_train:.0f}s',
-          flush=True)
+        SN.write(stem, data, extra_pred)
+    model_note = ''
+    if a.no_model:
+        if os.path.exists(f'{stem}.pkl'):        # an earlier run's model would not match these results
+            os.remove(f'{stem}.pkl')
+    else:
+        from EXPERIMENTS.pipeline.model_file import write_model
+        try:
+            model_note = f', model saved (check {write_model(stem, weights, data, cfg, res, pred):.1e} Nm)'
+        finally:                                  # the weights go even when the check fails
+            if not a.save_weights:
+                os.remove(weights)
+    print(f'[{a.exp} {a.subject} {a.direction} s{a.seed}] {info["epochs"]} ep (best {info.get("best_epoch", "-")}) '
+          f'{t_train:.0f}s{model_note}', flush=True)
 
 
 if __name__ == '__main__':

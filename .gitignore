@@ -3,45 +3,22 @@
 *.mat
 *.mldatx
 __pycache__/
-.cache/
 .DS_Store
 *.keras
 *.h5
-*.pt
+*.pkl
 *.flb
-ML/plots/
-ML/*_output/
 .venv/
-.ipynb_checkpoints/
-.venv311/
-debug/
-
-ML/data/
-ML/runs/
-ML/reports/
-ML/presentation*/
-ML/.presentation_build/
-docs/superpowers/
-*.key
-/*.docx
-/Capstone LSTM Comparison Implementation Plan.md
 
 /data/
-/ML/subjects/
 
-/EXPERIMENTS/results/
 /EXPERIMENTS/runs/
 
 /EXPERIMENTS/results_*/
 
 /EXPERIMENTS/dashboard_react/dist/
 
-/notes/
-/EXPERIMENTS/literature/
-
 /EXPERIMENTS/logs/
-/ML/archive/
-/ML/research/
 
 *.md
 !/README.md
