@@ -40,6 +40,12 @@ other commands are the same.
 
 Run every command from the repository root with the environment activated.
 
+**Git LFS.** The STL files in `Reinforced Boot/` are stored with [Git LFS](https://git-lfs.com). To get them, install
+Git LFS (`brew install git-lfs` on macOS) and run `git lfs install` once before cloning. Without it they arrive as small
+text pointers, which the code does not need. If Git LFS is set up in your Git configuration but not installed, cloning
+or switching branches stops with `git-lfs: command not found`: install it, or remove the `filter.lfs` lines from
+`~/.gitconfig`.
+
 ## 2. Repository layout
 
 | Folder | Contents |

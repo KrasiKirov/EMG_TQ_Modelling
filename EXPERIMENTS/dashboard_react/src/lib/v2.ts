@@ -1,13 +1,13 @@
 // The main study: the page's only data. Everything comes from study_v2.json, written by
-// EXPERIMENTS/analysis/study_v2_export.py: the final settings, their session-2 scores on confirm's own samples, the
-// confirmatory decisions (analysis/confirm.py) and the session-1 validation scores that chose each setting.
+// EXPERIMENTS/analysis/study_v2_export.py: the final settings, their session-2 scores, which tuning run each cell
+// and A0 use (choice) and the session-1 validation scores that chose each setting.
 import raw from '../data/study_v2.json';
 import type { Machine, Versions } from './machine';
 
 type Num = number | null;
 interface Net { units: Num; layers: Num; dropout: Num; lr: Num; batch: Num }
 interface Setting extends Net {
-  title: string; kind: 'A0' | 'cell' | 'sweep'; cell: string | null; model: 'lstm' | 'ridge_lagged';
+  title: string; kind: 'A0' | 'cell' | 'sweep'; cell: string | null; model: 'lstm';
   window_s: number; state: 'reset' | 'carry' | null; chunk_s: number | null;
   target: 'active' | 'total';
 }
@@ -16,25 +16,16 @@ interface FinalPerson { positions: number[]; seeds: number[]; mae: Num[][]; nmae
 interface TuningConfig { id: string; seeds: number[]; val_nmae?: Record<string, number>; val_nmae_by_seed?: Record<string, Record<string, number>>;
   val_r2?: Record<string, { positions: number[]; r2: (number | null)[][] }>;
   incomplete?: boolean; params: Net | null }
-/** why a decision came out as it did (analysis/stats.reason) and how many people share the median's sign */
-interface Why { reason?: 'agree' | 'small median' | 'not all agree'; n_agree?: number; n_people?: number }
-interface Compared extends Why { arm: string; comparator: string; effects: Record<string, number>; effect: number; decision: string }
-interface Pooled extends Why { lengths?: string[]; per_length?: Record<string, Record<string, number>>; effects?: Record<string, number>; effect?: number; decision: string }
+/** which tuning run each live cell and A0 use, and those runs' session-1 validation nMAE per person */
 interface Choice { A0: string; cell_winners: Record<string, string>; common_nmae: Record<string, Record<string, number>> }
-interface Confirm {
-  families: { F1: Record<string, Compared | { decision: string }>; F2: Record<string, Pooled>; F3: Record<string, Compared> };
-  limitations: string[]; choice: Choice; provenance_check: { protocol_hash: string };
-  /** D2b: per person, Spearman rho between session-1 validation and session-2 nMAE over the cell winners */
-  val_test_agreement: Record<string, number | null>; descriptive: Record<string, Record<string, Record<string, number>>>;
-}
 interface V2Data {
-  tuning: Record<string, Record<string, Record<string, TuningConfig>>>; confirm: Confirm;
+  tuning: Record<string, Record<string, Record<string, TuningConfig>>>; choice: Choice;
   settings: Record<string, Setting>; final: Record<string, Record<string, FinalPerson>>;
   score_from_s: Record<string, Record<string, number>>; score_from: Record<string, Record<string, number>>; versions: Versions[]; machine: Machine | null;
 }
 const D = raw as unknown as V2Data;
 
-export const CONFIRM = D.confirm;
+export const CHOICE = D.choice;
 export const MACHINE = D.machine;
 export const VERSIONS = D.versions;
 const PEOPLE = ['CH', 'EG', 'HM', 'IES', 'JM', 'YES'].filter((p) => Object.values(D.final).some((f) => f[p]));
@@ -66,7 +57,7 @@ function paramsOf(s: Setting): Record<string, string> {
 const SETTINGS: Entry[] = Object.entries(D.settings).map(([id, s]) => ({ id, group: 'v2', title: s.title, params: paramsOf(s), target: s.target }));
 const BY_ID = new Map(SETTINGS.map((e) => [e.id, e]));
 export const has = (id: string) => BY_ID.has(id);
-/** every setting in the page data can be picked (A1, A2 and A3 are not exported) */
+/** every setting in the page data can be picked */
 const PICKABLE = SETTINGS;
 export const pickable = (id: string) => PICKABLE.some((e) => e.id === id);
 export const entry = (id: string): Entry => BY_ID.get(id) ?? BY_ID.get(DEFAULT)!;
@@ -129,8 +120,8 @@ export function timesOf(id: string): { people: PersonTimes[]; definition: string
 }
 
 // ── A0's cell winner is shown as A0 ──────────────────────────────────────────
-const A0_CELL = Object.entries(CONFIRM.choice.cell_winners).find(([, v]) => v === CONFIRM.choice.A0)?.[0] ?? null;
-/** confirm's run ids → the page's: A0's cell winner is A0 */
+const A0_CELL = Object.entries(CHOICE.cell_winners).find(([, v]) => v === CHOICE.A0)?.[0] ?? null;
+/** the study's run ids → the page's: A0's cell winner is A0 */
 const pageId = (id: string) => (A0_CELL && id === `FE_cell_${A0_CELL}` ? DEFAULT : id);
 
 // ── how the setting was chosen (session-1 validation only) ──────────────────
@@ -145,7 +136,7 @@ const overPeople = (v: Record<string, number>) => {
 const ROUND: Record<string, string> = { R1: 'coarse', R2: 'fine' };
 
 function roundsOf(cell: string): RoundRow[] {
-  const win = CONFIRM.choice.cell_winners[cell];
+  const win = CHOICE.cell_winners[cell];
   return Object.entries(D.tuning[cell] ?? {}).flatMap(([r, cfgs]) => Object.entries(cfgs).map(([name, c]) => ({
     round: ROUND[r] ?? r, config: name, id: c.id, params: c.params, score: c.val_nmae ? overPeople(c.val_nmae) : NaN, seeds: c.seeds,
     kept: c.seeds.length > 1, winner: c.id === win,
@@ -159,10 +150,10 @@ export function choiceOf(id: string): ChoiceInfo {
     : `Window sweep: the 0.5 s window's tuned network unchanged, with a ${s.window_s} s window. Not tuned at this length.` };
   const info: ChoiceInfo = { rounds: s.cell ? roundsOf(s.cell) : [] };
   if (s.kind === 'A0') {
-    const cn = CONFIRM.choice.common_nmae;
-    info.cellWinners = Object.entries(CONFIRM.choice.cell_winners).filter(([, w]) => cn[w]).map(([cell, w]) => {
+    const cn = CHOICE.common_nmae;
+    info.cellWinners = Object.entries(CHOICE.cell_winners).filter(([, w]) => cn[w]).map(([cell, w]) => {
       const pid = has(`FE_cell_${cell}`) ? `FE_cell_${cell}` : pageId(`FE_cell_${cell}`);
-      return { cell, id: w, title: has(pid) ? entry(pid).title.replace(/ \((?:tuning pick|final|runner-up)\)$/, '') : cell, score: overPeople(cn[w]), chosen: w === CONFIRM.choice.A0 };
+      return { cell, id: w, title: has(pid) ? entry(pid).title.replace(/ \((?:tuning pick|final|runner-up)\)$/, '') : cell, score: overPeople(cn[w]), chosen: w === CHOICE.A0 };
     }).sort((a, b) => a.score - b.score);
   }
   return info;
@@ -189,9 +180,9 @@ export function tuningRuns(): TuningRun[] {
 /** the tuning config a setting uses: its cell's winner (A0 uses its cell's winner; a sweep arm the network it reuses) */
 export function chosenConfig(id: string): string | null {
   const s = D.settings[id];
-  return !s.cell ? null : CONFIRM.choice.cell_winners[s.cell] ?? null;
+  return !s.cell ? null : CHOICE.cell_winners[s.cell] ?? null;
 }
-export const isWinner = (configId: string) => Object.values(CONFIRM.choice.cell_winners).includes(configId);
+export const isWinner = (configId: string) => Object.values(CHOICE.cell_winners).includes(configId);
 export const kindOf = (id: string) => D.settings[id].kind;
 export const cellOf = (id: string) => D.settings[id].cell;
 

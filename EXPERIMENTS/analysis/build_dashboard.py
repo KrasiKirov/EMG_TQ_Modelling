@@ -2,7 +2,7 @@
 
     python -m EXPERIMENTS.analysis.build_dashboard [--no-npm] [--only STEP ...]
 
-1. study_v2_export  EXPERIMENTS/dashboard_react/src/data/study_v2.json (with the confirmatory analysis; needs every final run)
+1. study_v2_export  EXPERIMENTS/dashboard_react/src/data/study_v2.json (needs A0's and the live cells' final runs)
 2. study_v2_waves   .../src/data/study-v2-waves.json
 3. window_sweep     .../src/data/window_sweep.json         (needs every window-sweep run)
 4. replication      .../src/data/replication.json and replication-waves.json (needs every replication run)

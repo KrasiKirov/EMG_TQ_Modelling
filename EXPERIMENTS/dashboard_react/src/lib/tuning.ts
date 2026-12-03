@@ -1,6 +1,6 @@
 // The hyperparameter tuning tab: each candidate's tuning runs (session-1 validation), the filters that pick one,
 // and its final values. Everything comes from the page data through lib/v2.ts.
-import { chosenConfig, CONFIRM, settingOf, tuningRuns, type TuningRun } from './v2';
+import { chosenConfig, CHOICE, settingOf, tuningRuns, type TuningRun } from './v2';
 
 export { settingOf };
 
@@ -85,4 +85,4 @@ export function rankOf(r: TuningRun) {
   return { rank: all.indexOf(r) + 1, of: all.length };
 }
 /** the run the tuning chose for its model */
-export const isCellWinner = (r: TuningRun) => Object.values(CONFIRM.choice.cell_winners).includes(r.id);
+export const isCellWinner = (r: TuningRun) => Object.values(CHOICE.cell_winners).includes(r.id);

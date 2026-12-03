@@ -5,17 +5,19 @@
   tuning        cell -> round -> config -> session-1 validation nMAE per person (full block and D24 targets; the full
                 block also per seed), R² per person and position on the validation block, and the config's network
                 parameters (reads seedN_val.npz)
-  confirm       the confirmatory analysis (analysis/confirm.py)
+  choice        which tuning run each live cell and A0 use, with their session-1 validation scores
+                (results_v2/choice.json, live cells only)
   settings      the page's final settings and what defines each: A0, the full-overlap cell winners and the window
-                sweep's arms (protocol/window_sweep.json; one fixed network per memory type). A1, A2 and A3 are left
-                out (the page does not show them; confirm still compares them), and so are overlap cells (decision of
-                24 Nov). A sweep arm replaces the tuned cell of the same memory and length once all its runs exist,
-                and the 0.5 s window gets the sweep's seeds 13-14 (FE_win_w50).
+                sweep's arms (protocol/window_sweep.json; one fixed network per memory type). A sweep arm replaces the
+                tuned cell of the same memory and length once all its runs exist, and the 0.5 s window gets the
+                sweep's seeds 13-14 (FE_win_w50).
   final         per setting and person, per position (ascending angle) x seed: MAE (Nm), nMAE and R² on session 2,
-                the peak |measured target| there, and each seed's training time. Study settings are scored on
-                confirm's own samples (from the shared start ``score_from_s``); a sweep arm from max(that start, its
+                the peak |measured target| there, and each seed's training time. Study settings are scored from the
+                shared start ``score_from_s`` over A0's and the live cells' runs; a sweep arm from max(that start, its
                 own first prediction) (``score_from``: per setting and person). A0's seeds 10-12 are its cell
                 winner's runs, so that cell is not a separate setting.
+Only A0's and the live cells' final runs are read (confirm.final_runs(live_only=True)): not A1-A3 or the overlap
+cells.
   machine, versions  the computer the runs trained on and the software versions they reported
 Size budget: 12 MB.
 """
@@ -40,7 +42,7 @@ OUT = DASH_DATA / 'study_v2.json'
 SIZE_BUDGET = 12_000_000
 SEED_RE = re.compile(r'^seed(\d+)\.json$')
 NET = ('units', 'layers', 'dropout', 'lr', 'batch')
-OVERLAP_CELL = re.compile(r'_o\d+$')            # retired overlap cells (w20_o75, ...): not on the page
+OVERLAP_CELL = re.compile(r'_o\d+$')            # retired overlap cells (w20_o75, ...): their tuning runs are skipped
 THREADS = 1                                      # threads per run (every run's provenance)
 
 
@@ -116,12 +118,6 @@ def tuning(rd: Path) -> dict:
 
 
 def _title(kind: str, st: dict, cell: str | None = None) -> str:
-    if kind == 'A1':
-        return 'A1: lagged ridge'
-    if kind == 'A2':
-        return "A2: last semester's network (8×2)"
-    if kind == 'A3':
-        return 'A3: the carried model trained on total torque'
     if st['state'] == 'carry':
         # named by its training window; the state runs through the whole trial
         what = f"carried state, {st['chunk_s']:g} s window"
@@ -131,14 +127,13 @@ def _title(kind: str, st: dict, cell: str | None = None) -> str:
 
 
 def _setting(e: str, ch: dict, kind: str, cell: str | None) -> dict:
-    ridge = ch.get('model', 'lstm') != 'lstm'
     carry = ch.get('state') == 'carry'
     st = {'kind': kind, 'cell': cell, 'model': ch.get('model', 'lstm'),
           'window_s': round(int(ch['window']) * int(ch.get('input_step', 1)) / 100, 3),
-          'state': None if ridge else 'carry' if carry else 'reset',
+          'state': 'carry' if carry else 'reset',
           'chunk_s': round(int(ch['chunk']) / 100, 3) if carry else None,
           'target': 'total' if ch.get('passive') == 'none' else 'active',
-          **{k: None if ridge else ch.get(k) for k in NET}}      # a ridge run's stored config keeps the LSTM defaults
+          **{k: ch.get(k) for k in NET}}
     return {'title': _title(kind, st, cell), **st}
 
 
@@ -157,9 +152,8 @@ def sweep_arms(rd: Path, people) -> dict[str, list[tuple[str, int]]]:
 def settings(rd: Path, protocol: dict, choice: dict) -> dict:
     """The page's final settings, A0 first: what defines each (from its spec and the protocol cell)."""
     cell0 = CF.a0_cell(choice)
-    exps = list(CF._expected(rd, protocol))
-    ids = ['FE_A0'] + [e for e in exps if e.startswith('FE_cell_') and e != f'FE_cell_{cell0}'
-                       and not OVERLAP_CELL.search(e)]
+    exps = list(CF._expected(rd, protocol, live_only=True))
+    ids = ['FE_A0'] + [e for e in exps if e.startswith('FE_cell_') and e != f'FE_cell_{cell0}']
     out = {}
     for e in ids:
         ch = _changes(e, rd)
@@ -210,9 +204,9 @@ def _done(out: dict) -> dict:
 def final_scores(rd: Path, loaded=None) -> tuple[dict, dict]:
     """({page id: {person: positions, seeds, mae/nmae/r2 [position][seed], peak [position], train_s {seed},
     train {seed: best_epoch, epochs, n_params}}},
-    the shared scoring start) on confirm's own samples. ``loaded`` is ``confirm.final_runs``'s result."""
+    the shared scoring start). ``loaded`` is ``confirm.final_runs(live_only=True)``'s result."""
     rd = Path(rd)
-    runs, (start, _, scale), sfrom = loaded or CF.final_runs(rd)
+    runs, (start, _, scale), sfrom = loaded or CF.final_runs(rd, live_only=True)
     cell0 = CF.a0_cell(json.loads((rd / 'choice.json').read_text()))
     d1 = PT.load()['primary_direction']
     out = {}
@@ -230,7 +224,7 @@ def page_scores(rd: Path, settings_: dict, loaded=None) -> tuple[dict, dict, dic
     the page's settings: the study's (final_scores) and the window sweep's arms, each arm scored from
     max(the study's start, its own first prediction)."""
     rd, protocol = Path(rd), PT.load()
-    loaded = loaded or CF.final_runs(rd)
+    loaded = loaded or CF.final_runs(rd, live_only=True)
     final, sfrom = final_scores(rd, loaded)
     runs = dict(loaded[0])
     d = protocol['primary_direction']
@@ -273,27 +267,32 @@ def _versions(runs) -> list:
     return seen
 
 
-def build(rd=None, with_confirm=True, machine_raw=None) -> dict:
+def page_choice(choice: dict, protocol: dict) -> dict:
+    """choice.json as the page uses it: A0, each live cell's winner and those winners' session-1 scores."""
+    live = PT.live_cells(protocol)
+    winners = {c: w for c, w in choice['cell_winners'].items() if c in live}
+    return {'A0': choice['A0'], 'cell_winners': winners,
+            'common_nmae': {w: v for w, v in choice['common_nmae'].items() if w in winners.values()}}
+
+
+def build(rd=None, machine_raw=None) -> dict:
     """``machine_raw``: common.read_machine() of the computer the runs trained on (main passes it)."""
     rd = Path(rd or RESULTS_V2)
-    out = {'tuning': tuning(rd) if rd.exists() else {}, 'confirm': None, 'settings': {}, 'final': {},
+    out = {'tuning': tuning(rd) if rd.exists() else {}, 'choice': None, 'settings': {}, 'final': {},
            'score_from_s': {}, 'score_from': {}, 'versions': [],
            'machine': CM.machine(machine_raw, PT.load()['budget']['workers'], THREADS) if machine_raw else None}
     protocol = PT.load()
-    out['settings'] = settings(rd, protocol, json.loads((rd / 'choice.json').read_text()))
+    choice = json.loads((rd / 'choice.json').read_text())
+    out['choice'] = page_choice(choice, protocol)
+    out['settings'] = settings(rd, protocol, choice)
     try:
-        loaded = CF.final_runs(rd, protocol)
-    except CF.Refused as e:
-        loaded, out['confirm'] = None, {'refused': str(e)}
-    if loaded:
-        out['final'], out['score_from'], _ = page_scores(rd, out['settings'], loaded)
-        out['score_from_s'] = loaded[2]
-        out['versions'] = _versions(loaded[0])
-        if with_confirm:
-            try:
-                out['confirm'] = CF.run(rd)
-            except CF.Refused as e:
-                out['confirm'] = {'refused': str(e)}
+        loaded = CF.final_runs(rd, protocol, live_only=True)
+    except CF.Refused as e:                             # a final run is missing: the page shows no scores
+        out['refused'] = str(e)
+        return out
+    out['final'], out['score_from'], _ = page_scores(rd, out['settings'], loaded)
+    out['score_from_s'] = loaded[2]
+    out['versions'] = _versions(loaded[0])
     return out
 
 

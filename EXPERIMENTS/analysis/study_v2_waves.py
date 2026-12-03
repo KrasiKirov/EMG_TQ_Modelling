@@ -3,7 +3,7 @@
     python -m EXPERIMENTS.analysis.study_v2_waves [--out EXPERIMENTS/dashboard_react/src/data/study-v2-waves.json]
 
 Same file format as the retired v1 page's waveforms (helpers in common.py), for the page's settings (study_v2_export.settings: study v2 and the window sweep). The scores come
-from study_v2_export.final_scores, i.e. on confirm's own samples (from the shared scoring start), so the waveform
+from study_v2_export.final_scores (from the shared scoring start over A0's and the live cells' runs), so the waveform
 headers agree with the page's R² boxes: the person's worst positions are the WORST positions with the lowest median R²
 over seeds; at each, the best and the worst seed have the highest and the lowest R² there (one seed: both are it).
 The curves cover the whole trial.
@@ -56,7 +56,7 @@ def _person(f: dict, runs: dict, e: str, p: str, d: str, every: bool = False) ->
 
 def build(rd=None) -> dict:
     rd, protocol = Path(rd or RESULTS_V2), PT.load()
-    loaded = CF.final_runs(rd, protocol)
+    loaded = CF.final_runs(rd, protocol, live_only=True)
     st = EX.settings(rd, protocol, json.loads((rd / 'choice.json').read_text()))
     final, _, runs = EX.page_scores(rd, st, loaded)
     d = protocol['primary_direction']
