@@ -1,5 +1,6 @@
 """Confirmatory analysis of study v2 (decisions D5, D6, D9): the pre-registered families on session-2 predictions.
-``run`` returns the result; study_v2_export puts it in the page data (study_v2.json, key ``confirm``).
+``run`` returns the result; the dashboard does not use it. The dashboard's builders load only A0's and the live
+cells' runs (``final_runs(live_only=True)``).
 
 Refuses (``Refused``) when any final run is missing, was made with another protocol, has a
 stored config that does not match its own hash or differs from its spec's current config (``config_check``), or when
@@ -42,19 +43,21 @@ class Refused(RuntimeError):
     """The final runs are incomplete or inconsistent; nothing is reported."""
 
 
-def _expected(rd: Path, protocol: dict) -> dict[str, tuple[list[str], list[int]]]:
+def _expected(rd: Path, protocol: dict, live_only: bool = False) -> dict[str, tuple[list[str], list[int]]]:
+    """The final runs {spec: (directions, seeds)}. live_only: A0 and the live cells only (no A1-A3, no overlap cells)."""
     fs, s1 = protocol['final_seeds'], protocol['primary_direction']
     out = {}
     dropped = 'drop_o75' in BG.applied(rd)
-    for c, v in protocol['cells'].items():
+    for c, v in (PT.live_cells(protocol) if live_only else protocol['cells']).items():
         if dropped and c.endswith('_o75'):
             continue
         if not v['gated'] or (rd / f'FE_cell_{c}').exists():
             out[f'FE_cell_{c}'] = ([s1], fs['cell'])
     out['FE_A0'] = ([s1], fs['A0'])
-    out['FE_A1'] = ([s1], [fs['A0'][0]])
-    out['FE_A2'] = ([s1], fs['A2'])
-    out['FE_A3'] = ([s1], fs['A3'])
+    if not live_only:
+        out['FE_A1'] = ([s1], [fs['A0'][0]])
+        out['FE_A2'] = ([s1], fs['A2'])
+        out['FE_A3'] = ([s1], fs['A3'])
     return out
 
 
@@ -62,11 +65,11 @@ def a0_cell(choice: dict) -> str | None:
     return next((c for c, i in choice.get('cell_winners', {}).items() if i == choice.get('A0')), None)
 
 
-def _load_runs(rd, protocol):
+def _load_runs(rd, protocol, live_only=False):
     """{(arm, person, direction, seed): (json, npz)}; refuses on a missing run."""
     runs, missing = {}, []
     cell = a0_cell(json.loads((rd / 'choice.json').read_text()))
-    for e, (dirs, seeds) in _expected(rd, protocol).items():
+    for e, (dirs, seeds) in _expected(rd, protocol, live_only).items():
         for p in protocol['people']:
             for d in dirs:
                 for s in seeds:
@@ -176,10 +179,11 @@ def scored_mask(t, trial, start, person, direction, sfrom) -> np.ndarray:
     return t - t0 >= sfrom - 1e-6
 
 
-def final_runs(results_dir=None, protocol=None):
-    """Every final run with its timing and the shared scoring start: (runs, timing, {person: {direction: s}})."""
+def final_runs(results_dir=None, protocol=None, live_only=False):
+    """Every final run with its timing and the shared scoring start: (runs, timing, {person: {direction: s}}).
+    live_only: A0 and the live cells only, as the dashboard uses (the shared start is the same: 1 s)."""
     rd, protocol = Path(results_dir or RESULTS_V2), protocol or PT.load()
-    runs = _load_runs(rd, protocol)
+    runs = _load_runs(rd, protocol, live_only)
     timing = _timing(runs)
     sfrom = _scores(runs, protocol, {e for e, _, _, _ in runs}, timing)[2]
     return runs, timing, sfrom

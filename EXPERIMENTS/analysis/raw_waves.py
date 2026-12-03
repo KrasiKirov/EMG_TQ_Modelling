@@ -39,7 +39,7 @@ def build(rd=None, rep_dir=None) -> dict:
                rule='every scored position in angle order; best and worst = highest and lowest R² there',
                runs={m: {} for m in MODELS})
     # the study's 6 people
-    loaded = CF.final_runs(rd, protocol)
+    loaded = CF.final_runs(rd, protocol, live_only=True)
     st = EX.settings(rd, protocol, json.loads((rd / 'choice.json').read_text()))
     final, _, runs = EX.page_scores(rd, st, loaded)
     for m, (e, _) in MODELS.items():
